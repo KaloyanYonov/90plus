@@ -12,7 +12,7 @@ WORKDIR /usr/src/app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
-COPY backend/package.json backend/
+COPY apps/backend/package.json apps/backend/
 RUN pnpm install --frozen-lockfile --filter web...
 
 COPY apps/web apps/web

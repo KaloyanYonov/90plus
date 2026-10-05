@@ -13,14 +13,14 @@ WORKDIR /usr/src/app
 # Install only the backend's production dependencies. Manifests are copied first so this layer is cached.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
-COPY backend/package.json backend/
+COPY apps/backend/package.json apps/backend/
 RUN pnpm install --prod --frozen-lockfile --filter backend...
 
-COPY backend backend
+COPY apps/backend apps/backend
 
 USER node
 
-WORKDIR /usr/src/app/backend
+WORKDIR /usr/src/app/apps/backend
 
 EXPOSE 4000
 
