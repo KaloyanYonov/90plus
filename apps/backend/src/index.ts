@@ -1,3 +1,4 @@
+import "./env.js";
 import Koa from "koa";
 import Router from "@koa/router";
 
@@ -10,8 +11,8 @@ router.get("/health", (ctx) => {
 
 app.use(router.routes()).use(router.allowedMethods());
 
-const port = Number(process.env.BACKEND_PORT);
+const PORT = Number(process.env.BACKEND_PORT);
 
-app.listen(port, () => {
-  console.log(`api listening on port ${port}`);
+app.listen(PORT, () => {
+  console.log(`api listening on port ${PORT}`);
 });
