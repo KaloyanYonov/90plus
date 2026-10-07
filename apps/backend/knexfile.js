@@ -1,3 +1,7 @@
+import { config as loadEnv } from "dotenv";
+
+loadEnv({ path: new URL("../../.env", import.meta.url) });
+
 /**
  * Knex configuration. Postgres only; connection details come from the POSTGRES_* variables.
  *
@@ -18,6 +22,8 @@ const config = {
   },
   migrations: {
     tableName: "knex_migrations",
+    directory: "./migrations",
+    loadExtensions: [".mjs"],
   },
 };
 

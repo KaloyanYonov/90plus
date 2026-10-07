@@ -1,9 +1,17 @@
-import { Kysely, PostgresDialect } from "kysely";
+import { Kysely, PostgresDialect, type Generated } from "kysely";
 import pg from "pg";
 
-// Placeholder until table types are added to this interface
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface Database {}
+export interface UsersTable {
+  id: Generated<number>;
+  email: string;
+  username: string;
+  password_hash: string;
+  created_at: Generated<Date>;
+}
+
+export interface Database {
+  users: UsersTable;
+}
 
 export const db = new Kysely<Database>({
   dialect: new PostgresDialect({
