@@ -12,9 +12,7 @@ export function findUserByUsername(username: string) {
   return db
     .selectFrom("users")
     .selectAll()
-    .where((eb) =>
-      eb(eb.fn("lower", ["username"]), "=", username.toLowerCase()),
-    )
+    .where("username", "=", username)
     .executeTakeFirst();
 }
 
