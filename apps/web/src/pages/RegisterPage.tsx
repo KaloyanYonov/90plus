@@ -1,5 +1,11 @@
-import { useState, type ChangeEvent, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router";
+import {
+  validateEmail,
+  validateUsername,
+  validatePassword,
+  validateConfirmPassword,
+} from "../utils/validation";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
@@ -11,51 +17,30 @@ function RegisterPage() {
     password: "",
     confirmPassword: "",
   });
-  const [touched, setTouched] = useState({
-    email: false,
-    username: false,
-    password: false,
-    confirmPassword: false,
+
+  const [errors, setErrors] = useState({
+    email: "",
+    username: "",
+    password: "",
+    confirmPassword: "",
   });
   const [error, setError] = useState("");
-
-  const usernameLength = form.username.trim().length;
-  const errors = {
-    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
-      ? ""
-      : "Enter a valid email address",
-    username:
-      usernameLength >= 3 && usernameLength <= 20
-        ? ""
-        : "Username must be 3-20 characters",
-    password:
-      form.password.length >= 6 ? "" : "Password must be at least 6 characters",
-    confirmPassword:
-      form.confirmPassword === form.password ? "" : "Passwords do not match",
-  };
-
-  function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    const { name, value } = e.target;
-    setForm({ ...form, [name]: value });
-    setTouched({ ...touched, [name]: true });
-  }
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
 
-    setTouched({
-      email: true,
-      username: true,
-      password: true,
-      confirmPassword: true,
-    });
-    if (
-      errors.email ||
-      errors.username ||
-      errors.password ||
-      errors.confirmPassword
-    ) {
+    const nextErrors = {
+      email: validateEmail(form.email),
+      username: validateUsername(form.username),
+      password: validatePassword(form.password),
+      confirmPassword: validateConfirmPassword(
+        form.confirmPassword,
+        form.password,
+      ),
+    };
+    setErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) {
       return;
     }
 
@@ -63,7 +48,6 @@ function RegisterPage() {
       const res = await fetch(`${API_URL}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // The server doesn't need confirmPassword
         body: JSON.stringify({
           email: form.email,
           username: form.username,
@@ -93,10 +77,17 @@ function RegisterPage() {
             type="email"
             name="email"
             value={form.email}
-            onChange={handleChange}
+            onChange={(e) => {
+              const email = e.target.value;
+              setForm({ ...form, email });
+              setErrors({ ...errors, email: "" });
+            }}
+            onBlur={() => {
+              setErrors({ ...errors, email: validateEmail(form.email) });
+            }}
             className="rounded border px-3 py-2"
           />
-          {touched.email && errors.email && (
+          {errors.email && (
             <span className="text-sm text-red-600">{errors.email}</span>
           )}
         </label>
@@ -107,10 +98,20 @@ function RegisterPage() {
             type="text"
             name="username"
             value={form.username}
-            onChange={handleChange}
+            onChange={(e) => {
+              const username = e.target.value;
+              setForm({ ...form, username });
+              setErrors({ ...errors, username: "" });
+            }}
+            onBlur={() => {
+              setErrors({
+                ...errors,
+                username: validateUsername(form.username),
+              });
+            }}
             className="rounded border px-3 py-2"
           />
-          {touched.username && errors.username && (
+          {errors.username && (
             <span className="text-sm text-red-600">{errors.username}</span>
           )}
         </label>
@@ -121,10 +122,27 @@ function RegisterPage() {
             type="password"
             name="password"
             value={form.password}
-            onChange={handleChange}
+            onChange={(e) => {
+              const password = e.target.value;
+              setForm({ ...form, password });
+              setErrors({ ...errors, password: "", confirmPassword: "" });
+            }}
+            onBlur={() => {
+              setErrors({
+                ...errors,
+                password: validatePassword(form.password),
+                confirmPassword:
+                  form.confirmPassword || errors.confirmPassword
+                    ? validateConfirmPassword(
+                        form.confirmPassword,
+                        form.password,
+                      )
+                    : "",
+              });
+            }}
             className="rounded border px-3 py-2"
           />
-          {touched.password && errors.password && (
+          {errors.password && (
             <span className="text-sm text-red-600">{errors.password}</span>
           )}
         </label>
@@ -135,10 +153,23 @@ function RegisterPage() {
             type="password"
             name="confirmPassword"
             value={form.confirmPassword}
-            onChange={handleChange}
+            onChange={(e) => {
+              const confirmPassword = e.target.value;
+              setForm({ ...form, confirmPassword });
+              setErrors({ ...errors, confirmPassword: "" });
+            }}
+            onBlur={() => {
+              setErrors({
+                ...errors,
+                confirmPassword: validateConfirmPassword(
+                  form.confirmPassword,
+                  form.password,
+                ),
+              });
+            }}
             className="rounded border px-3 py-2"
           />
-          {touched.confirmPassword && errors.confirmPassword && (
+          {errors.confirmPassword && (
             <span className="text-sm text-red-600">
               {errors.confirmPassword}
             </span>

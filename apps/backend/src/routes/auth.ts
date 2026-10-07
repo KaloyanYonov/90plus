@@ -5,7 +5,7 @@ import {
   createUser,
   findUserByEmail,
   findUserByUsername,
-} from "../queries/users.js";
+} from "../repositories/users.js";
 
 export const authRouter = new Router();
 

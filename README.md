@@ -112,6 +112,20 @@ To run the backend tests:
 pnpm --filter backend test
 ```
 
+To run registration integration tests against real PostgreSQL:
+
+```bash
+docker compose up -d postgres
+POSTGRES_HOST=localhost pnpm --filter backend test:integration
+```
+
+The suite reads the root `.env` PostgreSQL settings. The configured user must
+have permission to create databases. Each run creates a uniquely named
+`90plus_test_...` database, applies the real migrations, starts the Koa app on
+an available port, and drops its test database afterward. It does not modify
+the development database. Integration tests are separate from the unit test
+command and fail if PostgreSQL is unavailable.
+
 To check the frontend for lint errors:
 
 ```bash

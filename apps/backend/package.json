@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "test": "vitest run",
+    "test": "vitest run --exclude '**/*.integration.test.ts'",
+    "test:integration": "vitest run src/routes/auth.integration.test.ts",
     "build": "tsc",
     "migrate:make": "knex migrate:make -x mjs",
     "migrate": "knex migrate:latest",

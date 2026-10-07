@@ -12,14 +12,21 @@ describe("registerSchema", () => {
     expect(registerSchema.safeParse(valid).success).toBe(true);
   });
 
-  it("trims and lowercases the email and trims the username", () => {
+  it("trims and lowercases the email and username", () => {
     const result = registerSchema.parse({
       ...valid,
       email: "  Kalo@Example.COM ",
-      username: "  kalo ",
+      username: "  KaLo ",
     });
     expect(result.email).toBe("kalo@example.com");
     expect(result.username).toBe("kalo");
+  });
+
+  it("normalizes differently cased usernames to the same value", () => {
+    const first = registerSchema.parse({ ...valid, username: "Kalo" });
+    const second = registerSchema.parse({ ...valid, username: "kALo" });
+    expect(first.username).toBe("kalo");
+    expect(second.username).toBe(first.username);
   });
 
   it("rejects an invalid email", () => {
