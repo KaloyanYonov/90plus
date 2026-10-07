@@ -8,12 +8,16 @@
     "start": "tsx src/index.ts",
     "test": "vitest run",
     "build": "tsc",
+    "migrate:make": "knex migrate:make -x mjs",
+    "migrate": "knex migrate:latest",
+    "migrate:rollback": "knex migrate:rollback",
     "lint": "eslint ."
   },
   "license": "ISC",
   "dependencies": {
     "@koa/cors": "^5.0.0",
     "@koa/router": "^15.7.0",
+    "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.5",
     "ioredis": "^6.0.0",
     "knex": "^3.3.0",
@@ -21,7 +25,8 @@
     "koa-bodyparser": "^4.4.1",
     "kysely": "^0.29.6",
     "pg": "^8.23.1",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

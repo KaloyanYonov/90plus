@@ -30,6 +30,13 @@ docker compose up --build
 Web app:http://localhost:5173
 API/backend: http://localhost:4000
 
+The database starts empty, and the backend container does not create the tables. With the containers running, run the migrations once from your own machine:
+
+```bash
+pnpm install
+pnpm --filter backend migrate
+```
+
 To stop it, press `Ctrl+C`, or run `docker compose down` in another terminal.
 
 ## Running it for development
@@ -55,6 +62,12 @@ DATABASE_URL=postgres://90plus:90plus@localhost:5432/90plus
 REDIS_URL=redis://localhost:6379
 ```
 
+Create the database tables (run this the first time, and again whenever someone adds a new migration):
+
+```bash
+pnpm --filter backend migrate
+```
+
 Then start the API in one terminal:
 
 ```bash
@@ -78,6 +91,18 @@ Everything the app needs is in `.env`.
 - `FOOTBALL_DATA_API_KEY` is for the external API: football-data.org.
 
 Don't commit your `.env` file. It's already in `.gitignore`.
+
+## Database migrations
+
+Knex creates and changes the tables (the migration files are in `apps/backend/migrations`). Kysely is used for the queries in the app. Postgres must be running, and `POSTGRES_HOST` in `.env` must be `localhost` when you run these from your own machine.
+
+```bash
+pnpm --filter backend migrate                 # apply all new migrations
+pnpm --filter backend migrate:rollback        # undo the last batch
+pnpm --filter backend migrate:make add_teams  # create a new empty migration file
+```
+
+`migrate:make` only creates an empty file. Fill in the `up` and `down` functions yourself, and update the table types in `apps/backend/src/db.ts` to match. Never edit a migration that has already been merged. Write a new one instead.
 
 ## Other commands
 
