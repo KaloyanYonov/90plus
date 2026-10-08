@@ -106,6 +106,21 @@ pnpm --filter backend migrate:make add_teams  # create a new empty migration fil
 
 ## Other commands
 
+To run backend unit tests and frontend tests together from the root:
+
+```bash
+pnpm test
+```
+
+To run only frontend tests:
+
+```bash
+pnpm --filter web test
+```
+
+These commands do not require the API or PostgreSQL to be running. Backend
+integration tests remain a separate command.
+
 Backend tests use Jest; frontend tests remain on Vitest. To run backend unit tests:
 
 ```bash
