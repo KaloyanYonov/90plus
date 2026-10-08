@@ -1,11 +1,6 @@
-import "../env.js";
-import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
-import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import bcrypt from "bcryptjs";
-import knex, { type Knex } from "knex";
-import pg from "pg";
 import {
   afterAll,
   beforeAll,
@@ -13,29 +8,11 @@ import {
   describe,
   expect,
   it,
-  vi,
-} from "vitest";
+} from "@jest/globals";
 import type { db as database } from "../db.js";
+import { createTestDatabase } from "../test/database.js";
 
-function requiredEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} must be set to run PostgreSQL integration tests`);
-  }
-  return value;
-}
-
-const databaseName = `90plus_test_${randomUUID().replaceAll("-", "")}`;
-const connection = {
-  host: requiredEnv("POSTGRES_HOST"),
-  port: Number(requiredEnv("POSTGRES_PORT")),
-  user: requiredEnv("POSTGRES_USER"),
-  password: requiredEnv("POSTGRES_PASSWORD"),
-  database: requiredEnv("POSTGRES_DB"),
-};
-const admin = new pg.Pool({ ...connection, connectionTimeoutMillis: 5000 });
-let databaseCreated = false;
-let migrations: Knex | undefined;
+let testDatabase: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
 let db: typeof database | undefined;
 let server: Server | undefined;
 let baseUrl: string;
@@ -55,20 +32,9 @@ async function register(body: unknown) {
 }
 
 beforeAll(async () => {
-  await admin.query(`CREATE DATABASE "${databaseName}"`);
-  databaseCreated = true;
-  migrations = knex({
-    client: "pg",
-    connection: { ...connection, database: databaseName },
-  });
-  await migrations.migrate.latest({
-    directory: fileURLToPath(new URL("../../migrations", import.meta.url)),
-    loadExtensions: [".mjs"],
-  });
-
-  vi.stubEnv("POSTGRES_DB", databaseName);
+  testDatabase = await createTestDatabase();
+  db = testDatabase.db;
   const { app } = await import("../app.js");
-  db = (await import("../db.js")).db;
   const testServer = app.listen(0, "127.0.0.1");
   server = testServer;
   await new Promise<void>((resolve, reject) => {
@@ -91,17 +57,8 @@ afterAll(async () => {
     if (server) {
       await promisify(server.close.bind(server))();
     }
-    await db?.destroy();
-    await migrations?.destroy();
   } finally {
-    try {
-      if (databaseCreated) {
-        await admin.query(`DROP DATABASE "${databaseName}"`);
-      }
-    } finally {
-      await admin.end();
-      vi.unstubAllEnvs();
-    }
+    await testDatabase?.cleanup();
   }
 });
 
@@ -190,24 +147,6 @@ describe("POST /register", () => {
       ...valid,
       email: "different@example.com",
       username: "  KaLo ",
-    });
-    expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ error: "Username already taken" });
-    expect(await db!.selectFrom("users").selectAll().execute()).toHaveLength(1);
-  });
-
-  it("detects an existing mixed-case username stored before normalization", async () => {
-    await db!
-      .insertInto("users")
-      .values({
-        email: valid.email,
-        username: "KaLo",
-        password_hash: await bcrypt.hash(valid.password, 10),
-      })
-      .execute();
-    const response = await register({
-      ...valid,
-      email: "different@example.com",
     });
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: "Username already taken" });

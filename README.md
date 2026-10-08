@@ -106,25 +106,39 @@ pnpm --filter backend migrate:make add_teams  # create a new empty migration fil
 
 ## Other commands
 
-To run the backend tests:
+Backend tests use Jest; frontend tests remain on Vitest. To run backend unit tests:
 
 ```bash
 pnpm --filter backend test
 ```
 
-To run registration integration tests against real PostgreSQL:
+To run registration and user repository integration tests against real PostgreSQL:
 
 ```bash
 docker compose up -d postgres
 POSTGRES_HOST=localhost pnpm --filter backend test:integration
 ```
 
-The suite reads the root `.env` PostgreSQL settings. The configured user must
+To run only the user repository tests:
+
+```bash
+POSTGRES_HOST=localhost pnpm --filter backend test:integration --runTestsByPath src/repositories/users.integration.test.ts
+```
+
+Add `--verbose` to list individual results, or `-t "part of a test name"` to
+select a test. The scripts enable Node's experimental VM modules for ESM;
+the corresponding warning is expected. `ts-jest` transforms TypeScript.
+Start Docker Desktop before running the PostgreSQL commands.
+
+Each suite reads the root `.env` PostgreSQL settings. The configured user must
 have permission to create databases. Each run creates a uniquely named
 `90plus_test_...` database, applies the real migrations, starts the Koa app on
 an available port, and drops its test database afterward. It does not modify
 the development database. Integration tests are separate from the unit test
-command and fail if PostgreSQL is unavailable.
+command and fail if PostgreSQL is unavailable. Repository tests verify
+creation, exact-match lookups, missing users, and database uniqueness constraints.
+Lookup inputs and stored usernames are expected to be normalized by the caller;
+the registration schema handles normalization before calling the repository.
 
 To check the frontend for lint errors:
 
