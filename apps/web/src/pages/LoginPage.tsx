@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useSession } from "../hooks/useSession";
+import { validateEmail } from "../utils/validation";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
@@ -11,10 +12,11 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const isFormValid = !validateEmail(email) && password.length > 0;
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isLoading) return;
+    if (isLoading || !isFormValid) return;
     setError("");
     setIsLoading(true);
     try {
@@ -78,8 +80,8 @@ function LoginPage() {
           </p>
         )}
         <button
-          disabled={isLoading}
-          className="rounded bg-black px-3 py-2 text-white disabled:opacity-30"
+          disabled={isLoading || !isFormValid}
+          className="rounded bg-black px-3 py-2 text-white disabled:opacity-30 disabled:cursor-not-allowed"
         >
           {isLoading ? "Logging in..." : "Log in"}
         </button>

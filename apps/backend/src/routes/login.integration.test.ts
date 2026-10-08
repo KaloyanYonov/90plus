@@ -113,3 +113,45 @@ it("rejects invalid input and missing or invalid access cookies", async () => {
     ).status,
   ).toBe(401);
 });
+
+it("revokes only the matching refresh token and clears both cookies", async () => {
+  const login = await post("/login", credentials);
+  await post("/login", credentials);
+  const cookies = login.headers.getSetCookie();
+  const response = await fetch(`${baseUrl}/logout`, {
+    method: "POST",
+    headers: {
+      Cookie: cookies.map((cookie) => cookie.split(";")[0]).join("; "),
+    },
+  });
+  expect(response.status).toBe(204);
+  const cleared = response.headers.getSetCookie();
+  expect(cleared).toHaveLength(2);
+  expect(cleared).toEqual(
+    expect.arrayContaining([
+      expect.stringMatching(/^accessToken=;/),
+      expect.stringMatching(/^refreshToken=;/),
+    ]),
+  );
+  for (const cookie of cleared) {
+    expect(cookie).toMatch(/expires=Thu, 01 Jan 1970/i);
+    expect(cookie).toMatch(/path=\//i);
+  }
+  const tokens = await database.db
+    .selectFrom("refresh_tokens")
+    .selectAll()
+    .execute();
+  expect(tokens.filter((token) => token.revoked)).toHaveLength(1);
+  expect(tokens.filter((token) => !token.revoked)).toHaveLength(1);
+  expect((await fetch(`${baseUrl}/me`)).status).toBe(401);
+});
+
+it("allows logout without a token, with an unknown token, or repeatedly", async () => {
+  for (const cookie of ["", "refreshToken=unknown", "refreshToken=unknown"]) {
+    const response = await fetch(`${baseUrl}/logout`, {
+      method: "POST",
+      headers: { Cookie: cookie },
+    });
+    expect(response.status).toBe(204);
+  }
+});

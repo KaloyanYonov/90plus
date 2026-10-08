@@ -13,7 +13,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function submit() {
+function renderPage() {
   render(
     <MemoryRouter initialEntries={["/login"]}>
       <Routes>
@@ -22,6 +22,10 @@ function submit() {
       </Routes>
     </MemoryRouter>,
   );
+}
+
+function submit() {
+  renderPage();
   fireEvent.change(screen.getByLabelText("Email"), {
     target: { value: "login@example.com" },
   });
@@ -31,6 +35,58 @@ function submit() {
   fireEvent.click(screen.getByRole("button", { name: "Log in" }));
 }
 
+it("disables invalid inputs and guards direct form submission", () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  renderPage();
+  const button = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Log in",
+  });
+  expect(button.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "a" },
+  });
+  fireEvent.change(screen.getByLabelText("Email"), {
+    target: { value: "invalid" },
+  });
+  expect(button.disabled).toBe(true);
+  fireEvent.submit(button.closest("form")!);
+  expect(fetch).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Email"), {
+    target: { value: "login@example.com" },
+  });
+  expect(button.disabled).toBe(false);
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "" },
+  });
+  expect(button.disabled).toBe(true);
+});
+
+it("disables the button and blocks duplicate submissions while logging in", async () => {
+  let resolve!: (response: {
+    ok: boolean;
+    json: () => Promise<{ error: string }>;
+  }) => void;
+  const fetch = vi.fn().mockReturnValue(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  submit();
+  const button = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Logging in...",
+  });
+  expect(button.disabled).toBe(true);
+  fireEvent.submit(button.closest("form")!);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  resolve({
+    ok: false,
+    json: async () => ({ error: "Invalid email or password" }),
+  });
+  await screen.findByRole("alert");
+  expect(button.disabled).toBe(false);
+});
 it("sends credentials with cookies and redirects to dashboard", async () => {
   const fetch = vi.fn().mockResolvedValue({ ok: true });
   vi.stubGlobal("fetch", fetch);

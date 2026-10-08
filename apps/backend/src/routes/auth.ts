@@ -1,8 +1,15 @@
 import Router from "@koa/router";
 import bcrypt from "bcryptjs";
 import { loginSchema, registerSchema } from "../schemas/authSchemas.js";
-import { saveRefreshToken } from "../repositories/refreshTokens.js";
-import { setAuthCookies } from "../utils/cookies.js";
+import {
+  revokeRefreshToken,
+  saveRefreshToken,
+} from "../repositories/refreshTokens.js";
+import {
+  clearAuthCookies,
+  REFRESH_TOKEN_COOKIE,
+  setAuthCookies,
+} from "../utils/cookies.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import {
   signAccessToken,
@@ -86,4 +93,12 @@ authRouter.post("/login", async (ctx) => {
   ctx.body = {
     user: { id: user.id, email: user.email, username: user.username },
   };
+});
+
+
+authRouter.post("/logout", async (ctx) => {
+  const token = ctx.cookies.get(REFRESH_TOKEN_COOKIE);
+  if (token) await revokeRefreshToken(hashToken(token));
+  clearAuthCookies(ctx);
+  ctx.status = 204;
 });
