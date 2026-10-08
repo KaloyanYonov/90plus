@@ -11,6 +11,10 @@ import {
 import { MemoryRouter, Route, Routes } from "react-router";
 import RegisterPage from "./RegisterPage";
 
+vi.mock("../hooks/useSession", () => ({
+  useSession: () => ({ loading: false, authenticated: false, error: "" }),
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

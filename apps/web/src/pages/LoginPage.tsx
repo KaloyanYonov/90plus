@@ -1,7 +1,92 @@
+import { useState, type SubmitEvent } from "react";
+import { Link, Navigate, useNavigate } from "react-router";
+import { useSession } from "../hooks/useSession";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+
 function LoginPage() {
+  const session = useSession();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isLoading) return;
+    setError("");
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, password }),
+      });
+      if (!response.ok) {
+        const body = await response.json();
+        setError(body.error ?? "Could not log in. Please try again.");
+        return;
+      }
+      navigate("/dashboard", { replace: true });
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  if (session.loading) return <p className="p-6">Checking session...</p>;
+  if (session.error)
+    return (
+      <p role="alert" className="p-6">
+        {session.error}
+      </p>
+    );
+  if (session.authenticated) return <Navigate to="/dashboard" replace />;
+
   return (
-    <main>
-      <h1>Login</h1>
+    <main className="mx-auto max-w-sm p-6">
+      <h1 className="mb-4 text-2xl font-bold">Login</h1>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1">
+          Email
+          <input
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="rounded border px-3 py-2"
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          Password
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="rounded border px-3 py-2"
+          />
+        </label>
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
+        <button
+          disabled={isLoading}
+          className="rounded bg-black px-3 py-2 text-white disabled:opacity-30"
+        >
+          {isLoading ? "Logging in..." : "Log in"}
+        </button>
+      </form>
+      <Link to="/register" className="mt-4 block underline">
+        Register
+      </Link>
     </main>
   );
 }

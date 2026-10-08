@@ -11,6 +11,16 @@ export interface UsersTable {
 
 export interface Database {
   users: UsersTable;
+  refresh_tokens: RefreshTokensTable;
+}
+
+export interface RefreshTokensTable {
+  id: Generated<number>;
+  created_at: Generated<Date>;
+  valid_until: Date;
+  revoked: Generated<boolean>;
+  token_hash: string;
+  user_id: number;
 }
 
 export const db = new Kysely<Database>({

@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
+import { useSession } from "../hooks/useSession";
 import {
   validateEmail,
   validateUsername,
@@ -10,6 +11,7 @@ import {
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
 function RegisterPage() {
+  const session = useSession();
   const navigate = useNavigate();
   const [form, setForm] = useState({
     email: "",
@@ -75,6 +77,18 @@ function RegisterPage() {
       setIsLoading(false);
     }
   }
+
+  if (session.loading) {
+    return <p className="p-6">Checking session...</p>;
+  }
+  if (session.error) {
+    return (
+      <p role="alert" className="p-6">
+        {session.error}
+      </p>
+    );
+  }
+  if (session.authenticated) return <Navigate to="/dashboard" replace />;
 
   return (
     <main className="mx-auto max-w-sm p-6">
