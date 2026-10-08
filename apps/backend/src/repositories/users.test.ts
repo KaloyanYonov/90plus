@@ -8,7 +8,8 @@ type PublicUser = Pick<User, "id" | "email" | "username">;
 const executeTakeFirst = jest.fn<() => Promise<User | undefined>>();
 const where = jest.fn().mockReturnValue({ executeTakeFirst });
 const selectAll = jest.fn().mockReturnValue({ where });
-const selectFrom = jest.fn().mockReturnValue({ selectAll });
+const select = jest.fn().mockReturnValue({ where });
+const selectFrom = jest.fn().mockReturnValue({ selectAll, select });
 
 const executeTakeFirstOrThrow = jest.fn<() => Promise<PublicUser>>();
 const returning = jest.fn().mockReturnValue({ executeTakeFirstOrThrow });
@@ -19,7 +20,7 @@ jest.unstable_mockModule("../db.js", () => ({
   db: { selectFrom, insertInto },
 }));
 
-const { createUser, findUserByEmail, findUserByUsername } =
+const { createUser, findUserByEmail, findUserByUsername, findUserById } =
   await import("./users.js");
 
 const storedUser: User = {
@@ -103,6 +104,7 @@ describe("createUser", () => {
       username: input.username,
       password_hash: input.passwordHash,
     });
+
     expect(returning).toHaveBeenCalledTimes(1);
     expect(returning).toHaveBeenCalledWith(["id", "email", "username"]);
     expect(executeTakeFirstOrThrow).toHaveBeenCalledTimes(1);
@@ -137,5 +139,25 @@ describe("createUser", () => {
     executeTakeFirstOrThrow.mockRejectedValue(error);
 
     await expect(createUser(input)).rejects.toBe(error);
+  });
+});
+
+describe("findUserById", () => {
+  it("selects only public fields and queries the user ID", async () => {
+    executeTakeFirst.mockResolvedValue(storedUser);
+    expect(await findUserById(1)).toBe(storedUser);
+    expect(selectFrom).toHaveBeenCalledWith("users");
+    expect(select).toHaveBeenCalledWith(["id", "email", "username"]);
+    expect(where).toHaveBeenCalledWith("id", "=", 1);
+  });
+
+  it("returns undefined for a missing user", async () => {
+    expect(await findUserById(999)).toBeUndefined();
+  });
+
+  it("propagates database errors", async () => {
+    const error = new Error("Database unavailable");
+    executeTakeFirst.mockRejectedValue(error);
+    await expect(findUserById(1)).rejects.toBe(error);
   });
 });

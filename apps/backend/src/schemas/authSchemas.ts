@@ -16,3 +16,7 @@ export const registerSchema = z.object({
     .string("Password is required")
     .min(6, "Password must be at least 6 characters"),
 });
+
+export const loginSchema = registerSchema.pick({ email: true }).extend({
+  password: z.string("Password is required").min(1, "Password is required"),
+});

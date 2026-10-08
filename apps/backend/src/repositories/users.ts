@@ -1,5 +1,13 @@
 import { db } from "../db.js";
 
+export function findUserById(id: number) {
+  return db
+    .selectFrom("users")
+    .select(["id", "email", "username"])
+    .where("id", "=", id)
+    .executeTakeFirst();
+}
+
 export function findUserByEmail(email: string) {
   return db
     .selectFrom("users")

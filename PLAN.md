@@ -30,9 +30,9 @@ A football social app. Sign up, pick your favourite team, and your feed and sugg
 ### [ ] Login
   - Backend:
     - implement `POST /login` endpoint
-    - AccessToken (short-lived, kept in memory on the client)
+    - AccessToken (short-lived, httpOnly cookie)
     - RefreshToken (long-lived, httpOnly cookie)
-    - Refresh tokens stored hashed in a `refresh_tokens` table, so logout can revoke them
+    - Refresh tokens stored hashed in `refresh_tokens`: id, created_at, valid_until, revoked, token_hash, user_id (foreign key with ON DELETE CASCADE)
     - implement `POST /refresh` endpoint: issues a new access token from the refresh cookie
     - Logout: revokes the refresh token and clears the cookie
     - Auth middleware: reads the access token and attaches the user to the request
@@ -134,4 +134,3 @@ Shown once, right after the first login.
     - Laptop, tablet, and mobile layouts for every Phase 1 screen (Register, Login, Welcome Modal, Teams, Profile, Feed, Follow)
     - Welcome Modal becomes full screen on mobile
     - Check the layouts at 360px, 768px, and 1280px widths
-
