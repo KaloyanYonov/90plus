@@ -26,21 +26,23 @@ function RegisterPage() {
   });
   const [error, setError] = useState("");
 
+  const validationErrors = {
+    email: validateEmail(form.email),
+    username: validateUsername(form.username),
+    password: validatePassword(form.password),
+    confirmPassword: validateConfirmPassword(
+      form.confirmPassword,
+      form.password,
+    ),
+  };
+  const isFormValid = !Object.values(validationErrors).some(Boolean);
+
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
 
-    const nextErrors = {
-      email: validateEmail(form.email),
-      username: validateUsername(form.username),
-      password: validatePassword(form.password),
-      confirmPassword: validateConfirmPassword(
-        form.confirmPassword,
-        form.password,
-      ),
-    };
-    setErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) {
+    setErrors(validationErrors);
+    if (!isFormValid) {
       return;
     }
 
@@ -178,7 +180,11 @@ function RegisterPage() {
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <button type="submit" className="rounded bg-black px-3 py-2 text-white">
+        <button
+          type="submit"
+          disabled={!isFormValid}
+          className="rounded bg-black px-3 py-2 text-white disabled:opacity-30 disabled:cursor-not-allowed"
+        >
           Register
         </button>
       </form>

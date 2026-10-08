@@ -37,13 +37,19 @@ function blurField(label: string) {
 }
 
 describe("RegisterPage", () => {
-  it("starts without field errors and validates all fields on submit", () => {
+  it("starts disabled without field errors and still guards direct form submission", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     renderPage();
     expect(screen.queryByText("Enter a valid email address")).toBeNull();
     expect(screen.queryByText("Username must be 3-20 characters")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    const button = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Register",
+    });
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(screen.queryByText("Enter a valid email address")).toBeNull();
+    fireEvent.submit(button.closest("form")!);
     expect(screen.getByText("Enter a valid email address")).toBeTruthy();
     expect(screen.getByText("Username must be 3-20 characters")).toBeTruthy();
     expect(
@@ -100,7 +106,11 @@ describe("RegisterPage", () => {
     changeField("Username", "Kalo");
     changeField("Password", "secret");
     changeField("Confirm password", "wrong");
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    const button = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Register",
+    });
+    expect(button.disabled).toBe(true);
+    fireEvent.submit(button.closest("form")!);
     expect(screen.getByText("Passwords do not match")).toBeTruthy();
     expect(fetch).not.toHaveBeenCalled();
   });
