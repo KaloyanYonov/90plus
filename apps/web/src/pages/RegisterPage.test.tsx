@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
+  act,
   fireEvent,
   render,
   screen,
@@ -36,7 +37,89 @@ function blurField(label: string) {
   fireEvent.blur(screen.getByLabelText(new RegExp(`^${label}`)));
 }
 
+function fillValidForm() {
+  changeField("Email", "kalo@example.com");
+  changeField("Username", "Kalo");
+  changeField("Password", "secret");
+  changeField("Confirm password", "secret");
+}
+
 describe("RegisterPage", () => {
+  it("blocks repeated submissions until the response body is processed and allows retry", async () => {
+    let resolveBody!: (body: { error: string }) => void;
+    const body = new Promise<{ error: string }>((resolve) => {
+      resolveBody = resolve;
+    });
+    type ErrorResponse = { ok: boolean; json: () => typeof body };
+    let resolveRequest!: (response: ErrorResponse) => void;
+    const request = new Promise<ErrorResponse>((resolve) => {
+      resolveRequest = resolve;
+    });
+    const fetch = vi.fn().mockReturnValueOnce(request).mockResolvedValueOnce({
+      ok: true,
+    });
+    vi.stubGlobal("fetch", fetch);
+    renderPage();
+    fillValidForm();
+    const button = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Register",
+    });
+    const form = button.closest("form")!;
+
+    fireEvent.click(button);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(button.disabled).toBe(true);
+    expect(button.textContent).toBe("Registering...");
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.querySelector(".animate-spin")).not.toBeNull();
+    fireEvent.click(button);
+    fireEvent.submit(form);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveRequest({ ok: false, json: () => body });
+    });
+    expect(button.disabled).toBe(true);
+    await act(async () => {
+      resolveBody({ error: "Email already in use" });
+    });
+    expect(screen.getByText("Email already in use")).toBeTruthy();
+    expect(button.disabled).toBe(false);
+    expect(button.textContent).toBe("Register");
+    expect(button.querySelector(".animate-spin")).toBeNull();
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Login" })).toBeTruthy();
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("clears loading after a network failure and keeps invalid forms disabled", async () => {
+    let rejectRequest!: (error: Error) => void;
+    const request = new Promise<Response>((_resolve, reject) => {
+      rejectRequest = reject;
+    });
+    const fetch = vi.fn().mockReturnValue(request);
+    vi.stubGlobal("fetch", fetch);
+    renderPage();
+    fillValidForm();
+    const button = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Register",
+    });
+    fireEvent.click(button);
+    changeField("Email", "");
+    await act(async () => {
+      rejectRequest(new Error("Network unavailable"));
+    });
+    expect(
+      screen.getByText("Could not reach the server. Please try again."),
+    ).toBeTruthy();
+    expect(button.getAttribute("aria-busy")).toBe("false");
+    expect(button.disabled).toBe(true);
+    changeField("Email", "kalo@example.com");
+    expect(button.disabled).toBe(false);
+  });
+
   it("starts disabled without field errors and still guards direct form submission", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);

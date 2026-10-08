@@ -25,6 +25,7 @@ function RegisterPage() {
     confirmPassword: "",
   });
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const validationErrors = {
     email: validateEmail(form.email),
@@ -39,6 +40,9 @@ function RegisterPage() {
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isLoading) {
+      return;
+    }
     setError("");
 
     setErrors(validationErrors);
@@ -46,6 +50,7 @@ function RegisterPage() {
       return;
     }
 
+    setIsLoading(true);
     try {
       const res = await fetch(`${API_URL}/register`, {
         method: "POST",
@@ -66,6 +71,8 @@ function RegisterPage() {
       setError(data.error ?? "Something went wrong. Please try again.");
     } catch {
       setError("Could not reach the server. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -182,10 +189,17 @@ function RegisterPage() {
 
         <button
           type="submit"
-          disabled={!isFormValid}
-          className="rounded bg-black px-3 py-2 text-white disabled:opacity-30 disabled:cursor-not-allowed"
+          disabled={!isFormValid || isLoading}
+          aria-busy={isLoading}
+          className="flex items-center justify-center gap-2 rounded bg-black px-3 py-2 text-white disabled:opacity-30 disabled:cursor-not-allowed"
         >
-          Register
+          {isLoading && (
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+            />
+          )}
+          {isLoading ? "Registering..." : "Register"}
         </button>
       </form>
 
