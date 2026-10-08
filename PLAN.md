@@ -7,17 +7,17 @@ A football social app. Sign up, pick your favourite team, and your feed and sugg
 
 ## TODO Authentication
 
-### [ ] Registration
+### [x] Registration
   - Backend:
     - implement `POST /register` endpoint
     - User model with fields:
       - email (unique, lowercased before saving)
+      - username (unique)
       - password (hashed with bcrypt or argon2)
       - first name, last name (empty until onboarding)
       - favourite team (empty until onboarding)
       - onboarded (default `false`)
     - Input validation (email format, password min length 6, reject duplicate email with a clear error)
-    - Decision: does registering also log the user in and return tokens? Recommended: yes, so the welcome modal appears straight after sign-up.
   - Frontend:
     - Register Page Form with fields:
       - email (required)

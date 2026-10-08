@@ -1,15 +1,4 @@
-import "./env.js";
-import Koa from "koa";
-import Router from "@koa/router";
-
-const app = new Koa();
-const router = new Router();
-
-router.get("/health", (ctx) => {
-  ctx.body = { status: "ok" };
-});
-
-app.use(router.routes()).use(router.allowedMethods());
+import { app } from "./app.js";
 
 const PORT = Number(process.env.BACKEND_PORT);
 

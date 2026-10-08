@@ -1,13 +1,14 @@
+import { Navigate, Route, Routes } from "react-router";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+
 function App() {
   return (
-    <>
-      <div className="flex items-center justify-center">
-        <p className="text-red-600"> 90 plus</p>
-        <section>
-          <h1>This is how NOT TO DO this</h1>
-        </section>
-      </div>
-    </>
+    <Routes>
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="*" element={<Navigate to="/register" replace />} />
+    </Routes>
   );
 }
 

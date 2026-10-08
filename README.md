@@ -30,6 +30,13 @@ docker compose up --build
 Web app:http://localhost:5173
 API/backend: http://localhost:4000
 
+The database starts empty, and the backend container does not create the tables. With the containers running, run the migrations once from your own machine:
+
+```bash
+pnpm install
+pnpm --filter backend migrate
+```
+
 To stop it, press `Ctrl+C`, or run `docker compose down` in another terminal.
 
 ## Running it for development
@@ -53,6 +60,12 @@ The `.env` file uses Docker hostnames like `postgres`, which only work inside Do
 ```
 DATABASE_URL=postgres://90plus:90plus@localhost:5432/90plus
 REDIS_URL=redis://localhost:6379
+```
+
+Create the database tables (run this the first time, and again whenever someone adds a new migration):
+
+```bash
+pnpm --filter backend migrate
 ```
 
 Then start the API in one terminal:
@@ -79,13 +92,68 @@ Everything the app needs is in `.env`.
 
 Don't commit your `.env` file. It's already in `.gitignore`.
 
+## Database migrations
+
+Knex creates and changes the tables (the migration files are in `apps/backend/migrations`). Kysely is used for the queries in the app. Postgres must be running, and `POSTGRES_HOST` in `.env` must be `localhost` when you run these from your own machine.
+
+```bash
+pnpm --filter backend migrate                 # apply all new migrations
+pnpm --filter backend migrate:rollback        # undo the last batch
+pnpm --filter backend migrate:make add_teams  # create a new empty migration file
+```
+
+`migrate:make` only creates an empty file. Fill in the `up` and `down` functions yourself, and update the table types in `apps/backend/src/db.ts` to match. Never edit a migration that has already been merged. Write a new one instead.
+
 ## Other commands
 
-To run the backend tests:
+To run backend unit tests and frontend tests together from the root:
+
+```bash
+pnpm test
+```
+
+To run only frontend tests:
+
+```bash
+pnpm --filter web test
+```
+
+These commands do not require the API or PostgreSQL to be running. Backend
+integration tests remain a separate command.
+
+Backend tests use Jest; frontend tests remain on Vitest. To run backend unit tests:
 
 ```bash
 pnpm --filter backend test
 ```
+
+To run registration and user repository integration tests against real PostgreSQL:
+
+```bash
+docker compose up -d postgres
+POSTGRES_HOST=localhost pnpm --filter backend test:integration
+```
+
+To run only the user repository tests:
+
+```bash
+POSTGRES_HOST=localhost pnpm --filter backend test:integration --runTestsByPath src/repositories/users.integration.test.ts
+```
+
+Add `--verbose` to list individual results, or `-t "part of a test name"` to
+select a test. The scripts enable Node's experimental VM modules for ESM;
+the corresponding warning is expected. `ts-jest` transforms TypeScript.
+Start Docker Desktop before running the PostgreSQL commands.
+
+Each suite reads the root `.env` PostgreSQL settings. The configured user must
+have permission to create databases. Each run creates a uniquely named
+`90plus_test_...` database, applies the real migrations, starts the Koa app on
+an available port, and drops its test database afterward. It does not modify
+the development database. Integration tests are separate from the unit test
+command and fail if PostgreSQL is unavailable. Repository tests verify
+creation, exact-match lookups, missing users, and database uniqueness constraints.
+Lookup inputs and stored usernames are expected to be normalized by the caller;
+the registration schema handles normalization before calling the repository.
 
 To check the frontend for lint errors:
 
