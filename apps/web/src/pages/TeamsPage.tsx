@@ -1,54 +1,44 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import TeamFilters from "../components/TeamFilters";
 import TeamListItem from "../components/TeamListItem";
 import {
   fetchTeamsCatalog,
-  type CatalogTeam,
-  type TeamCatalogLeague,
+  type Team,
+  type League,
 } from "../services/teams";
 
 function TeamsPage() {
-  const [leagues, setLeagues] = useState<TeamCatalogLeague[]>([]);
-  const [teams, setTeams] = useState<CatalogTeam[]>([]);
+  const [data, setData] = useState<{ teams: Team[]; leagues: League[] }>({
+    teams: [],
+    leagues: [],
+  });
   const [search, setSearch] = useState("");
   const [leagueCode, setLeagueCode] = useState("");
-  const [reloadVersion, setReloadVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let isCurrent = true;
-
-    async function loadCatalog() {
-      setIsLoading(true);
-      setError("");
-      try {
-        const { leagues: loadedLeagues, teams: loadedTeams } =
-          await fetchTeamsCatalog();
-        if (isCurrent) {
-          setLeagues(loadedLeagues);
-          setTeams(loadedTeams);
-        }
-      } catch {
-        if (isCurrent) {
-          setError(
-            "Could not load the teams catalog. Check that the backend is running.",
-          );
-        }
-      } finally {
-        if (isCurrent) setIsLoading(false);
-      }
+  const loadCatalog = useCallback(async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const data = await fetchTeamsCatalog();
+      setData(data);
+    } catch {
+      setError(
+        "Could not load the teams catalog. Check that the backend is running.",
+      );
+    } finally {
+      setIsLoading(false);
     }
+  }, []);
 
+  useEffect(() => {
     void loadCatalog();
-    return () => {
-      isCurrent = false;
-    };
-  }, [reloadVersion]);
+  }, [loadCatalog]);
 
   const normalizedSearch = search.trim().toLowerCase();
-  const visibleTeams = teams.filter((team) => {
+  const visibleTeams = data.teams.filter((team) => {
     const matchesLeague =
       !leagueCode || team.leagues.some((league) => league.code === leagueCode);
     const searchableText = `${team.name} ${team.shortName ?? ""} ${team.tla ?? ""}`;
@@ -63,7 +53,7 @@ function TeamsPage() {
 
       <section className="mx-auto max-w-5xl px-5 py-8">
         <TeamFilters
-          leagues={leagues}
+          leagues={data.leagues}
           search={search}
           leagueCode={leagueCode}
           onSearchChange={setSearch}
@@ -82,7 +72,8 @@ function TeamsPage() {
               </p>
               <button
                 type="button"
-                onClick={() => setReloadVersion((version) => version + 1)}
+                onClick={loadCatalog}
+                disabled={isLoading}
                 className="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100"
               >
                 Retry
@@ -90,7 +81,7 @@ function TeamsPage() {
             </div>
           ) : visibleTeams.length === 0 ? (
             <p className="py-8 text-sm text-slate-600">
-              {teams.length === 0
+              {data.teams.length === 0
                 ? "No teams are available yet."
                 : "No teams match those filters."}
             </p>

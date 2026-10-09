@@ -1,6 +1,6 @@
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
-export interface TeamCatalogLeague {
+export interface League {
   id: number;
   name: string;
   code: string;
@@ -15,7 +15,7 @@ interface TeamLeague {
   season: number;
 }
 
-export interface CatalogTeam {
+export interface Team {
   id: number;
   name: string;
   shortName: string | null;
@@ -25,8 +25,8 @@ export interface CatalogTeam {
 }
 
 interface TeamsCatalog {
-  leagues: TeamCatalogLeague[];
-  teams: CatalogTeam[];
+  leagues: League[];
+  teams: Team[];
 }
 
 export async function fetchTeamsCatalog(): Promise<TeamsCatalog> {
