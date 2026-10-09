@@ -92,6 +92,40 @@ Everything the app needs is in `.env`.
 
 Don't commit your `.env` file. It's already in `.gitignore`.
 
+## Teams catalog
+
+The Teams browser reads the catalog from Postgres. To populate or refresh it,
+the backend syncs data from football-data.org. Create an account at
+[football-data.org](https://www.football-data.org/client/register) to get an API
+key, then put it in the root `.env` file:
+
+```dotenv
+FOOTBALL_DATA_API_KEY=your_api_key_here
+```
+
+With Postgres running and the dependencies installed, apply the migrations and
+run the sync from the repository root:
+
+```bash
+pnpm --filter backend migrate
+pnpm --filter backend sync:teams
+```
+
+The sync loads La Liga, Serie A, the Premier League, Ligue 1, and the
+Bundesliga. It makes five spaced API requests and may take around 30 seconds.
+Run it again when you want to refresh the catalog. After syncing, the app reads
+teams from Postgres; browsing does not require an API key or make provider API
+requests. Keep the key on the backend and do not put it in frontend code.
+
+For Docker development, you can run the migration and sync commands on your
+host after `docker compose up -d postgres redis`; the database port must be
+available on localhost. Or, with the backend container running and the key set
+in the root `.env`, run the sync inside the container:
+
+```bash
+docker compose exec backend npm run sync:teams
+```
+
 ## Database migrations
 
 Knex creates and changes the tables (the migration files are in `apps/backend/migrations`). Kysely is used for the queries in the app. Postgres must be running, and `POSTGRES_HOST` in `.env` must be `localhost` when you run these from your own machine.
