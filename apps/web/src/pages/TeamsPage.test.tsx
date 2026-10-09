@@ -97,8 +97,19 @@ describe("TeamsPage", () => {
     });
   });
 
-  it("shows a retry action when the backend cannot be reached", async () => {
-    const fetch = vi.fn().mockRejectedValue(new Error("Network unavailable"));
+  it("retries loading the catalog when the backend becomes available", async () => {
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Network unavailable"))
+      .mockRejectedValueOnce(new Error("Network unavailable"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ leagues: [] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ teams: [] }),
+      });
     vi.stubGlobal("fetch", fetch);
 
     render(
@@ -108,7 +119,8 @@ describe("TeamsPage", () => {
     );
 
     expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
-    expect(fetch).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("No teams are available yet.")).toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(4);
   });
 });

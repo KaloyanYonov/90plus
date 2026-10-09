@@ -1,35 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import TeamFilters, { type TeamFilterLeague } from "../components/TeamFilters";
+import TeamListItem, {
+  type TeamListItemTeam,
+} from "../components/TeamListItem";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
-interface League {
-  id: number;
-  name: string;
-  code: string;
+interface League extends TeamFilterLeague {
   country: string | null;
   crestUrl: string | null;
 }
 
-interface TeamLeague {
-  id: number;
-  name: string;
-  code: string;
-  season: number;
-}
-
-interface Team {
-  id: number;
-  name: string;
-  shortName: string | null;
-  tla: string | null;
-  crestUrl: string | null;
-  leagues: TeamLeague[];
-}
-
 function TeamsPage() {
   const [leagues, setLeagues] = useState<League[]>([]);
-  const [teams, setTeams] = useState<Team[]>([]);
+  const [teams, setTeams] = useState<TeamListItemTeam[]>([]);
   const [search, setSearch] = useState("");
   const [leagueCode, setLeagueCode] = useState("");
   const [reloadVersion, setReloadVersion] = useState(0);
@@ -90,33 +75,13 @@ function TeamsPage() {
       <Link to="/dashboard">Dashboard</Link>
 
       <section className="mx-auto max-w-5xl px-5 py-8">
-        <div className="grid gap-4 sm:grid-cols-[1fr_16rem]">
-          <label className="flex flex-col gap-2 text-sm font-medium">
-            Search teams
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Team name or short code"
-              className="h-11 rounded border border-slate-300 bg-white px-3 font-normal outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20"
-            />
-          </label>
-          <label className="flex flex-col gap-2 text-sm font-medium">
-            League
-            <select
-              value={leagueCode}
-              onChange={(event) => setLeagueCode(event.target.value)}
-              className="h-11 rounded border border-slate-300 bg-white px-3 font-normal outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20"
-            >
-              <option value="">All leagues</option>
-              {leagues.map((league) => (
-                <option key={league.id} value={league.code}>
-                  {league.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <TeamFilters
+          leagues={leagues}
+          search={search}
+          leagueCode={leagueCode}
+          onSearchChange={setSearch}
+          onLeagueChange={setLeagueCode}
+        />
 
         <div className="mt-7 border-y border-slate-200">
           {isLoading ? (
@@ -145,33 +110,7 @@ function TeamsPage() {
           ) : (
             <ul aria-label="Teams" className="divide-y divide-slate-200">
               {visibleTeams.map((team) => (
-                <li key={team.id} className="flex items-center gap-4 py-4">
-                  <div className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-xs font-bold text-emerald-900">
-                    {team.crestUrl ? (
-                      <img
-                        src={team.crestUrl}
-                        alt={`${team.name} crest`}
-                        loading="lazy"
-                        className="size-9 object-contain"
-                      />
-                    ) : (
-                      (team.tla ??
-                      team.shortName?.slice(0, 3).toUpperCase() ??
-                      "FC")
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="truncate font-semibold">{team.name}</h2>
-                    <p className="mt-1 truncate text-sm text-slate-600">
-                      {team.leagues.map((league) => league.name).join(" · ")}
-                    </p>
-                  </div>
-                  {team.tla && (
-                    <span className="text-xs font-semibold tracking-wide text-slate-500">
-                      {team.tla}
-                    </span>
-                  )}
-                </li>
+                <TeamListItem key={team.id} team={team} />
               ))}
             </ul>
           )}

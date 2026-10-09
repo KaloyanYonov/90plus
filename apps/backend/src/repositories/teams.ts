@@ -38,7 +38,10 @@ export async function upsertLeague(executor: Executor, league: LeagueInput) {
   return result.id;
 }
 
-export async function upsertTeam(executor: Executor, team: TeamInput) {
+export async function upsertTeam(
+  executor: Executor,
+  team: TeamInput,
+) {
   const result = await executor
     .insertInto("teams")
     .values(team)
