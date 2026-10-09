@@ -9,6 +9,7 @@
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --selectProjects unit",
     "test:integration": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --selectProjects integration",
     "build": "tsc",
+    "sync:teams": "tsx src/scripts/syncTeams.ts",
     "migrate:make": "knex migrate:make -x mjs",
     "migrate": "knex migrate:latest",
     "migrate:rollback": "knex migrate:rollback",

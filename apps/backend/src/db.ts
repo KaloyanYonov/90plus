@@ -12,6 +12,33 @@ export interface UsersTable {
 export interface Database {
   users: UsersTable;
   refresh_tokens: RefreshTokensTable;
+  leagues: LeaguesTable;
+  teams: TeamsTable;
+  team_leagues: TeamLeaguesTable;
+}
+
+export interface LeaguesTable {
+  id: Generated<number>;
+  external_id: number;
+  name: string;
+  code: string;
+  country: string | null;
+  crest_url: string | null;
+}
+
+export interface TeamsTable {
+  id: Generated<number>;
+  external_id: number;
+  name: string;
+  short_name: string | null;
+  tla: string | null;
+  crest_url: string | null;
+}
+
+export interface TeamLeaguesTable {
+  team_id: number;
+  league_id: number;
+  season: number;
 }
 
 export interface RefreshTokensTable {
