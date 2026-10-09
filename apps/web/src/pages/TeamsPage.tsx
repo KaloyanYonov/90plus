@@ -1,20 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import TeamFilters, { type TeamFilterLeague } from "../components/TeamFilters";
-import TeamListItem, {
-  type TeamListItemTeam,
-} from "../components/TeamListItem";
-
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
-
-interface League extends TeamFilterLeague {
-  country: string | null;
-  crestUrl: string | null;
-}
+import TeamFilters from "../components/TeamFilters";
+import TeamListItem from "../components/TeamListItem";
+import {
+  fetchTeamsCatalog,
+  type CatalogTeam,
+  type TeamCatalogLeague,
+} from "../services/teams";
 
 function TeamsPage() {
-  const [leagues, setLeagues] = useState<League[]>([]);
-  const [teams, setTeams] = useState<TeamListItemTeam[]>([]);
+  const [leagues, setLeagues] = useState<TeamCatalogLeague[]>([]);
+  const [teams, setTeams] = useState<CatalogTeam[]>([]);
   const [search, setSearch] = useState("");
   const [leagueCode, setLeagueCode] = useState("");
   const [reloadVersion, setReloadVersion] = useState(0);
@@ -28,20 +24,11 @@ function TeamsPage() {
       setIsLoading(true);
       setError("");
       try {
-        const [leaguesResponse, teamsResponse] = await Promise.all([
-          fetch(`${API_URL}/leagues`),
-          fetch(`${API_URL}/teams`),
-        ]);
-        if (!leaguesResponse.ok || !teamsResponse.ok) {
-          throw new Error("Could not load the teams catalog");
-        }
-        const [leaguesBody, teamsBody] = await Promise.all([
-          leaguesResponse.json(),
-          teamsResponse.json(),
-        ]);
+        const { leagues: loadedLeagues, teams: loadedTeams } =
+          await fetchTeamsCatalog();
         if (isCurrent) {
-          setLeagues(leaguesBody.leagues);
-          setTeams(teamsBody.teams);
+          setLeagues(loadedLeagues);
+          setTeams(loadedTeams);
         }
       } catch {
         if (isCurrent) {
