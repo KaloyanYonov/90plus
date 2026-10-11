@@ -28,6 +28,11 @@ const storedUser: User = {
   email: "kalo@example.com",
   username: "kalo",
   password_hash: "already-hashed-password",
+  onboarded: false,
+  first_name: null,
+  last_name: null,
+  favorite_team_id: null,
+  profile_picture_url: null,
   created_at: new Date("2026-10-08T00:00:00Z"),
 };
 
@@ -143,11 +148,20 @@ describe("createUser", () => {
 });
 
 describe("findUserById", () => {
-  it("selects only public fields and queries the user ID", async () => {
+  it("selects profile fields and queries the user ID", async () => {
     executeTakeFirst.mockResolvedValue(storedUser);
     expect(await findUserById(1)).toBe(storedUser);
     expect(selectFrom).toHaveBeenCalledWith("users");
-    expect(select).toHaveBeenCalledWith(["id", "email", "username"]);
+    expect(select).toHaveBeenCalledWith([
+      "id",
+      "email",
+      "username",
+      "onboarded",
+      "first_name",
+      "last_name",
+      "favorite_team_id",
+      "profile_picture_url",
+    ]);
     expect(where).toHaveBeenCalledWith("id", "=", 1);
   });
 

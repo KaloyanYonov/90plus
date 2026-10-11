@@ -1,29 +1,56 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+import OnboardingFlow from "../components/onboarding/OnboardingFlow";
+import { fetchProfile, logout, type Profile } from "../services/profile";
 
 function DashboardPage() {
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    fetchProfile()
+      .then(setProfile)
+      .catch(() =>
+        setError("Could not load your profile. Please reload to try again."),
+      )
+      .finally(() => setIsLoadingProfile(false));
+  }, []);
+
   async function handleLogout() {
-    if (isLoading) return;
-    setIsLoading(true);
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
     setError("");
     try {
-      const response = await fetch(`${API_URL}/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Logout failed");
+      await logout();
       navigate("/login", { replace: true });
     } catch {
       setError("Could not log out. Please try again.");
     } finally {
-      setIsLoading(false);
+      setIsLoggingOut(false);
     }
+  }
+
+  if (isLoadingProfile) {
+    return <p className="p-6">Loading your profile...</p>;
+  }
+
+  if (!profile) {
+    return (
+      <p role="alert" className="p-6 text-red-700">
+        {error}
+      </p>
+    );
+  }
+
+  if (!profile.onboarded) {
+    return (
+      <OnboardingFlow
+        onComplete={() => setProfile({ ...profile, onboarded: true })}
+      />
+    );
   }
 
   return (
@@ -37,8 +64,8 @@ function DashboardPage() {
           {error}
         </p>
       )}
-      <button type="button" disabled={isLoading} onClick={handleLogout}>
-        {isLoading ? "Logging out..." : "Log out"}
+      <button type="button" disabled={isLoggingOut} onClick={handleLogout}>
+        {isLoggingOut ? "Logging out..." : "Log out"}
       </button>
     </main>
   );

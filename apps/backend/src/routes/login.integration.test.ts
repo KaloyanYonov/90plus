@@ -82,7 +82,16 @@ it("logs in, stores a hashed refresh token, and authenticates with cookies", asy
     },
   });
   expect(protectedResponse.status).toBe(200);
-  expect(await protectedResponse.json()).toEqual(body);
+  expect(await protectedResponse.json()).toEqual({
+    user: {
+      ...body.user,
+      onboarded: false,
+      first_name: null,
+      last_name: null,
+      favorite_team_id: null,
+      profile_picture_url: null,
+    },
+  });
   expect(protectedResponse.headers.getSetCookie()).toEqual([]);
   expect(
     await database.db.selectFrom("refresh_tokens").selectAll().execute(),
@@ -91,6 +100,70 @@ it("logs in, stores a hashed refresh token, and authenticates with cookies", asy
   expect(
     await database.db.selectFrom("refresh_tokens").selectAll().execute(),
   ).toEqual([]);
+});
+
+it("completes onboarding once for an authenticated user", async () => {
+  const league = await database.db
+    .insertInto("leagues")
+    .values({
+      external_id: 2021,
+      name: "Premier League",
+      code: "PL",
+      country: "England",
+      crest_url: null,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const team = await database.db
+    .insertInto("teams")
+    .values({
+      external_id: 57,
+      name: "Arsenal FC",
+      short_name: "Arsenal",
+      tla: "ARS",
+      crest_url: null,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await database.db
+    .insertInto("team_leagues")
+    .values({ team_id: team.id, league_id: league.id, season: 2026 })
+    .execute();
+
+  const login = await post("/login", credentials);
+  const cookie = login
+    .headers.getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+  const response = await fetch(`${baseUrl}/me/onboarding`, {
+    method: "PATCH",
+    headers: { Cookie: cookie, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      firstName: "  Alex ",
+      lastName: "Smith ",
+      favoriteTeamId: team.id,
+      profilePictureUrl: "",
+    }),
+  });
+
+  expect(response.status).toBe(200);
+  expect((await response.json()).user).toMatchObject({
+    onboarded: true,
+    first_name: "Alex",
+    last_name: "Smith",
+    favorite_team_id: team.id,
+    profile_picture_url: null,
+  });
+  const repeated = await fetch(`${baseUrl}/me/onboarding`, {
+    method: "PATCH",
+    headers: { Cookie: cookie, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      firstName: "Alex",
+      lastName: "Smith",
+      favoriteTeamId: team.id,
+    }),
+  });
+  expect(repeated.status).toBe(409);
 });
 
 it.each([

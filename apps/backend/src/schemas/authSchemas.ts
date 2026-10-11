@@ -20,3 +20,23 @@ export const registerSchema = z.object({
 export const loginSchema = registerSchema.pick({ email: true }).extend({
   password: z.string("Password is required").min(1, "Password is required"),
 });
+
+export const onboardingSchema = z.object({
+  firstName: z
+    .string("First name is required")
+    .trim()
+    .min(1, "First name is required")
+    .max(50, "First name must be at most 50 characters"),
+  lastName: z
+    .string("Last name is required")
+    .trim()
+    .min(1, "Last name is required")
+    .max(50, "Last name must be at most 50 characters"),
+  favoriteTeamId: z.number().int().positive("Choose a favourite team"),
+  profilePictureUrl: z
+    .union([
+      z.string().trim().max(2048).pipe(z.url("Enter a valid image URL")),
+      z.literal(""),
+    ])
+    .optional(),
+});

@@ -1,6 +1,10 @@
 import Router from "@koa/router";
 import bcrypt from "bcryptjs";
-import { loginSchema, registerSchema } from "../schemas/authSchemas.js";
+import {
+  loginSchema,
+  onboardingSchema,
+  registerSchema,
+} from "../schemas/authSchemas.js";
 import {
   revokeRefreshToken,
   saveRefreshToken,
@@ -22,6 +26,8 @@ import {
   findUserByEmail,
   findUserByUsername,
   findUserById,
+  findTeamById,
+  updateUserOnboarding,
 } from "../repositories/users.js";
 
 export const authRouter = new Router();
@@ -31,6 +37,35 @@ authRouter.get("/me", requireAuth, async (ctx) => {
   if (!user) {
     ctx.status = 401;
     ctx.body = { error: "User no longer exists" };
+    return;
+  }
+  ctx.body = { user };
+});
+
+authRouter.patch("/me/onboarding", requireAuth, async (ctx) => {
+  const parsed = onboardingSchema.safeParse(ctx.request.body);
+  if (!parsed.success) {
+    ctx.status = 400;
+    ctx.body = { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+    return;
+  }
+
+  const { firstName, lastName, favoriteTeamId, profilePictureUrl } = parsed.data;
+  if (!(await findTeamById(favoriteTeamId))) {
+    ctx.status = 400;
+    ctx.body = { error: "Choose a valid favourite team" };
+    return;
+  }
+
+  const user = await updateUserOnboarding(ctx.state.userId, {
+    firstName,
+    lastName,
+    favoriteTeamId,
+    profilePictureUrl: profilePictureUrl || null,
+  });
+  if (!user) {
+    ctx.status = 409;
+    ctx.body = { error: "Onboarding has already been completed" };
     return;
   }
   ctx.body = { user };

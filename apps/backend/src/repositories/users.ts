@@ -3,8 +3,58 @@ import { db } from "../db.js";
 export function findUserById(id: number) {
   return db
     .selectFrom("users")
-    .select(["id", "email", "username"])
+    .select([
+      "id",
+      "email",
+      "username",
+      "onboarded",
+      "first_name",
+      "last_name",
+      "favorite_team_id",
+      "profile_picture_url",
+    ])
     .where("id", "=", id)
+    .executeTakeFirst();
+}
+
+export function findTeamById(id: number) {
+  return db
+    .selectFrom("teams")
+    .select("id")
+    .where("id", "=", id)
+    .executeTakeFirst();
+}
+
+export function updateUserOnboarding(
+  id: number,
+  profile: {
+    firstName: string;
+    lastName: string;
+    favoriteTeamId: number;
+    profilePictureUrl: string | null;
+  },
+) {
+  return db
+    .updateTable("users")
+    .set({
+      first_name: profile.firstName,
+      last_name: profile.lastName,
+      favorite_team_id: profile.favoriteTeamId,
+      profile_picture_url: profile.profilePictureUrl,
+      onboarded: true,
+    })
+    .where("id", "=", id)
+    .where("onboarded", "=", false)
+    .returning([
+      "id",
+      "email",
+      "username",
+      "onboarded",
+      "first_name",
+      "last_name",
+      "favorite_team_id",
+      "profile_picture_url",
+    ])
     .executeTakeFirst();
 }
 
