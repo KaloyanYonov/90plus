@@ -28,6 +28,11 @@ const storedUser: User = {
   email: "kalo@example.com",
   username: "kalo",
   password_hash: "already-hashed-password",
+  first_name: null,
+  last_name: null,
+  bio: null,
+  favorite_team_id: null,
+  profile_picture_url: null,
   created_at: new Date("2026-10-08T00:00:00Z"),
 };
 
