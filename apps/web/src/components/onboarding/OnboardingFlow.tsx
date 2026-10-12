@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import OnboardingDialog from "./OnboardingDialog";
 import ProfileDetailsStep, { type ProfileDetails } from "./ProfileDetailsStep";
 import FavoriteTeamStep from "./FavoriteTeamStep";
@@ -30,7 +30,7 @@ function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
       .finally(() => setIsLoadingCatalog(false));
   }, []);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (stage === "details") {
       if (!details.firstName.trim() || !details.lastName.trim()) {
