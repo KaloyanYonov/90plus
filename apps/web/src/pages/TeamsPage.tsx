@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import TeamFilters from "../components/TeamFilters";
 import TeamListItem from "../components/TeamListItem";
@@ -18,7 +18,7 @@ function TeamsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadCatalog = useCallback(async () => {
+  const loadCatalog = async () => {
     setIsLoading(true);
     setError("");
     try {
@@ -31,11 +31,13 @@ function TeamsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  };
 
   useEffect(() => {
-    void loadCatalog();
-  }, [loadCatalog]);
+    (async () => {
+        await loadCatalog();
+    }) ()
+  }, []);
 
   const normalizedSearch = search.trim().toLowerCase();
   const visibleTeams = data.teams.filter((team) => {
