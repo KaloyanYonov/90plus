@@ -8,6 +8,27 @@ export function findUserById(id: number) {
     .executeTakeFirst();
 }
 
+export function findProfileById(id: number) {
+  return db
+    .selectFrom("users")
+    .leftJoin("teams", "teams.id", "users.favorite_team_id")
+    .select([
+      "users.id as id",
+      "users.username as username",
+      "users.first_name as first_name",
+      "users.last_name as last_name",
+      "users.bio as bio",
+      "users.profile_picture_url as profile_picture_url",
+      "teams.id as team_id",
+      "teams.name as team_name",
+      "teams.short_name as team_short_name",
+      "teams.tla as team_tla",
+      "teams.crest_url as team_crest_url",
+    ])
+    .where("users.id", "=", id)
+    .executeTakeFirst();
+}
+
 export function findUserByEmail(email: string) {
   return db
     .selectFrom("users")
