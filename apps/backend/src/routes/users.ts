@@ -1,20 +1,19 @@
 import Router from "@koa/router";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { findProfileById } from "../repositories/users.js";
+import { userIdParamsSchema } from "../schemas/userSchemas.js";
 
 export const usersRouter = new Router();
-const USER_ID_PATTERN = /^[1-9]\d*$/;
 
 usersRouter.get("/users/:id", requireAuth, async (ctx) => {
-  const rawId = ctx.params.id ?? "";
-  const id = Number(rawId);
-  if (!USER_ID_PATTERN.test(rawId) || !Number.isSafeInteger(id)) {
+  const parsed = userIdParamsSchema.safeParse(ctx.params);
+  if (!parsed.success) {
     ctx.status = 400;
-    ctx.body = { error: "User id must be a positive integer" };
+    ctx.body = { error: parsed.error.issues[0]?.message ?? "Invalid input" };
     return;
   }
 
-  const profile = await findProfileById(id);
+  const profile = await findProfileById(parsed.data.id);
   if (!profile) {
     ctx.status = 404;
     ctx.body = { error: "User not found" };
