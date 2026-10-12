@@ -10,7 +10,10 @@ export const REFRESH_TOKEN_COOKIE = "refreshToken";
 const cookieOptions = {
   httpOnly: true,
   sameSite: "strict",
-  secure: process.env.NODE_ENV === "production",
+  secure:
+    process.env.COOKIE_SECURE !== undefined
+      ? process.env.COOKIE_SECURE === "true"
+      : process.env.NODE_ENV === "production",
   path: "/",
 } as const;
 

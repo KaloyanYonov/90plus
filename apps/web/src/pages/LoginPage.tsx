@@ -27,7 +27,7 @@ function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       if (!response.ok) {
-        const body = await response.json();
+        const body = await response.json().catch(() => ({}));
         setError(body.error ?? "Could not log in. Please try again.");
         return;
       }
