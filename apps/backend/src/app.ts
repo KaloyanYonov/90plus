@@ -5,6 +5,7 @@ import cors from "@koa/cors";
 import bodyParser from "koa-bodyparser";
 import { authRouter } from "./routes/auth.js";
 import { teamsRouter } from "./routes/teams.js";
+import { usersRouter } from "./routes/users.js";
 
 export const app = new Koa();
 const router = new Router();
@@ -17,5 +18,6 @@ app.use(cors({ origin: process.env.FRONTEND_URL ?? "", credentials: true }));
 app.use(bodyParser());
 router.use(authRouter.routes());
 router.use(teamsRouter.routes());
+router.use(usersRouter.routes());
 
 app.use(router.routes()).use(router.allowedMethods());

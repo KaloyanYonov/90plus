@@ -6,6 +6,11 @@ export interface UsersTable {
   email: string;
   username: string;
   password_hash: string;
+  first_name: string | null;
+  last_name: string | null;
+  bio: string | null;
+  favorite_team_id: number | null;
+  profile_picture_url: string | null;
   created_at: Generated<Date>;
 }
 

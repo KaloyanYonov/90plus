@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import DashboardPage from "./DashboardPage";
 
@@ -8,6 +14,12 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+const VIEWER = { id: 7, email: "viewer@example.com", username: "kalo" };
+
+function currentUserResponse() {
+  return Promise.resolve({ ok: true, json: async () => ({ user: VIEWER }) });
+}
 
 function openDashboard() {
   render(
@@ -20,8 +32,35 @@ function openDashboard() {
   );
 }
 
+it("links to your own profile once your id is known", async () => {
+  const fetch = vi.fn(() => currentUserResponse());
+  vi.stubGlobal("fetch", fetch);
+  openDashboard();
+
+  const link = await screen.findByRole("link", { name: "My profile" });
+  expect(link.getAttribute("href")).toBe("/profile/7");
+  expect(fetch).toHaveBeenCalledWith("http://localhost:4000/me", {
+    credentials: "include",
+  });
+});
+
+it("hides the profile link when your id cannot be loaded", async () => {
+  const fetch = vi.fn(() => Promise.resolve({ ok: false, status: 500 }));
+  vi.stubGlobal("fetch", fetch);
+  openDashboard();
+
+  await act(async () => {});
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("Welcome to your dashboard.")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "My profile" })).toBeNull();
+});
+
 it("logs out with cookies and redirects to login", async () => {
-  const fetch = vi.fn().mockResolvedValue({ ok: true });
+  const fetch = vi.fn((input: RequestInfo | URL) =>
+    String(input).endsWith("/me")
+      ? currentUserResponse()
+      : Promise.resolve({ ok: true }),
+  );
   vi.stubGlobal("fetch", fetch);
   openDashboard();
   fireEvent.click(screen.getByRole("button", { name: "Log out" }));
@@ -35,10 +74,15 @@ it("logs out with cookies and redirects to login", async () => {
 it.each(["server", "network"])(
   "allows retry after a %s failure",
   async (failure) => {
-    const fetch = vi.fn();
-    if (failure === "server") fetch.mockResolvedValueOnce({ ok: false });
-    else fetch.mockRejectedValueOnce(new Error("Network unavailable"));
-    fetch.mockResolvedValueOnce({ ok: true });
+    let logoutAttempts = 0;
+    const fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).endsWith("/me")) return currentUserResponse();
+      logoutAttempts += 1;
+      if (logoutAttempts > 1) return Promise.resolve({ ok: true });
+      return failure === "server"
+        ? Promise.resolve({ ok: false })
+        : Promise.reject(new Error("Network unavailable"));
+    });
     vi.stubGlobal("fetch", fetch);
     openDashboard();
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
