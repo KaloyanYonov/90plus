@@ -20,6 +20,14 @@ export interface TeamInput {
   crest_url: string | null;
 }
 
+export function findTeamById(id: number) {
+  return db
+    .selectFrom("teams")
+    .select("id")
+    .where("id", "=", id)
+    .executeTakeFirst();
+}
+
 export async function upsertLeague(executor: Executor, league: LeagueInput) {
   const result = await executor
     .insertInto("leagues")
@@ -38,10 +46,7 @@ export async function upsertLeague(executor: Executor, league: LeagueInput) {
   return result.id;
 }
 
-export async function upsertTeam(
-  executor: Executor,
-  team: TeamInput,
-) {
+export async function upsertTeam(executor: Executor, team: TeamInput) {
   const result = await executor
     .insertInto("teams")
     .values(team)

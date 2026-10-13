@@ -95,7 +95,6 @@ authRouter.post("/login", async (ctx) => {
   };
 });
 
-
 authRouter.post("/logout", async (ctx) => {
   const token = ctx.cookies.get(REFRESH_TOKEN_COOKIE);
   if (token) await revokeRefreshToken(hashToken(token));

@@ -9,3 +9,25 @@ export const userIdParamsSchema = z.object({
     .transform(Number)
     .refine(Number.isSafeInteger, INVALID_USER_ID),
 });
+
+const optionalProfileText = (max: number) =>
+  z.string().trim().min(1).max(max).nullable().optional();
+
+export const updateProfileSchema = z
+  .object({
+    firstName: optionalProfileText(50),
+    lastName: optionalProfileText(50),
+    bio: z.string().trim().max(500).nullable().optional(),
+    profilePictureUrl: z
+      .string()
+      .trim()
+      .url()
+      .refine((url) => /^https?:\/\//i.test(url))
+      .nullable()
+      .optional(),
+    favoriteTeamId: z.number().int().positive().nullable().optional(),
+  })
+  .strict()
+  .refine((profile) => Object.keys(profile).length > 0, {
+    message: "At least one profile field is required",
+  });

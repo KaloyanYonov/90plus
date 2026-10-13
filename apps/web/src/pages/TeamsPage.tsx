@@ -2,11 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import TeamFilters from "../components/TeamFilters";
 import TeamListItem from "../components/TeamListItem";
-import {
-  fetchTeamsCatalog,
-  type Team,
-  type League,
-} from "../services/teams";
+import { fetchTeamsCatalog, type Team, type League } from "../services/teams";
 
 function TeamsPage() {
   const [data, setData] = useState<{ teams: Team[]; leagues: League[] }>({
@@ -35,8 +31,8 @@ function TeamsPage() {
 
   useEffect(() => {
     (async () => {
-        await loadCatalog();
-    }) ()
+      await loadCatalog();
+    })();
   }, []);
 
   const normalizedSearch = search.trim().toLowerCase();
