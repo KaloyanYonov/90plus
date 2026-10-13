@@ -27,12 +27,12 @@ usersRouter.get("/users/:id", requireAuth, async (ctx) => {
     profile.team_id === null || profile.team_name === null
       ? null
       : {
-          id: profile.team_id,
-          name: profile.team_name,
-          shortName: profile.team_short_name,
-          tla: profile.team_tla,
-          crestUrl: profile.team_crest_url,
-        };
+        id: profile.team_id,
+        name: profile.team_name,
+        shortName: profile.team_short_name,
+        tla: profile.team_tla,
+        crestUrl: profile.team_crest_url,
+      };
 
   ctx.body = {
     user: {
@@ -56,19 +56,11 @@ usersRouter.patch("/me/profile", requireAuth, async (ctx) => {
   }
 
   const result = await updateProfileById(ctx.state.userId, {
-    ...(parsed.data.firstName !== undefined && {
-      first_name: parsed.data.firstName,
-    }),
-    ...(parsed.data.lastName !== undefined && {
-      last_name: parsed.data.lastName,
-    }),
-    ...(parsed.data.bio !== undefined && { bio: parsed.data.bio }),
-    ...(parsed.data.profilePictureUrl !== undefined && {
-      profile_picture_url: parsed.data.profilePictureUrl,
-    }),
-    ...(parsed.data.favoriteTeamId !== undefined && {
-      favorite_team_id: parsed.data.favoriteTeamId,
-    }),
+    first_name: parsed.data.firstName,
+    last_name: parsed.data.lastName,
+    bio: parsed.data.bio,
+    profile_picture_url: parsed.data.profilePictureUrl,
+    favorite_team_id: parsed.data.favoriteTeamId,
   });
 
   if (result === "team-not-found") {
