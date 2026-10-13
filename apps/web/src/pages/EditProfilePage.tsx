@@ -1,12 +1,12 @@
 import { useEffect, useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import TeamPicker from "../components/TeamPicker";
+import FavoriteTeamField from "../components/profile/FavoriteTeamField";
 import TextField from "../components/TextField";
-import { fetchTeamsCatalog, type League, type Team } from "../services/teams";
 import {
   fetchCurrentUser,
   fetchUserProfile,
   updateMyProfile,
+  type ProfileTeam,
   type UserProfile,
 } from "../services/users";
 
@@ -15,44 +15,29 @@ interface ProfileForm {
   lastName: string;
   bio: string;
   profilePictureUrl: string;
-  favoriteTeamId: string;
-}
-
-interface EditProfileData {
-  profile: UserProfile;
-  leagues: League[];
-  teams: Team[];
+  favoriteTeam: ProfileTeam | null;
 }
 
 function EditProfilePage() {
   const navigate = useNavigate();
-  const [data, setData] = useState<EditProfileData | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [form, setForm] = useState<ProfileForm | null>(null);
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const [isTeamPickerOpen, setIsTeamPickerOpen] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      fetchCurrentUser().then((viewer) => fetchUserProfile(viewer.id)),
-      fetchTeamsCatalog(),
-    ])
-      .then(([profile, catalog]) => {
+    fetchCurrentUser()
+      .then((viewer) => fetchUserProfile(viewer.id))
+      .then((profile) => {
         if (!profile) throw new Error("Could not load your profile");
-        setData({
-          profile,
-          leagues: catalog.leagues,
-          teams: catalog.teams,
-        });
+        setProfile(profile);
         setForm({
           firstName: profile.firstName ?? "",
           lastName: profile.lastName ?? "",
           bio: profile.bio ?? "",
           profilePictureUrl: profile.profilePictureUrl ?? "",
-          favoriteTeamId: profile.favoriteTeam
-            ? String(profile.favoriteTeam.id)
-            : "",
+          favoriteTeam: profile.favoriteTeam,
         });
       })
       .catch(() => {
@@ -60,13 +45,22 @@ function EditProfilePage() {
       });
   }, []);
 
-  function updateForm(field: keyof ProfileForm, value: string) {
+  function updateForm(
+    field: keyof Omit<ProfileForm, "favoriteTeam">,
+    value: string,
+  ) {
     setForm((current) => (current ? { ...current, [field]: value } : current));
+  }
+
+  function selectTeam(team: ProfileTeam | null) {
+    setForm((current) =>
+      current ? { ...current, favoriteTeam: team } : current,
+    );
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form || !data || isSaving) return;
+    if (!form || !profile || isSaving) return;
 
     setSaveError("");
     setIsSaving(true);
@@ -76,11 +70,9 @@ function EditProfilePage() {
         lastName: form.lastName.trim() || null,
         bio: form.bio.trim() || null,
         profilePictureUrl: form.profilePictureUrl.trim() || null,
-        favoriteTeamId: form.favoriteTeamId
-          ? Number(form.favoriteTeamId)
-          : null,
+        favoriteTeamId: form.favoriteTeam?.id ?? null,
       });
-      navigate(`/profile/${data.profile.id}`, { replace: true });
+      navigate(`/profile/${profile.id}`, { replace: true });
     } catch (error) {
       setSaveError(
         error instanceof Error
@@ -105,7 +97,7 @@ function EditProfilePage() {
     );
   }
 
-  if (!data || !form) {
+  if (!profile || !form) {
     return (
       <p role="status" className="p-6">
         Loading your profile...
@@ -113,17 +105,10 @@ function EditProfilePage() {
     );
   }
 
-  const selectedTeam = data.teams.find(
-    (team) => team.id === Number(form.favoriteTeamId),
-  );
-
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
       <section className="mx-auto max-w-2xl px-5 py-8">
-        <Link to={`/profile/${data.profile.id}`} className="text-sm underline">
-          Cancel
-        </Link>
-        <h1 className="mt-5 text-2xl font-bold">Edit profile</h1>
+        <h1 className="text-2xl font-bold">Edit profile</h1>
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
           <TextField
@@ -163,19 +148,10 @@ function EditProfilePage() {
             }
           />
 
-          <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Favorite team</span>
-            <button
-              type="button"
-              onClick={() => setIsTeamPickerOpen(true)}
-              className="flex min-h-11 items-center justify-between gap-3 rounded border border-slate-300 bg-white px-3 py-2 text-left hover:border-emerald-700"
-            >
-              <span>{selectedTeam?.name ?? "Choose a team"}</span>
-              <span aria-hidden="true" className="text-slate-500">
-                Change
-              </span>
-            </button>
-          </div>
+          <FavoriteTeamField
+            selected={form.favoriteTeam}
+            onSelect={selectTeam}
+          />
 
           {saveError && (
             <p role="alert" className="text-sm text-red-700">
@@ -183,7 +159,7 @@ function EditProfilePage() {
             </p>
           )}
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap justify-end gap-3">
             <button
               type="submit"
               disabled={isSaving}
@@ -193,7 +169,7 @@ function EditProfilePage() {
               {isSaving ? "Saving..." : "Save changes"}
             </button>
             <Link
-              to={`/profile/${data.profile.id}`}
+              to={`/profile/${profile.id}`}
               className="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
             >
               Cancel
@@ -201,19 +177,6 @@ function EditProfilePage() {
           </div>
         </form>
       </section>
-      {isTeamPickerOpen && (
-        <TeamPicker
-          leagues={data.leagues}
-          teams={data.teams}
-          selectedTeamId={
-            form.favoriteTeamId ? Number(form.favoriteTeamId) : null
-          }
-          onSelect={(teamId) =>
-            updateForm("favoriteTeamId", teamId === null ? "" : String(teamId))
-          }
-          onClose={() => setIsTeamPickerOpen(false)}
-        />
-      )}
     </main>
   );
 }

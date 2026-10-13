@@ -56,10 +56,8 @@ it("hides the profile link when your id cannot be loaded", async () => {
 });
 
 it("logs out with cookies and redirects to login", async () => {
-  const fetch = vi.fn((input: RequestInfo | URL) =>
-    String(input).endsWith("/me")
-      ? currentUserResponse()
-      : Promise.resolve({ ok: true }),
+  const fetch = vi.fn((url: string) =>
+    url.endsWith("/me") ? currentUserResponse() : Promise.resolve({ ok: true }),
   );
   vi.stubGlobal("fetch", fetch);
   openDashboard();
@@ -75,8 +73,8 @@ it.each(["server", "network"])(
   "allows retry after a %s failure",
   async (failure) => {
     let logoutAttempts = 0;
-    const fetch = vi.fn((input: RequestInfo | URL) => {
-      if (String(input).endsWith("/me")) return currentUserResponse();
+    const fetch = vi.fn((url: string) => {
+      if (url.endsWith("/me")) return currentUserResponse();
       logoutAttempts += 1;
       if (logoutAttempts > 1) return Promise.resolve({ ok: true });
       return failure === "server"

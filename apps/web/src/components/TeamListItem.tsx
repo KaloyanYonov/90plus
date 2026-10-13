@@ -7,9 +7,15 @@ export interface TeamListItemTeam {
   leagues: { name: string; code: string }[];
 }
 
-function TeamListItem({ team }: { team: TeamListItemTeam }) {
-  return (
-    <li className="flex items-center gap-4 py-4">
+interface TeamListItemProps {
+  team: TeamListItemTeam;
+  isSelected?: boolean;
+  onSelect?: (teamId: number) => void;
+}
+
+function TeamListItem({ team, isSelected, onSelect }: TeamListItemProps) {
+  const row = (
+    <>
       <div className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-xs font-bold text-emerald-900">
         {team.crestUrl ? (
           <img
@@ -33,6 +39,25 @@ function TeamListItem({ team }: { team: TeamListItemTeam }) {
           {team.tla}
         </span>
       )}
+    </>
+  );
+
+  if (!onSelect) {
+    return <li className="flex items-center gap-4 py-4">{row}</li>;
+  }
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(team.id)}
+        aria-pressed={isSelected}
+        className={`flex w-full items-center gap-4 px-2 py-4 text-left ${
+          isSelected ? "bg-emerald-50" : "hover:bg-slate-100"
+        }`}
+      >
+        {row}
+      </button>
     </li>
   );
 }

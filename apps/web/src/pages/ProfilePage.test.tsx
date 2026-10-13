@@ -22,8 +22,7 @@ const arsenal = {
 type FetchedProfile = Record<string, unknown> | null;
 
 function stubFetch(profile: FetchedProfile) {
-  const fetch = vi.fn((input: RequestInfo | URL) => {
-    const url = String(input);
+  const fetch = vi.fn((url: string) => {
     if (url.endsWith("/me")) {
       return Promise.resolve({
         ok: true,
