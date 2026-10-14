@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import ProfilePage from "./ProfilePage";
+import { toUrl } from "../test/fixtures";
 
 afterEach(() => {
   cleanup();
@@ -23,8 +24,7 @@ type FetchedProfile = Record<string, unknown> | null;
 
 function stubFetch(profile: FetchedProfile) {
   const fetch = vi.fn((input: RequestInfo | URL) => {
-    const url = String(input);
-    if (url.endsWith("/me")) {
+    if (toUrl(input).pathname.endsWith("/me")) {
       return Promise.resolve({
         ok: true,
         json: async () => ({
@@ -65,7 +65,7 @@ function openProfile(id: string | number) {
 }
 
 describe("ProfilePage", () => {
-  it("shows your own fully set up profile with an Edit profile placeholder", async () => {
+  it("shows your own fully set up profile with an Edit profile link", async () => {
     const fetch = stubFetch({
       id: VIEWER_ID,
       username: "kalo",
@@ -92,12 +92,28 @@ describe("ProfilePage", () => {
       screen.getByRole("img", { name: "Arsenal FC crest" }).getAttribute("src"),
     ).toBe("https://example.com/arsenal.png");
 
-    const editButton = screen.getByRole("button", { name: "Edit profile" });
-    expect(editButton.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("link", { name: "Edit profile" })).toBeTruthy();
     expect(fetch).toHaveBeenCalledWith(
       `http://localhost:4000/users/${VIEWER_ID}`,
       { credentials: "include" },
     );
+  });
+
+  it("wraps a long unbroken bio instead of overflowing", async () => {
+    const bio = "x".repeat(200);
+    stubFetch({
+      id: 9,
+      username: "ivan",
+      firstName: "Ivan",
+      lastName: "Petrov",
+      bio,
+      profilePictureUrl: null,
+      favoriteTeam: null,
+    });
+    openProfile(9);
+
+    const bioText = await screen.findByText(bio);
+    expect(bioText.className).toContain("break-words");
   });
 
   it("falls back to placeholders and hides the Edit button on someone else's profile", async () => {
@@ -126,7 +142,7 @@ describe("ProfilePage", () => {
     ).toBe("NN");
   });
 
-  it("shows the Edit button beside the placeholders on your own profile", async () => {
+  it("shows the Edit link beside the placeholders on your own profile", async () => {
     stubFetch({
       id: VIEWER_ID,
       username: "kalo",
@@ -143,7 +159,7 @@ describe("ProfilePage", () => {
     ).toBeTruthy();
     expect(screen.getByText("@kalo")).toBeTruthy();
     expect(screen.getByText("Neutral")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Edit profile" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Edit profile" })).toBeTruthy();
   });
 
   it("falls back to initials when the picture fails to load", async () => {
