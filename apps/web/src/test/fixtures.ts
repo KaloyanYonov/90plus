@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import type { Post, PostAuthor } from "../services/posts";
 import type { League, Team } from "../services/teams";
 import type { CurrentUser, ProfileTeam, UserProfile } from "../services/users";
 
@@ -61,8 +62,31 @@ export const profile: UserProfile = {
   favoriteTeam: profileTeam(arsenal),
 };
 
+export const postAuthor: PostAuthor = {
+  id: profile.id,
+  username: profile.username,
+  firstName: profile.firstName,
+  lastName: profile.lastName,
+  profilePictureUrl: null,
+  favoriteTeam: null,
+};
+
+export function buildPost(post: Partial<Post> & { id: number }): Post {
+  return {
+    content: `Post ${post.id}`,
+    createdAt: "2026-10-14T10:00:00.000Z",
+    author: postAuthor,
+    teams: [],
+    ...post,
+  };
+}
+
 export function okJson(body: unknown) {
   return Promise.resolve({ ok: true, status: 200, json: async () => body });
+}
+
+export function errJson(status: number, body: unknown = {}) {
+  return Promise.resolve({ ok: false, status, json: async () => body });
 }
 
 export type FetchRoute = (
@@ -70,11 +94,37 @@ export type FetchRoute = (
   init?: RequestInit,
 ) => ReturnType<typeof okJson> | null;
 
+export function route(
+  path: string,
+  respond: () => ReturnType<typeof okJson>,
+): FetchRoute {
+  return (url) => (url.pathname.endsWith(path) ? respond() : null);
+}
+
 export const catalogRoute: FetchRoute = (url) => {
   if (url.pathname.endsWith("/leagues")) return okJson({ leagues });
   if (url.pathname.endsWith("/teams")) return okJson({ teams });
   return null;
 };
+
+interface FeedPageBody {
+  posts: Post[];
+  nextCursor: string | null;
+}
+
+export function feedRoute(
+  pages: Record<string, Post[] | FeedPageBody> = {},
+): FetchRoute {
+  return (url) => {
+    const scope = /\/feed\/(team|global)$/.exec(url.pathname)?.[1];
+    if (!scope) return null;
+    const cursor = url.searchParams.get("cursor");
+    const page = pages[cursor ? `${scope}:${cursor}` : scope] ?? [];
+    return okJson(
+      Array.isArray(page) ? { posts: page, nextCursor: null } : page,
+    );
+  };
+}
 
 export const viewerRoute: FetchRoute = (url) => {
   if (url.pathname.endsWith("/me")) return okJson({ user: viewer });
