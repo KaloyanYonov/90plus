@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import ProfilePage from "./ProfilePage";
+import { toUrl } from "../test/fixtures";
 
 afterEach(() => {
   cleanup();
@@ -22,8 +23,8 @@ const arsenal = {
 type FetchedProfile = Record<string, unknown> | null;
 
 function stubFetch(profile: FetchedProfile) {
-  const fetch = vi.fn((url: string) => {
-    if (url.endsWith("/me")) {
+  const fetch = vi.fn((input: RequestInfo | URL) => {
+    if (toUrl(input).pathname.endsWith("/me")) {
       return Promise.resolve({
         ok: true,
         json: async () => ({

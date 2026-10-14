@@ -27,12 +27,12 @@ usersRouter.get("/users/:id", requireAuth, async (ctx) => {
     profile.team_id === null || profile.team_name === null
       ? null
       : {
-        id: profile.team_id,
-        name: profile.team_name,
-        shortName: profile.team_short_name,
-        tla: profile.team_tla,
-        crestUrl: profile.team_crest_url,
-      };
+          id: profile.team_id,
+          name: profile.team_name,
+          shortName: profile.team_short_name,
+          tla: profile.team_tla,
+          crestUrl: profile.team_crest_url,
+        };
 
   ctx.body = {
     user: {

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import TeamFilters from "../TeamFilters";
+import TeamCrest from "../TeamCrest";
 import TeamListItem from "../TeamListItem";
+import TextField from "../TextField";
 import { useTeams } from "../../hooks/useTeams";
 import type { ProfileTeam } from "../../services/users";
 import { filterTeams } from "../../utils/teams";
@@ -11,88 +12,126 @@ interface FavoriteTeamFieldProps {
 }
 
 function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
-  const { teams, leagues, isLoading, error, reload } = useTeams();
+  const { teams, isLoading, error, reload } = useTeams();
   const [search, setSearch] = useState("");
-  const [leagueCode, setLeagueCode] = useState("");
+  const [isDismissed, setIsDismissed] = useState(false);
 
-  const visibleTeams = filterTeams(teams, search, leagueCode);
+  const suggestions = filterTeams(teams, search);
+  const isOpen = search.trim().length > 0 && !isDismissed;
+
+  function pickTeam(team: ProfileTeam) {
+    onSelect(team);
+    setSearch("");
+  }
 
   return (
-    <section
-      aria-labelledby="favorite-team-heading"
-      className="flex flex-col gap-3"
-    >
-      <h2 id="favorite-team-heading" className="text-sm font-medium">
-        Favorite team
-      </h2>
+    <section className="flex flex-col gap-3">
+      <div
+        className="relative"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setIsDismissed(true);
+          }
+        }}
+      >
+        <TextField
+          label="Favorite team"
+          type="text"
+          role="combobox"
+          autoComplete="off"
+          aria-expanded={isOpen}
+          aria-controls="favorite-team-suggestions"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setIsDismissed(false);
+          }}
+          onFocus={() => setIsDismissed(false)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.preventDefault();
+            if (event.key === "Escape") setIsDismissed(true);
+          }}
+          placeholder={
+            selected ? "Search for a different team" : "Search for a team"
+          }
+        />
 
-      <p className="text-sm text-slate-600">
-        {selected ? `Selected: ${selected.name}` : "No team selected yet."}
-      </p>
-
-      <TeamFilters
-        leagues={leagues}
-        search={search}
-        leagueCode={leagueCode}
-        onSearchChange={setSearch}
-        onLeagueChange={setLeagueCode}
-      />
-
-      <div className="max-h-80 overflow-y-auto border-y border-slate-200">
-        {isLoading ? (
-          <p role="status" className="py-8 text-sm text-slate-600">
-            Loading teams...
-          </p>
-        ) : error ? (
-          <div className="flex flex-wrap items-center justify-between gap-4 py-8">
-            <p role="alert" className="text-sm text-red-700">
-              {error}
-            </p>
-            <button
-              type="button"
-              onClick={reload}
-              className="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100"
-            >
-              Retry
-            </button>
-          </div>
-        ) : (
-          <>
-            <ul aria-label="Team results" className="divide-y divide-slate-200">
-              <li>
+        {isOpen && (
+          <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded border border-slate-200 bg-white shadow-lg">
+            {isLoading ? (
+              <p role="status" className="px-3 py-4 text-sm text-slate-600">
+                Loading teams...
+              </p>
+            ) : error ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-4">
+                <p role="alert" className="text-sm text-red-700">
+                  {error}
+                </p>
                 <button
                   type="button"
-                  onClick={() => onSelect(null)}
-                  aria-pressed={!selected}
-                  className={`flex w-full items-center gap-4 px-2 py-4 text-left ${
-                    selected ? "hover:bg-slate-100" : "bg-emerald-50"
-                  }`}
+                  onClick={reload}
+                  className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="grid size-12 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-bold text-slate-500"
-                  >
-                    —
-                  </span>
-                  <span className="font-semibold">No favorite team</span>
+                  Retry
                 </button>
-              </li>
-              {visibleTeams.map((team) => (
-                <TeamListItem
-                  key={team.id}
-                  team={team}
-                  isSelected={team.id === selected?.id}
-                  onSelect={() => onSelect(team)}
-                />
-              ))}
-            </ul>
-            {visibleTeams.length === 0 && (
-              <p className="px-2 py-8 text-sm text-slate-600">
-                {teams.length === 0
-                  ? "No teams are available yet."
-                  : "No teams match those filters."}
+              </div>
+            ) : suggestions.length === 0 ? (
+              <p className="px-3 py-4 text-sm text-slate-600">
+                No teams match "{search.trim()}".
               </p>
+            ) : (
+              <ul
+                id="favorite-team-suggestions"
+                role="listbox"
+                aria-label="Team suggestions"
+                className="divide-y divide-slate-200"
+              >
+                {suggestions.map((team) => (
+                  <TeamListItem
+                    key={team.id}
+                    team={team}
+                    isSelected={team.id === selected?.id}
+                    onSelect={() => pickTeam(team)}
+                  />
+                ))}
+              </ul>
             )}
+          </div>
+        )}
+      </div>
+
+      <div
+        className={`flex items-center gap-3 rounded border p-3 ${
+          selected
+            ? "border-emerald-200 bg-emerald-50"
+            : "border-slate-200 bg-slate-50"
+        }`}
+      >
+        {selected ? (
+          <>
+            <TeamCrest team={selected} />
+            <span className="min-w-0 flex-1 truncate font-semibold">
+              {selected.name}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelect(null)}
+              className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
+            >
+              Remove
+            </button>
+          </>
+        ) : (
+          <>
+            <span
+              aria-hidden="true"
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-bold text-slate-400"
+            >
+              —
+            </span>
+            <span className="min-w-0 flex-1 truncate text-sm text-slate-600">
+              No team selected yet.
+            </span>
           </>
         )}
       </div>

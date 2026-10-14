@@ -65,29 +65,36 @@ export function okJson(body: unknown) {
   return Promise.resolve({ ok: true, status: 200, json: async () => body });
 }
 
-type FetchRoute = (
-  url: string,
+export type FetchRoute = (
+  url: URL,
   init?: RequestInit,
 ) => ReturnType<typeof okJson> | null;
 
 export const catalogRoute: FetchRoute = (url) => {
-  if (url.endsWith("/leagues")) return okJson({ leagues });
-  if (url.endsWith("/teams")) return okJson({ teams });
+  if (url.pathname.endsWith("/leagues")) return okJson({ leagues });
+  if (url.pathname.endsWith("/teams")) return okJson({ teams });
   return null;
 };
 
 export const viewerRoute: FetchRoute = (url) => {
-  if (url.endsWith("/me")) return okJson({ user: viewer });
+  if (url.pathname.endsWith("/me")) return okJson({ user: viewer });
   return null;
 };
 
+export function toUrl(input: RequestInfo | URL) {
+  if (input instanceof URL) return input;
+  const href = typeof input === "string" ? input : input.url;
+  return new URL(href, window.location.origin);
+}
+
 export function stubFetch(...routes: FetchRoute[]) {
-  const fetch = vi.fn((url: string, init?: RequestInit) => {
+  const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = toUrl(input);
     for (const route of routes) {
       const response = route(url, init);
       if (response) return response;
     }
-    throw new Error(`Unexpected request: ${url}`);
+    throw new Error(`Unexpected request: ${url.href}`);
   });
   vi.stubGlobal("fetch", fetch);
   return fetch;
