@@ -88,9 +88,7 @@ Shown once, right after the first login.
   - Backend:
     - View own and other users' profiles endpoint: name, avatar, cover, favourite team
     - Edit profile endpoint (name, favourite team)
-    - Avatar and cover upload endpoints, with image type and size checks
-    - Upload to object storage (S3, R2, or similar), save the URL in the DB
-    - Choose the storage provider and add its keys to `.env.example`. For local development, consider MinIO in `docker-compose.yml`.
+    - Avatar upload endpoints, with image type and size checks Example: Imagekit
   - Frontend:
     - Profile page showing name, avatar, cover, favourite team
     - Edit profile form

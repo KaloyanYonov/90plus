@@ -25,6 +25,14 @@ function get(path: string, cookie = cookieHeader) {
   return fetch(`${baseUrl}${path}`, { headers: { Cookie: cookie } });
 }
 
+function patch(path: string, body: unknown, cookie = cookieHeader) {
+  return fetch(`${baseUrl}${path}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify(body),
+  });
+}
+
 beforeAll(async () => {
   database = await createTestDatabase();
   const { app } = await import("../app.js");
@@ -150,6 +158,64 @@ it("clears the favourite team when the team is deleted", async () => {
   const body = await (await get(`/users/${viewerId}`)).json();
 
   expect(body.user.favoriteTeam).toBeNull();
+});
+
+it("updates only the authenticated user's profile fields", async () => {
+  const team = await database.db
+    .insertInto("teams")
+    .values({
+      external_id: 57,
+      name: "Arsenal FC",
+      short_name: "Arsenal",
+      tla: "ARS",
+      crest_url: "https://example.com/arsenal.png",
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await database.db
+    .updateTable("users")
+    .set({ bio: "Existing bio", first_name: "Alex" })
+    .where("id", "=", otherId)
+    .execute();
+
+  const response = await patch("/me/profile", {
+    bio: null,
+    lastName: "Smith",
+    favoriteTeamId: team.id,
+  });
+
+  expect(response.status).toBe(204);
+  const ownProfile = await (await get(`/users/${viewerId}`)).json();
+  expect(ownProfile.user).toMatchObject({
+    firstName: null,
+    lastName: "Smith",
+    bio: null,
+    favoriteTeam: { id: team.id, name: "Arsenal FC" },
+  });
+  const otherProfile = await (await get(`/users/${otherId}`)).json();
+  expect(otherProfile.user).toMatchObject({
+    firstName: "Alex",
+    bio: "Existing bio",
+    lastName: null,
+    favoriteTeam: null,
+  });
+});
+
+it("rejects invalid profile updates and unauthenticated requests", async () => {
+  expect((await patch("/me/profile", { bio: "x".repeat(501) })).status).toBe(
+    400,
+  );
+  expect(
+    (await patch("/me/profile", { profilePictureUrl: "javascript:alert(1)" }))
+      .status,
+  ).toBe(400);
+  expect((await patch("/me/profile", { id: otherId, bio: "No" })).status).toBe(
+    400,
+  );
+  expect((await patch("/me/profile", { favoriteTeamId: 999999 })).status).toBe(
+    400,
+  );
+  expect((await patch("/me/profile", { bio: "No" }, "")).status).toBe(401);
 });
 
 it("rejects unknown ids, malformed ids, and unauthenticated requests", async () => {

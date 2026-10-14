@@ -37,9 +37,6 @@ function DashboardPage() {
   return (
     <main className="p-6">
       <p>Welcome to your dashboard.</p>
-      <Link to="/teams" className="mt-4 inline-block underline">
-        Browse teams
-      </Link>
       {profileId !== null && (
         <Link
           to={`/profile/${profileId}`}

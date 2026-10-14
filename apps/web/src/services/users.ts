@@ -24,6 +24,14 @@ export interface UserProfile {
   favoriteTeam: ProfileTeam | null;
 }
 
+export interface ProfileUpdate {
+  firstName: string | null;
+  lastName: string | null;
+  bio: string | null;
+  profilePictureUrl: string | null;
+  favoriteTeamId: number | null;
+}
+
 export async function fetchCurrentUser(): Promise<CurrentUser> {
   const response = await fetch(`${API_URL}/me`, { credentials: "include" });
   if (!response.ok) throw new Error("Could not load your session");
@@ -39,4 +47,17 @@ export async function fetchUserProfile(
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("Could not load this profile");
   return (await response.json()).user;
+}
+
+export async function updateMyProfile(profile: ProfileUpdate): Promise<void> {
+  const response = await fetch(`${API_URL}/me/profile`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(profile),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error ?? "Could not save your profile");
+  }
 }

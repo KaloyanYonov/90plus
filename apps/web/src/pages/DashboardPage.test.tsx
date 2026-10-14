@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import DashboardPage from "./DashboardPage";
+import { toUrl } from "../test/fixtures";
 
 afterEach(() => {
   cleanup();
@@ -57,7 +58,7 @@ it("hides the profile link when your id cannot be loaded", async () => {
 
 it("logs out with cookies and redirects to login", async () => {
   const fetch = vi.fn((input: RequestInfo | URL) =>
-    String(input).endsWith("/me")
+    toUrl(input).pathname.endsWith("/me")
       ? currentUserResponse()
       : Promise.resolve({ ok: true }),
   );
@@ -76,7 +77,7 @@ it.each(["server", "network"])(
   async (failure) => {
     let logoutAttempts = 0;
     const fetch = vi.fn((input: RequestInfo | URL) => {
-      if (String(input).endsWith("/me")) return currentUserResponse();
+      if (toUrl(input).pathname.endsWith("/me")) return currentUserResponse();
       logoutAttempts += 1;
       if (logoutAttempts > 1) return Promise.resolve({ ok: true });
       return failure === "server"
