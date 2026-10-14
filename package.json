@@ -9,8 +9,8 @@
     "dev": "pnpm run start-db && pnpm run --parallel dev",
     "lint": "pnpm --filter backend lint && pnpm --filter web lint",
     "test": "pnpm --filter backend test && pnpm --filter web test",
-    "format": "pnpm --filter \"./apps/*\" exec prettier --write .",
-    "format:check": "pnpm --filter \"./apps/*\" exec prettier --check ."
+    "format": "pnpm --filter \"./apps/*\" exec prettier --write src",
+    "format:check": "pnpm --filter \"./apps/*\" exec prettier --check src"
   },
   "keywords": [],
   "author": "",
