@@ -6,8 +6,6 @@ import {
   listGlobalFeed,
   listTeamFeed,
   type FeedPage,
-  type Post,
-  type PostAuthor,
 } from "../repositories/posts.js";
 import { findFavoriteTeamId } from "../repositories/users.js";
 import {
@@ -15,41 +13,9 @@ import {
   encodeFeedCursor,
   feedQuerySchema,
 } from "../schemas/postSchemas.js";
+import { toPostResponse } from "./serializers.js";
 
 export const postsRouter = new Router();
-
-function toAuthorResponse(author: PostAuthor) {
-  const team = author.favorite_team;
-  return {
-    id: author.id,
-    username: author.username,
-    firstName: author.first_name,
-    lastName: author.last_name,
-    profilePictureUrl: author.profile_picture_url,
-    favoriteTeam: team && {
-      name: team.name,
-      shortName: team.short_name,
-      tla: team.tla,
-      crestUrl: team.crest_url,
-    },
-  };
-}
-
-function toPostResponse(post: Post) {
-  return {
-    id: post.id,
-    content: post.content,
-    createdAt: post.created_at.toISOString(),
-    author: toAuthorResponse(post.author),
-    teams: post.teams.map((team) => ({
-      id: team.id,
-      name: team.name,
-      shortName: team.short_name,
-      tla: team.tla,
-      crestUrl: team.crest_url,
-    })),
-  };
-}
 
 function toFeedResponse(page: FeedPage) {
   const last = page.posts.at(-1);
