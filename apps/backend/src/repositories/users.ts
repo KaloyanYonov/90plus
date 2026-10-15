@@ -1,6 +1,7 @@
 import type { Updateable } from "kysely";
 import { db } from "../db.js";
 import type { UsersTable } from "../db.js";
+import { authorColumns, toAuthor, type Author } from "./authors.js";
 import { findTeamById } from "./teams.js";
 
 type ProfileUpdate = Updateable<
@@ -30,25 +31,25 @@ export function findFavoriteTeamId(id: number) {
     .executeTakeFirst();
 }
 
-export function findProfileById(id: number) {
-  return db
+export interface Profile extends Author {
+  bio: string | null;
+}
+
+export async function findProfileById(
+  id: number,
+): Promise<Profile | undefined> {
+  const row = await db
     .selectFrom("users")
-    .leftJoin("teams", "teams.id", "users.favorite_team_id")
-    .select([
-      "users.id as id",
-      "users.username as username",
-      "users.first_name as first_name",
-      "users.last_name as last_name",
-      "users.bio as bio",
-      "users.profile_picture_url as profile_picture_url",
-      "teams.id as team_id",
-      "teams.name as team_name",
-      "teams.short_name as team_short_name",
-      "teams.tla as team_tla",
-      "teams.crest_url as team_crest_url",
-    ])
+    .leftJoin(
+      "teams as favorite_teams",
+      "favorite_teams.id",
+      "users.favorite_team_id",
+    )
+    .select(["users.bio as bio", ...authorColumns])
     .where("users.id", "=", id)
     .executeTakeFirst();
+
+  return row && { ...toAuthor(row), bio: row.bio };
 }
 
 export async function updateProfileById(id: number, profile: ProfileUpdate) {

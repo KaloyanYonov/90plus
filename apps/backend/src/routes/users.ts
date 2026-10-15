@@ -5,6 +5,7 @@ import {
   updateProfileSchema,
   userIdParamsSchema,
 } from "../schemas/userSchemas.js";
+import { toProfileResponse } from "./serializers.js";
 
 export const usersRouter = new Router();
 
@@ -23,28 +24,7 @@ usersRouter.get("/users/:id", requireAuth, async (ctx) => {
     return;
   }
 
-  const favoriteTeam =
-    profile.team_id === null || profile.team_name === null
-      ? null
-      : {
-          id: profile.team_id,
-          name: profile.team_name,
-          shortName: profile.team_short_name,
-          tla: profile.team_tla,
-          crestUrl: profile.team_crest_url,
-        };
-
-  ctx.body = {
-    user: {
-      id: profile.id,
-      username: profile.username,
-      firstName: profile.first_name,
-      lastName: profile.last_name,
-      bio: profile.bio,
-      profilePictureUrl: profile.profile_picture_url,
-      favoriteTeam,
-    },
-  };
+  ctx.body = { user: toProfileResponse(profile) };
 });
 
 usersRouter.patch("/me/profile", requireAuth, async (ctx) => {

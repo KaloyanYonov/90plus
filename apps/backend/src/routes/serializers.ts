@@ -1,0 +1,50 @@
+import type { Author } from "../repositories/authors.js";
+import type { Post } from "../repositories/posts.js";
+import type { Profile } from "../repositories/users.js";
+
+interface TeamFields {
+  name: string;
+  short_name: string | null;
+  tla: string | null;
+  crest_url: string | null;
+}
+
+function toTeamResponse(team: TeamFields) {
+  return {
+    name: team.name,
+    shortName: team.short_name,
+    tla: team.tla,
+    crestUrl: team.crest_url,
+  };
+}
+
+export function toAuthorResponse(author: Author) {
+  const team = author.favorite_team;
+  return {
+    id: author.id,
+    username: author.username,
+    firstName: author.first_name,
+    lastName: author.last_name,
+    profilePictureUrl: author.profile_picture_url,
+    favoriteTeam: team && toTeamResponse(team),
+  };
+}
+
+export function toProfileResponse(profile: Profile) {
+  const team = profile.favorite_team;
+  return {
+    ...toAuthorResponse(profile),
+    bio: profile.bio,
+    favoriteTeam: team && { id: team.id, ...toTeamResponse(team) },
+  };
+}
+
+export function toPostResponse(post: Post) {
+  return {
+    id: post.id,
+    content: post.content,
+    createdAt: post.created_at.toISOString(),
+    author: toAuthorResponse(post.author),
+    teams: post.teams.map((team) => ({ id: team.id, ...toTeamResponse(team) })),
+  };
+}
