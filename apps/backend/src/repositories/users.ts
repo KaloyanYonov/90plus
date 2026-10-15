@@ -22,6 +22,14 @@ export function findUserById(id: number) {
     .executeTakeFirst();
 }
 
+export function findFavoriteTeamId(id: number) {
+  return db
+    .selectFrom("users")
+    .select("favorite_team_id")
+    .where("id", "=", id)
+    .executeTakeFirst();
+}
+
 export function findProfileById(id: number) {
   return db
     .selectFrom("users")

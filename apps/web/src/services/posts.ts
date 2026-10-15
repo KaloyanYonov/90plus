@@ -1,0 +1,76 @@
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+
+export const POST_MAX_LENGTH = 500;
+export const POST_MAX_TEAM_TAGS = 5;
+
+export type FeedScope = "team" | "global";
+
+export interface PostTeam {
+  id: number;
+  name: string;
+  shortName: string | null;
+  tla: string | null;
+  crestUrl: string | null;
+}
+
+export interface AuthorTeam {
+  name: string;
+  shortName: string | null;
+  tla: string | null;
+  crestUrl: string | null;
+}
+
+export interface PostAuthor {
+  id: number;
+  username: string;
+  firstName: string | null;
+  lastName: string | null;
+  profilePictureUrl: string | null;
+  favoriteTeam: AuthorTeam | null;
+}
+
+export interface Post {
+  id: number;
+  content: string;
+  createdAt: string;
+  author: PostAuthor;
+  teams: PostTeam[];
+}
+
+export interface FeedPage {
+  posts: Post[];
+  nextCursor: string | null;
+}
+
+export interface NewPost {
+  content: string;
+  teamIds: number[];
+}
+
+export async function fetchFeed(
+  scope: FeedScope,
+  cursor: string | null,
+): Promise<FeedPage> {
+  const url = new URL(`${API_URL}/feed/${scope}`);
+  if (cursor) url.searchParams.set("cursor", cursor);
+
+  const response = await fetch(url.toString(), { credentials: "include" });
+  if (!response.ok) throw new Error("Could not load the feed");
+  return await response.json();
+}
+
+export async function createPost(post: NewPost): Promise<Post> {
+  const response = await fetch(`${API_URL}/posts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(post),
+  }).catch(() => {
+    throw new Error("Could not publish your post. Please try again.");
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error ?? "Could not publish your post");
+  }
+  return (await response.json()).post;
+}

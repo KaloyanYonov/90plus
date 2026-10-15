@@ -20,6 +20,8 @@ export interface Database {
   leagues: LeaguesTable;
   teams: TeamsTable;
   team_leagues: TeamLeaguesTable;
+  posts: PostsTable;
+  post_teams: PostTeamsTable;
 }
 
 export interface LeaguesTable {
@@ -53,6 +55,18 @@ export interface RefreshTokensTable {
   revoked: Generated<boolean>;
   token_hash: string;
   user_id: number;
+}
+
+export interface PostsTable {
+  id: Generated<number>;
+  user_id: number;
+  content: string;
+  created_at: Generated<Date>;
+}
+
+export interface PostTeamsTable {
+  post_id: number;
+  team_id: number;
 }
 
 export const db = new Kysely<Database>({

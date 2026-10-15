@@ -1,0 +1,226 @@
+import { afterAll, beforeAll, beforeEach, expect, it } from "@jest/globals";
+import { createTestDatabase } from "../test/database.js";
+import { startTestServer } from "../test/server.js";
+
+let database: Awaited<ReturnType<typeof createTestDatabase>>;
+let server: Awaited<ReturnType<typeof startTestServer>>;
+let viewerId: number;
+let otherId: number;
+let cookieHeader: string;
+let arsenalId: number;
+let chelseaId: number;
+
+const viewer = { email: "viewer@example.com", password: "password" };
+const other = { email: "other@example.com", password: "password" };
+
+function post(path: string, body: unknown, cookie = cookieHeader) {
+  return fetch(`${server.baseUrl}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify(body),
+  });
+}
+
+function get(path: string, cookie = cookieHeader) {
+  return fetch(`${server.baseUrl}${path}`, { headers: { Cookie: cookie } });
+}
+
+async function register(credentials: typeof viewer, username: string) {
+  const response = await post("/register", { ...credentials, username }, "");
+  return (await response.json()).user.id;
+}
+
+async function feedPage(path: string) {
+  return (await get(path)).json() as Promise<{
+    posts: {
+      id: number;
+      content: string;
+      author: { favoriteTeam: { tla: string | null } | null };
+    }[];
+    nextCursor: string | null;
+  }>;
+}
+
+function seedPost(authorId: number, content: string, createdAt: Date) {
+  return database.db
+    .insertInto("posts")
+    .values({ user_id: authorId, content, created_at: createdAt })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+}
+
+beforeAll(async () => {
+  database = await createTestDatabase();
+  server = await startTestServer();
+}, 30000);
+
+beforeEach(async () => {
+  await database.db.deleteFrom("posts").execute();
+  await database.db.deleteFrom("users").execute();
+  await database.db.deleteFrom("teams").execute();
+
+  viewerId = await register(viewer, "viewer");
+  otherId = await register(other, "other");
+
+  const login = await post("/login", viewer, "");
+  cookieHeader = login.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";")[0])
+    .join("; ");
+
+  const teams = await database.db
+    .insertInto("teams")
+    .values([
+      {
+        external_id: 57,
+        name: "Arsenal FC",
+        short_name: "Arsenal",
+        tla: "ARS",
+        crest_url: "https://example.com/arsenal.png",
+      },
+      {
+        external_id: 61,
+        name: "Chelsea FC",
+        short_name: "Chelsea",
+        tla: "CHE",
+        crest_url: null,
+      },
+    ])
+    .returning(["id", "tla"])
+    .execute();
+  arsenalId = teams.find((team) => team.tla === "ARS")!.id;
+  chelseaId = teams.find((team) => team.tla === "CHE")!.id;
+});
+
+afterAll(async () => {
+  try {
+    await server?.close();
+  } finally {
+    await database?.cleanup();
+  }
+});
+
+it("creates a post with its tagged teams and serves it on the global feed", async () => {
+  const response = await post("/posts", {
+    content: "  What a comeback  ",
+    teamIds: [chelseaId, arsenalId, arsenalId],
+  });
+
+  expect(response.status).toBe(201);
+  const created = (await response.json()).post;
+  expect(created).toEqual({
+    id: expect.any(Number),
+    content: "What a comeback",
+    createdAt: expect.any(String),
+    author: {
+      id: viewerId,
+      username: "viewer",
+      firstName: null,
+      lastName: null,
+      profilePictureUrl: null,
+      favoriteTeam: null,
+    },
+    teams: [
+      {
+        id: arsenalId,
+        name: "Arsenal FC",
+        shortName: "Arsenal",
+        tla: "ARS",
+        crestUrl: "https://example.com/arsenal.png",
+      },
+      {
+        id: chelseaId,
+        name: "Chelsea FC",
+        shortName: "Chelsea",
+        tla: "CHE",
+        crestUrl: null,
+      },
+    ],
+  });
+
+  const feed = await feedPage("/feed/global");
+  expect(feed).toEqual({ posts: [created], nextCursor: null });
+});
+
+it.each([
+  { body: { content: "   " }, error: "Post content is required" },
+  {
+    body: { content: "Hi", teamIds: [999999] },
+    error: "One or more tagged teams were not found",
+  },
+])("rejects an invalid post %j", async ({ body, error }) => {
+  const response = await post("/posts", body);
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ error });
+  expect(await database.db.selectFrom("posts").selectAll().execute()).toEqual(
+    [],
+  );
+});
+
+it("pages the global feed newest first without skipping or repeating posts", async () => {
+  const sameInstant = new Date("2026-10-14T10:00:00.000Z");
+  const older = new Date("2026-10-14T09:00:00.000Z");
+  const first = await seedPost(viewerId, "first", sameInstant);
+  const second = await seedPost(otherId, "second", sameInstant);
+  const third = await seedPost(viewerId, "third", older);
+
+  const firstPage = await feedPage("/feed/global?limit=2");
+  expect(firstPage.posts.map((post) => post.id)).toEqual([second.id, first.id]);
+  expect(firstPage.nextCursor).toBe(`${sameInstant.getTime()}_${first.id}`);
+
+  const secondPage = await feedPage(
+    `/feed/global?limit=2&cursor=${firstPage.nextCursor}`,
+  );
+  expect(secondPage).toEqual({
+    posts: [expect.objectContaining({ id: third.id, content: "third" })],
+    nextCursor: null,
+  });
+});
+
+it("serves only posts tagged with the favourite team on the team feed", async () => {
+  await post("/posts", { content: "Arsenal win", teamIds: [arsenalId] });
+  await post("/posts", { content: "Chelsea win", teamIds: [chelseaId] });
+  await post("/posts", { content: "No tags" });
+  await database.db
+    .updateTable("users")
+    .set({ favorite_team_id: arsenalId })
+    .where("id", "=", viewerId)
+    .execute();
+
+  const feed = await feedPage("/feed/team");
+
+  expect(feed.posts.map((post) => post.content)).toEqual(["Arsenal win"]);
+  expect(feed.posts[0]?.author.favoriteTeam?.tla).toBe("ARS");
+});
+
+it("falls back to the global feed when the user has no favourite team", async () => {
+  await post("/posts", { content: "Arsenal win", teamIds: [arsenalId] });
+  await post("/posts", { content: "No tags" });
+
+  const feed = await feedPage("/feed/team");
+
+  expect(feed.posts.map((post) => post.content)).toEqual([
+    "No tags",
+    "Arsenal win",
+  ]);
+});
+
+it("rejects an invalid feed cursor", async () => {
+  const response = await get("/feed/global?cursor=nonsense");
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ error: "Cursor is not valid" });
+});
+
+it.each(["/posts", "/feed/global", "/feed/team"])(
+  "requires an access token for %s",
+  async (path) => {
+    const response =
+      path === "/posts"
+        ? await post(path, { content: "Hi" }, "")
+        : await get(path, "");
+
+    expect(response.status).toBe(401);
+  },
+);

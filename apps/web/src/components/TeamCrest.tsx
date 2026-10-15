@@ -5,15 +5,27 @@ export interface TeamCrestTeam {
   crestUrl: string | null;
 }
 
-function TeamCrest({ team }: { team: TeamCrestTeam }) {
+interface TeamCrestProps {
+  team: TeamCrestTeam;
+  size?: "sm" | "lg";
+}
+
+const SIZES = {
+  sm: { box: "size-6 text-[9px]", image: "size-5" },
+  lg: { box: "size-12 text-xs", image: "size-9" },
+};
+
+function TeamCrest({ team, size = "lg" }: TeamCrestProps) {
   return (
-    <div className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-xs font-bold text-emerald-900">
+    <div
+      className={`${SIZES[size].box} grid shrink-0 place-items-center rounded-full bg-emerald-50 font-bold text-emerald-900`}
+    >
       {team.crestUrl ? (
         <img
           src={team.crestUrl}
           alt={`${team.name} crest`}
           loading="lazy"
-          className="size-9 object-contain"
+          className={`${SIZES[size].image} object-contain`}
         />
       ) : (
         (team.tla ?? team.shortName?.slice(0, 3).toUpperCase() ?? "FC")

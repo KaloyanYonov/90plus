@@ -1,6 +1,6 @@
 import { useState } from "react";
 import TeamCrest from "../TeamCrest";
-import TeamListItem from "../TeamListItem";
+import TeamSuggestions from "../TeamSuggestions";
 import TextField from "../TextField";
 import { useTeams } from "../../hooks/useTeams";
 import type { ProfileTeam } from "../../services/users";
@@ -57,46 +57,16 @@ function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
         />
 
         {isOpen && (
-          <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded border border-slate-200 bg-white shadow-lg">
-            {isLoading ? (
-              <p role="status" className="px-3 py-4 text-sm text-slate-600">
-                Loading teams...
-              </p>
-            ) : error ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-4">
-                <p role="alert" className="text-sm text-red-700">
-                  {error}
-                </p>
-                <button
-                  type="button"
-                  onClick={reload}
-                  className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
-                >
-                  Retry
-                </button>
-              </div>
-            ) : suggestions.length === 0 ? (
-              <p className="px-3 py-4 text-sm text-slate-600">
-                No teams match "{search.trim()}".
-              </p>
-            ) : (
-              <ul
-                id="favorite-team-suggestions"
-                role="listbox"
-                aria-label="Team suggestions"
-                className="divide-y divide-slate-200"
-              >
-                {suggestions.map((team) => (
-                  <TeamListItem
-                    key={team.id}
-                    team={team}
-                    isSelected={team.id === selected?.id}
-                    onSelect={() => pickTeam(team)}
-                  />
-                ))}
-              </ul>
-            )}
-          </div>
+          <TeamSuggestions
+            id="favorite-team-suggestions"
+            suggestions={suggestions}
+            search={search}
+            isLoading={isLoading}
+            error={error}
+            selectedId={selected?.id}
+            onSelect={pickTeam}
+            onRetry={reload}
+          />
         )}
       </div>
 
