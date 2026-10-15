@@ -1,7 +1,6 @@
 import { useState } from "react";
-import CreatePostForm from "./CreatePostForm";
+import CreatePostModal from "./CreatePostModal";
 import Feed from "./Feed";
-import Modal from "../Modal";
 import { useFeed } from "../../hooks/useFeed";
 import type { FeedScope, Post } from "../../services/posts";
 
@@ -58,13 +57,12 @@ function FeedSection() {
         </button>
       </div>
 
-      <Modal
-        title="New post"
-        isOpen={isComposerOpen}
-        onClose={() => setIsComposerOpen(false)}
-      >
-        <CreatePostForm onPublish={handlePublish} />
-      </Modal>
+      {isComposerOpen && (
+        <CreatePostModal
+          onClose={() => setIsComposerOpen(false)}
+          onPublish={handlePublish}
+        />
+      )}
 
       <Feed
         posts={feed.posts}

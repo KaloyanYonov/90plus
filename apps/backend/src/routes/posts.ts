@@ -7,6 +7,7 @@ import {
   listTeamFeed,
   type FeedPage,
   type Post,
+  type PostAuthor,
 } from "../repositories/posts.js";
 import { findFavoriteTeamId } from "../repositories/users.js";
 import {
@@ -17,13 +18,20 @@ import {
 
 export const postsRouter = new Router();
 
-function toAuthorTeam(post: Post) {
-  if (post.author_team_name === null) return null;
+function toAuthorResponse(author: PostAuthor) {
+  const team = author.favorite_team;
   return {
-    name: post.author_team_name,
-    shortName: post.author_team_short_name,
-    tla: post.author_team_tla,
-    crestUrl: post.author_team_crest_url,
+    id: author.id,
+    username: author.username,
+    firstName: author.first_name,
+    lastName: author.last_name,
+    profilePictureUrl: author.profile_picture_url,
+    favoriteTeam: team && {
+      name: team.name,
+      shortName: team.short_name,
+      tla: team.tla,
+      crestUrl: team.crest_url,
+    },
   };
 }
 
@@ -32,14 +40,7 @@ function toPostResponse(post: Post) {
     id: post.id,
     content: post.content,
     createdAt: post.created_at.toISOString(),
-    author: {
-      id: post.author_id,
-      username: post.author_username,
-      firstName: post.author_first_name,
-      lastName: post.author_last_name,
-      profilePictureUrl: post.author_profile_picture_url,
-      favoriteTeam: toAuthorTeam(post),
-    },
+    author: toAuthorResponse(post.author),
     teams: post.teams.map((team) => ({
       id: team.id,
       name: team.name,

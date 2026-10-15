@@ -1,10 +1,11 @@
 import { useState } from "react";
-import TeamListItem from "../TeamListItem";
+import TeamSuggestions from "../TeamSuggestions";
 import TextField from "../TextField";
 import { useTeams } from "../../hooks/useTeams";
 import { POST_MAX_TEAM_TAGS } from "../../services/posts";
 import type { Team } from "../../services/teams";
 import { filterTeams } from "../../utils/teams";
+import TaggedTeamChip from "./TaggedTeamChip";
 
 interface PostTeamsFieldProps {
   selected: Team[];
@@ -63,68 +64,28 @@ function PostTeamsField({ selected, onChange }: PostTeamsFieldProps) {
         />
 
         {isOpen && (
-          <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded border border-slate-200 bg-white shadow-lg">
-            {isLoading ? (
-              <p role="status" className="px-3 py-4 text-sm text-slate-600">
-                Loading teams...
-              </p>
-            ) : error ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-4">
-                <p role="alert" className="text-sm text-red-700">
-                  {error}
-                </p>
-                <button
-                  type="button"
-                  onClick={reload}
-                  className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
-                >
-                  Retry
-                </button>
-              </div>
-            ) : suggestions.length === 0 ? (
-              <p className="px-3 py-4 text-sm text-slate-600">
-                No teams match "{search.trim()}".
-              </p>
-            ) : (
-              <ul
-                id="post-team-suggestions"
-                role="listbox"
-                aria-label="Team suggestions"
-                className="divide-y divide-slate-200"
-              >
-                {suggestions.map((team) => (
-                  <TeamListItem
-                    key={team.id}
-                    team={team}
-                    isSelected={false}
-                    onSelect={() => tagTeam(team)}
-                  />
-                ))}
-              </ul>
-            )}
-          </div>
+          <TeamSuggestions
+            id="post-team-suggestions"
+            suggestions={suggestions}
+            search={search}
+            isLoading={isLoading}
+            error={error}
+            onSelect={tagTeam}
+            onRetry={reload}
+          />
         )}
       </div>
 
       {selected.length > 0 && (
         <ul aria-label="Tagged teams" className="flex flex-wrap gap-2">
           {selected.map((team) => (
-            <li
+            <TaggedTeamChip
               key={team.id}
-              className="flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 py-1 pr-1 pl-3 text-sm"
-            >
-              <span className="font-medium">{team.shortName ?? team.name}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${team.name}`}
-                onClick={() =>
-                  onChange(selected.filter((picked) => picked.id !== team.id))
-                }
-                className="grid size-6 place-items-center rounded-full hover:bg-emerald-100"
-              >
-                ×
-              </button>
-            </li>
+              team={team}
+              onRemove={() =>
+                onChange(selected.filter((picked) => picked.id !== team.id))
+              }
+            />
           ))}
         </ul>
       )}

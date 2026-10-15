@@ -1,13 +1,11 @@
-import { Link } from "react-router";
 import Avatar from "../Avatar";
-import TeamCrest from "../TeamCrest";
+import PostAuthorInfo from "./PostAuthorInfo";
 import type { Post } from "../../services/posts";
 import { profileDisplayName } from "../../utils/profile";
 
 function PostCard({ post }: { post: Post }) {
   const displayName = profileDisplayName(post.author);
   const publishedAt = new Date(post.createdAt);
-  const { favoriteTeam } = post.author;
 
   return (
     <article className="rounded border border-slate-200 bg-white p-4">
@@ -17,24 +15,7 @@ function PostCard({ post }: { post: Post }) {
           name={displayName}
           pictureUrl={post.author.profilePictureUrl}
         />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <Link
-              to={`/profile/${post.author.id}`}
-              className="min-w-0 truncate font-semibold hover:underline"
-            >
-              {displayName}
-            </Link>
-            {favoriteTeam && (
-              <span title={`Supports ${favoriteTeam.name}`}>
-                <TeamCrest size="sm" team={favoriteTeam} />
-              </span>
-            )}
-          </div>
-          <p className="truncate text-sm text-slate-600">
-            @{post.author.username}
-          </p>
-        </div>
+        <PostAuthorInfo author={post.author} displayName={displayName} />
         <time
           dateTime={post.createdAt}
           className="shrink-0 text-xs text-slate-500"

@@ -131,7 +131,7 @@ it("opens the composer in a modal and closes it again", async () => {
     }),
   ).toBeTruthy();
 
-  fireEvent.click(screen.getByLabelText("Close"));
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

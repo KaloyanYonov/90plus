@@ -8,10 +8,31 @@ export interface PostTeam {
   crest_url: string | null;
 }
 
+export interface AuthorTeam {
+  name: string;
+  short_name: string | null;
+  tla: string | null;
+  crest_url: string | null;
+}
+
+export interface PostAuthor {
+  id: number;
+  username: string;
+  first_name: string | null;
+  last_name: string | null;
+  profile_picture_url: string | null;
+  favorite_team: AuthorTeam | null;
+}
+
 export interface Post {
   id: number;
   content: string;
   created_at: Date;
+  author: PostAuthor;
+  teams: PostTeam[];
+}
+
+interface AuthorRow {
   author_id: number;
   author_username: string;
   author_first_name: string | null;
@@ -21,7 +42,37 @@ export interface Post {
   author_team_short_name: string | null;
   author_team_tla: string | null;
   author_team_crest_url: string | null;
-  teams: PostTeam[];
+}
+
+const authorColumns = [
+  "users.id as author_id",
+  "users.username as author_username",
+  "users.first_name as author_first_name",
+  "users.last_name as author_last_name",
+  "users.profile_picture_url as author_profile_picture_url",
+  "favorite_teams.name as author_team_name",
+  "favorite_teams.short_name as author_team_short_name",
+  "favorite_teams.tla as author_team_tla",
+  "favorite_teams.crest_url as author_team_crest_url",
+] as const;
+
+function toAuthor(row: AuthorRow): PostAuthor {
+  return {
+    id: row.author_id,
+    username: row.author_username,
+    first_name: row.author_first_name,
+    last_name: row.author_last_name,
+    profile_picture_url: row.author_profile_picture_url,
+    favorite_team:
+      row.author_team_name === null
+        ? null
+        : {
+            name: row.author_team_name,
+            short_name: row.author_team_short_name,
+            tla: row.author_team_tla,
+            crest_url: row.author_team_crest_url,
+          },
+  };
 }
 
 export interface CreatePostInput {
@@ -75,21 +126,11 @@ export async function createPost(input: CreatePostInput) {
         "favorite_teams.id",
         "users.favorite_team_id",
       )
-      .select([
-        "users.id as author_id",
-        "users.username as author_username",
-        "users.first_name as author_first_name",
-        "users.last_name as author_last_name",
-        "users.profile_picture_url as author_profile_picture_url",
-        "favorite_teams.name as author_team_name",
-        "favorite_teams.short_name as author_team_short_name",
-        "favorite_teams.tla as author_team_tla",
-        "favorite_teams.crest_url as author_team_crest_url",
-      ])
+      .select(authorColumns)
       .where("users.id", "=", input.userId)
       .executeTakeFirstOrThrow();
 
-    return { ...post, ...author, teams } satisfies Post;
+    return { ...post, author: toAuthor(author), teams } satisfies Post;
   });
 }
 
@@ -117,15 +158,7 @@ async function listFeed(
       "posts.id as id",
       "posts.content as content",
       "posts.created_at as created_at",
-      "users.id as author_id",
-      "users.username as author_username",
-      "users.first_name as author_first_name",
-      "users.last_name as author_last_name",
-      "users.profile_picture_url as author_profile_picture_url",
-      "favorite_teams.name as author_team_name",
-      "favorite_teams.short_name as author_team_short_name",
-      "favorite_teams.tla as author_team_tla",
-      "favorite_teams.crest_url as author_team_crest_url",
+      ...authorColumns,
     ]);
 
   if (teamId !== undefined) {
@@ -162,9 +195,12 @@ async function listFeed(
   const teamsByPost = await findTeamsByPostIds(page.map((post) => post.id));
 
   return {
-    posts: page.map((post) => ({
-      ...post,
-      teams: teamsByPost.get(post.id) ?? [],
+    posts: page.map((row) => ({
+      id: row.id,
+      content: row.content,
+      created_at: row.created_at,
+      author: toAuthor(row),
+      teams: teamsByPost.get(row.id) ?? [],
     })),
     hasMore: rows.length > limit,
   };

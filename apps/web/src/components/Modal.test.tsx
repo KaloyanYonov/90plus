@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import "../test/dialogStub";
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import Modal from "./Modal";
 
 afterEach(cleanup);
@@ -40,7 +46,6 @@ it("opens as a modal dialog labelled by its title", () => {
 });
 
 it.each([
-  ["the close button", () => fireEvent.click(screen.getByLabelText("Close"))],
   ["the backdrop", () => fireEvent.mouseDown(screen.getByRole("dialog"))],
   ["Escape", () => fireEvent(screen.getByRole("dialog"), new Event("cancel"))],
 ])("closes on %s", (_, close) => {
@@ -49,6 +54,23 @@ it.each([
   close();
 
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("renders its actions in the header", () => {
+  render(
+    <Modal
+      title="Create post"
+      isOpen
+      onClose={vi.fn()}
+      actions={<button type="button">Save</button>}
+    >
+      <p>Body</p>
+    </Modal>,
+  );
+
+  expect(
+    within(screen.getByRole("banner")).getByRole("button", { name: "Save" }),
+  ).toBeTruthy();
 });
 
 it("stays open when the content inside it is clicked", () => {
