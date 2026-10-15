@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import type { Comment } from "../services/comments";
 import type { Post, PostAuthor } from "../services/posts";
 import type { League, Team } from "../services/teams";
 import type { CurrentUser, ProfileTeam, UserProfile } from "../services/users";
@@ -77,7 +78,21 @@ export function buildPost(post: Partial<Post> & { id: number }): Post {
     createdAt: "2026-10-14T10:00:00.000Z",
     author: postAuthor,
     teams: [],
+    commentCount: 0,
     ...post,
+  };
+}
+
+export function buildComment(
+  comment: Partial<Comment> & { id: number; postId: number },
+): Comment {
+  return {
+    parentId: null,
+    content: `Comment ${comment.id}`,
+    createdAt: "2026-10-14T11:00:00.000Z",
+    author: postAuthor,
+    replyCount: 0,
+    ...comment,
   };
 }
 
@@ -130,6 +145,46 @@ export const viewerRoute: FetchRoute = (url) => {
   if (url.pathname.endsWith("/me")) return okJson({ user: viewer });
   return null;
 };
+
+interface CommentPageBody {
+  comments: Comment[];
+  nextCursor: string | null;
+}
+
+function toCommentPage(page: Comment[] | CommentPageBody) {
+  return Array.isArray(page) ? { comments: page, nextCursor: null } : page;
+}
+
+export function postRoute(post: Post): FetchRoute {
+  return (url, init) => {
+    if ((init?.method ?? "GET") !== "GET") return null;
+    return /\/posts\/\d+$/.test(url.pathname) ? okJson({ post }) : null;
+  };
+}
+
+export function commentsRoute(
+  pages: Record<string, Comment[] | CommentPageBody> = {},
+): FetchRoute {
+  return (url, init) => {
+    const postId = /\/posts\/(\d+)\/comments$/.exec(url.pathname)?.[1];
+    if (!postId || (init?.method ?? "GET") !== "GET") return null;
+    const cursor = url.searchParams.get("cursor");
+    const page = pages[cursor ? `${postId}:${cursor}` : postId] ?? [];
+    return okJson(toCommentPage(page));
+  };
+}
+
+export function repliesRoute(
+  pages: Record<string, Comment[] | CommentPageBody> = {},
+): FetchRoute {
+  return (url) => {
+    const commentId = /\/comments\/(\d+)\/replies$/.exec(url.pathname)?.[1];
+    if (!commentId) return null;
+    const cursor = url.searchParams.get("cursor");
+    const page = pages[cursor ? `${commentId}:${cursor}` : commentId] ?? [];
+    return okJson(toCommentPage(page));
+  };
+}
 
 export function toUrl(input: RequestInfo | URL) {
   if (input instanceof URL) return input;

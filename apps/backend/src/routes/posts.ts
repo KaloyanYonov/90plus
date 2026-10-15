@@ -3,16 +3,15 @@ import type { Context } from "koa";
 import { requireAuth } from "../middleware/requireAuth.js";
 import {
   createPost,
+  findPostById,
   listGlobalFeed,
   listTeamFeed,
   type FeedPage,
 } from "../repositories/posts.js";
 import { findFavoriteTeamId } from "../repositories/users.js";
-import {
-  createPostSchema,
-  encodeFeedCursor,
-  feedQuerySchema,
-} from "../schemas/postSchemas.js";
+import { encodeCursor } from "../schemas/cursor.js";
+import { idParamSchema } from "../schemas/params.js";
+import { createPostSchema, feedQuerySchema } from "../schemas/postSchemas.js";
 import { toPostResponse } from "./serializers.js";
 
 export const postsRouter = new Router();
@@ -21,7 +20,7 @@ function toFeedResponse(page: FeedPage) {
   const last = page.posts.at(-1);
   return {
     posts: page.posts.map(toPostResponse),
-    nextCursor: page.hasMore && last ? encodeFeedCursor(last) : null,
+    nextCursor: page.hasMore && last ? encodeCursor(last) : null,
   };
 }
 
@@ -54,6 +53,18 @@ postsRouter.post("/posts", requireAuth, async (ctx) => {
   }
 
   ctx.status = 201;
+  ctx.body = { post: toPostResponse(post) };
+});
+
+postsRouter.get("/posts/:postId", requireAuth, async (ctx) => {
+  const postId = idParamSchema.safeParse(ctx.params.postId);
+  const post = postId.success ? await findPostById(postId.data) : undefined;
+  if (!post) {
+    ctx.status = 404;
+    ctx.body = { error: "Post not found" };
+    return;
+  }
+
   ctx.body = { post: toPostResponse(post) };
 });
 

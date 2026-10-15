@@ -5,10 +5,18 @@ interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   actions?: ReactNode;
+  compact?: boolean;
   children: ReactNode;
 }
 
-function Modal({ title, isOpen, onClose, actions, children }: ModalProps) {
+function Modal({
+  title,
+  isOpen,
+  onClose,
+  actions,
+  compact,
+  children,
+}: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -36,7 +44,11 @@ function Modal({ title, isOpen, onClose, actions, children }: ModalProps) {
       onMouseDown={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="m-auto w-full max-w-[min(40rem,100%-2rem)] min-h-[min(23rem,100%-2rem)] overflow-visible rounded-lg border-0 bg-white p-0 shadow-lg backdrop:bg-slate-950/50"
+      className={`m-auto w-full overflow-visible rounded-lg border-0 bg-white p-0 shadow-lg backdrop:bg-slate-950/50 ${
+        compact
+          ? "max-w-[min(32rem,100%-2rem)]"
+          : "max-w-[min(40rem,100%-2rem)] min-h-[min(23rem,100%-2rem)]"
+      }`}
     >
       <header className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
         <h2 id={titleId} className="text-lg font-bold">

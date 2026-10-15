@@ -1,4 +1,5 @@
 import type { Author } from "../repositories/authors.js";
+import type { Comment } from "../repositories/comments.js";
 import type { Post } from "../repositories/posts.js";
 import type { Profile } from "../repositories/users.js";
 
@@ -46,5 +47,18 @@ export function toPostResponse(post: Post) {
     createdAt: post.created_at.toISOString(),
     author: toAuthorResponse(post.author),
     teams: post.teams.map((team) => ({ id: team.id, ...toTeamResponse(team) })),
+    commentCount: post.comment_count,
+  };
+}
+
+export function toCommentResponse(comment: Comment) {
+  return {
+    id: comment.id,
+    postId: comment.post_id,
+    parentId: comment.parent_id,
+    content: comment.content,
+    createdAt: comment.created_at.toISOString(),
+    author: toAuthorResponse(comment.author),
+    replyCount: comment.reply_count,
   };
 }

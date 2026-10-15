@@ -1,0 +1,221 @@
+// @vitest-environment jsdom
+import "../test/dialogStub";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import PostPage from "./PostPage";
+import {
+  buildComment,
+  buildPost,
+  commentsRoute,
+  errJson,
+  okJson,
+  postAuthor,
+  postRoute,
+  repliesRoute,
+  stubFetch,
+  viewerRoute,
+} from "../test/fixtures";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const post = buildPost({ id: 5, content: "What a comeback", commentCount: 2 });
+
+function openPost(id = 5) {
+  render(
+    <MemoryRouter initialEntries={[`/posts/${id}`]}>
+      <Routes>
+        <Route path="/posts/:id" element={<PostPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+async function commentList() {
+  return within(await screen.findByRole("list", { name: "Comment list" }));
+}
+
+it("shows the post with its comments and reply counts", async () => {
+  stubFetch(
+    postRoute(post),
+    viewerRoute,
+    commentsRoute({
+      5: [
+        buildComment({ id: 1, postId: 5, content: "Unreal", replyCount: 2 }),
+        buildComment({ id: 2, postId: 5, content: "Agreed" }),
+      ],
+    }),
+  );
+  openPost();
+
+  expect(await screen.findByText("What a comeback")).toBeTruthy();
+
+  const list = await commentList();
+  expect(list.getByText("Unreal")).toBeTruthy();
+  expect(list.getByText("Agreed")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Show 2 replies" })).toBeTruthy();
+});
+
+it("publishes a comment through the modal and bumps the count", async () => {
+  const fetch = stubFetch(
+    postRoute(post),
+    viewerRoute,
+    commentsRoute({ 5: [] }),
+    (url, init) =>
+      url.pathname.endsWith("/posts/5/comments") && init?.method === "POST"
+        ? okJson({
+            comment: buildComment({ id: 9, postId: 5, content: "First!" }),
+          })
+        : null,
+  );
+  openPost();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Add comment" }));
+
+  const form = await screen.findByRole("form", { name: "Add a comment" });
+  fireEvent.change(within(form).getByLabelText(/your comment/i), {
+    target: { value: "First!" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+
+  const list = await commentList();
+  expect(list.getByText("First!")).toBeTruthy();
+  await waitFor(() => expect(screen.getByText("3")).toBeTruthy());
+
+  const sent = fetch.mock.calls.find(([, init]) => init?.method === "POST");
+  expect(JSON.parse(String(sent?.[1]?.body))).toEqual({
+    content: "First!",
+    parentId: null,
+  });
+});
+
+it("prefills the modal when replying and sends the thread root as parent", async () => {
+  const fetch = stubFetch(
+    postRoute(post),
+    viewerRoute,
+    commentsRoute({
+      5: [buildComment({ id: 1, postId: 5, content: "Root", replyCount: 1 })],
+    }),
+    repliesRoute({
+      1: [
+        buildComment({
+          id: 2,
+          postId: 5,
+          parentId: 1,
+          content: "A reply",
+          author: { ...postAuthor, id: 99, username: "sam" },
+        }),
+      ],
+    }),
+    (url, init) =>
+      url.pathname.endsWith("/posts/5/comments") && init?.method === "POST"
+        ? okJson({
+            comment: buildComment({
+              id: 3,
+              postId: 5,
+              parentId: 1,
+              content: "@sam yes",
+            }),
+          })
+        : null,
+  );
+  openPost();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Show 1 reply" }));
+  const reply = await screen.findByText("A reply");
+
+  const replyArticle = reply.closest("article");
+  fireEvent.click(
+    within(replyArticle as HTMLElement).getByRole("button", { name: "Reply" }),
+  );
+
+  const field = await screen.findByLabelText(/your comment/i);
+  expect((field as HTMLTextAreaElement).value).toBe("@sam ");
+
+  fireEvent.change(field, { target: { value: "@sam yes" } });
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "Reply" }));
+
+  await waitFor(() => {
+    const sent = fetch.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({
+      content: "@sam yes",
+      parentId: 1,
+    });
+  });
+});
+
+it("drops the whole thread from the count when a root comment is deleted", async () => {
+  stubFetch(
+    postRoute(buildPost({ id: 5, commentCount: 3 })),
+    viewerRoute,
+    commentsRoute({
+      5: [
+        buildComment({
+          id: 1,
+          postId: 5,
+          content: "Root",
+          replyCount: 2,
+          author: { ...postAuthor, id: 7 },
+        }),
+      ],
+    }),
+    (url, init) =>
+      url.pathname.endsWith("/comments/1") && init?.method === "DELETE"
+        ? okJson({ removed: 3 })
+        : null,
+  );
+  openPost();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("list", { name: "Comment list" })).toBeNull(),
+  );
+  expect(screen.getByText("0")).toBeTruthy();
+});
+
+it("hides the delete action on comments the viewer cannot remove", async () => {
+  stubFetch(
+    postRoute(buildPost({ id: 5, author: { ...postAuthor, id: 42 } })),
+    viewerRoute,
+    commentsRoute({
+      5: [
+        buildComment({
+          id: 1,
+          postId: 5,
+          content: "Not mine",
+          author: { ...postAuthor, id: 99, username: "sam" },
+        }),
+      ],
+    }),
+  );
+  openPost();
+
+  await screen.findByText("Not mine");
+  expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+});
+
+it("reports a post that could not be found", async () => {
+  stubFetch(
+    (url, init) =>
+      /\/posts\/5$/.test(url.pathname) && (init?.method ?? "GET") === "GET"
+        ? errJson(404)
+        : null,
+    viewerRoute,
+    commentsRoute({ 5: [] }),
+  );
+  openPost();
+
+  expect(await screen.findByText("This post does not exist.")).toBeTruthy();
+});
