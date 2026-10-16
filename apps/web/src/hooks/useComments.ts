@@ -270,6 +270,26 @@ export function useComments(postId: number | null) {
       });
   }, []);
 
+  const updateComment = useCallback(
+    (commentId: number, update: (comment: Comment) => Comment) => {
+      setState((prev) => {
+        const apply = (comment: Comment) =>
+          comment.id === commentId ? update(comment) : comment;
+
+        const threads: Record<number, Thread> = {};
+        for (const [key, thread] of Object.entries(prev.threads)) {
+          threads[Number(key)] = {
+            ...thread,
+            replies: thread.replies.map(apply),
+          };
+        }
+
+        return { ...prev, comments: prev.comments.map(apply), threads };
+      });
+    },
+    [],
+  );
+
   return {
     comments,
     threads,
@@ -283,5 +303,6 @@ export function useComments(postId: number | null) {
     loadMoreReplies,
     publish,
     remove,
+    updateComment,
   };
 }

@@ -3,6 +3,7 @@ import CreatePostModal from "./CreatePostModal";
 import Feed from "./Feed";
 import { useFeed } from "../../hooks/useFeed";
 import type { FeedScope, Post } from "../../services/posts";
+import type { Reactions } from "../../services/reactions";
 
 const SCOPES: { value: FeedScope; label: string; empty: string }[] = [
   {
@@ -26,6 +27,10 @@ function FeedSection() {
   function handlePublish(post: Post) {
     feed.addPost(post);
     setIsComposerOpen(false);
+  }
+
+  function handleReactionsChange(postId: number, reactions: Reactions) {
+    feed.updatePost(postId, (post) => ({ ...post, reactions }));
   }
 
   return (
@@ -72,6 +77,7 @@ function FeedSection() {
         emptyMessage={emptyMessage}
         loadMore={feed.loadMore}
         retry={feed.retry}
+        onReactionsChange={handleReactionsChange}
       />
     </section>
   );

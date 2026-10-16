@@ -1,6 +1,7 @@
 import type { Author } from "../repositories/authors.js";
 import type { Comment } from "../repositories/comments.js";
 import type { Post } from "../repositories/posts.js";
+import type { ReactionSummary } from "../repositories/reactions.js";
 import type { Profile } from "../repositories/users.js";
 
 interface TeamFields {
@@ -40,6 +41,13 @@ export function toProfileResponse(profile: Profile) {
   };
 }
 
+export function toReactionsResponse(reactions: ReactionSummary) {
+  return {
+    counts: reactions.counts,
+    viewerReaction: reactions.viewerReaction,
+  };
+}
+
 export function toPostResponse(post: Post) {
   return {
     id: post.id,
@@ -48,6 +56,7 @@ export function toPostResponse(post: Post) {
     author: toAuthorResponse(post.author),
     teams: post.teams.map((team) => ({ id: team.id, ...toTeamResponse(team) })),
     commentCount: post.comment_count,
+    reactions: toReactionsResponse(post.reactions),
   };
 }
 
@@ -60,5 +69,6 @@ export function toCommentResponse(comment: Comment) {
     createdAt: comment.created_at.toISOString(),
     author: toAuthorResponse(comment.author),
     replyCount: comment.reply_count,
+    reactions: toReactionsResponse(comment.reactions),
   };
 }

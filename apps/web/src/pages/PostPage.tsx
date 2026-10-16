@@ -7,6 +7,7 @@ import PostCard from "../components/posts/PostCard";
 import { useComments } from "../hooks/useComments";
 import type { Comment } from "../services/comments";
 import { fetchPost, type Post } from "../services/posts";
+import type { Reactions } from "../services/reactions";
 import { fetchCurrentUser } from "../services/users";
 
 interface Composer {
@@ -70,6 +71,19 @@ function PostPage() {
     return viewerId === comment.author.id || viewerId === post.author.id;
   }
 
+  function changePostReactions(postId: number, reactions: Reactions) {
+    setPost((current) =>
+      current && current.id === postId ? { ...current, reactions } : current,
+    );
+  }
+
+  function changeCommentReactions(commentId: number, reactions: Reactions) {
+    comments.updateComment(commentId, (comment) => ({
+      ...comment,
+      reactions,
+    }));
+  }
+
   if (isLoadingPost) {
     return <LoadingStatus message="Loading post..." className="p-6" />;
   }
@@ -95,7 +109,11 @@ function PostPage() {
         </Link>
 
         <div className="mt-4">
-          <PostCard post={post} linkToPost={false} />
+          <PostCard
+            post={post}
+            linkToPost={false}
+            onReactionsChange={changePostReactions}
+          />
         </div>
 
         <CommentsSection
@@ -119,6 +137,7 @@ function PostPage() {
           onLoadMoreReplies={comments.loadMoreReplies}
           onLoadMore={comments.loadMore}
           onRetry={comments.retry}
+          onReactionsChange={changeCommentReactions}
         />
       </div>
 

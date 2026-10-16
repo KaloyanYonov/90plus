@@ -1,5 +1,10 @@
 import { db } from "../db.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
+import {
+  emptyReactionSummary,
+  summarizeCommentReactions,
+  type ReactionSummary,
+} from "./reactions.js";
 
 export interface Comment {
   id: number;
@@ -9,6 +14,7 @@ export interface Comment {
   created_at: Date;
   author: Author;
   reply_count: number;
+  reactions: ReactionSummary;
 }
 
 export interface CreateCommentInput {
@@ -19,6 +25,7 @@ export interface CreateCommentInput {
 }
 
 export interface CommentPageOptions {
+  viewerId: number;
   limit: number;
   cursor?: { createdAt: Date; id: number } | undefined;
 }
@@ -73,7 +80,6 @@ export async function createComment(
         .where("target.post_id", "=", input.postId)
         .executeTakeFirst();
       if (!parent) return "parent-not-found" as const;
-      // Threads stop at two levels, so a reply to the deepest comment joins its parent instead.
       parentId = parent.grandparent_id === null ? parent.id : parent.parent_id;
     }
 
@@ -103,13 +109,14 @@ export async function createComment(
       ...comment,
       author: toAuthor(author),
       reply_count: 0,
+      reactions: emptyReactionSummary(),
     } satisfies Comment;
   });
 }
 
 export async function listTopLevelComments(
   postId: number,
-  { limit, cursor }: CommentPageOptions,
+  { viewerId, limit, cursor }: CommentPageOptions,
 ): Promise<CommentPage> {
   let query = selectComments()
     .where("comments.post_id", "=", postId)
@@ -133,26 +140,15 @@ export async function listTopLevelComments(
     .limit(limit + 1)
     .execute();
 
-  const page = rows.slice(0, limit);
-  const replyCounts = await countRepliesByParentIds(page.map((row) => row.id));
-
   return {
-    comments: page.map((row) => ({
-      id: row.id,
-      post_id: row.post_id,
-      parent_id: row.parent_id,
-      content: row.content,
-      created_at: row.created_at,
-      author: toAuthor(row),
-      reply_count: replyCounts.get(row.id) ?? 0,
-    })),
+    comments: await hydrateComments(rows.slice(0, limit), viewerId),
     hasMore: rows.length > limit,
   };
 }
 
 export async function listReplies(
   parentId: number,
-  { limit, cursor }: CommentPageOptions,
+  { viewerId, limit, cursor }: CommentPageOptions,
 ): Promise<CommentPage> {
   let query = selectComments().where("comments.parent_id", "=", parentId);
 
@@ -174,19 +170,8 @@ export async function listReplies(
     .limit(limit + 1)
     .execute();
 
-  const page = rows.slice(0, limit);
-  const replyCounts = await countRepliesByParentIds(page.map((row) => row.id));
-
   return {
-    comments: page.map((row) => ({
-      id: row.id,
-      post_id: row.post_id,
-      parent_id: row.parent_id,
-      content: row.content,
-      created_at: row.created_at,
-      author: toAuthor(row),
-      reply_count: replyCounts.get(row.id) ?? 0,
-    })),
+    comments: await hydrateComments(rows.slice(0, limit), viewerId),
     hasMore: rows.length > limit,
   };
 }
@@ -251,6 +236,28 @@ export async function countCommentsByPostIds(postIds: number[]) {
 
   for (const row of rows) counts.set(row.post_id, Number(row.count));
   return counts;
+}
+
+async function hydrateComments(
+  rows: Awaited<ReturnType<ReturnType<typeof selectComments>["execute"]>>,
+  viewerId: number,
+): Promise<Comment[]> {
+  const commentIds = rows.map((row) => row.id);
+  const [replyCounts, reactions] = await Promise.all([
+    countRepliesByParentIds(commentIds),
+    summarizeCommentReactions(commentIds, viewerId),
+  ]);
+
+  return rows.map((row) => ({
+    id: row.id,
+    post_id: row.post_id,
+    parent_id: row.parent_id,
+    content: row.content,
+    created_at: row.created_at,
+    author: toAuthor(row),
+    reply_count: replyCounts.get(row.id) ?? 0,
+    reactions: reactions.get(row.id) ?? emptyReactionSummary(),
+  }));
 }
 
 async function countRepliesByParentIds(parentIds: number[]) {

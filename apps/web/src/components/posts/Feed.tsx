@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import PostCard from "./PostCard";
 import type { Post } from "../../services/posts";
+import type { Reactions } from "../../services/reactions";
 
 interface FeedProps {
   posts: Post[];
@@ -10,6 +11,7 @@ interface FeedProps {
   emptyMessage: string;
   loadMore: () => void;
   retry: () => void;
+  onReactionsChange: (postId: number, reactions: Reactions) => void;
 }
 
 function Feed({
@@ -20,6 +22,7 @@ function Feed({
   emptyMessage,
   loadMore,
   retry,
+  onReactionsChange,
 }: FeedProps) {
   const sentinelRef = useRef<HTMLButtonElement>(null);
   const showSentinel = hasMore && !error;
@@ -67,7 +70,7 @@ function Feed({
       <ul aria-label="Posts" className="flex flex-col gap-4">
         {posts.map((post) => (
           <li key={post.id}>
-            <PostCard post={post} />
+            <PostCard post={post} onReactionsChange={onReactionsChange} />
           </li>
         ))}
       </ul>

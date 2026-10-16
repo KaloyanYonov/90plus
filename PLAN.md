@@ -132,6 +132,20 @@ Shown once, right after the first login.
     - Load more for comments and for replies within a thread, with loading and empty states
 
 
+### [ ] Reactions
+  - Backend:
+    - `post_reactions` and `comment_reactions` tables: target, user, type, created at, primary key on the target plus the user
+    - Types are `like` and `dislike`, and they are mutually exclusive: reacting again replaces the previous type instead of adding a second row
+    - Set reaction endpoint and clear reaction endpoint for both posts and comments; clearing a reaction you never made is a no-op, not an error
+    - Every reaction response carries the target's counts plus the viewer's own reaction, and the same shape rides along with posts, feeds, comments and replies
+    - Reactor list endpoints for posts and comments: the people who reacted with one type, newest first
+    - Reactor pagination is cursor-based (`created_at` plus user id), matching the feed and comments
+  - Frontend:
+    - Thumbs up and thumbs down buttons on post cards and on comments; clicking a thumb sets or clears your reaction, applied optimistically and rolled back if the request fails
+    - The count beside each thumb is its own button: it opens a modal listing the people who reacted with that type, with load more, loading and empty states
+    - A count of zero is not clickable, since there is nobody to show
+
+
 ### [ ] Follow and Suggestions
   - Backend:
     - Implement one-way follow and unfollow; following does not require approval or a reciprocal follow
