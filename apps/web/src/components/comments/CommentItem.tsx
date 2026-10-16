@@ -1,6 +1,5 @@
-import { Link } from "react-router";
 import Avatar from "../Avatar";
-import TeamCrest from "../TeamCrest";
+import CommentAuthorInfo from "./CommentAuthorInfo";
 import type { Comment } from "../../services/comments";
 import { profileDisplayName } from "../../utils/profile";
 
@@ -22,7 +21,6 @@ function CommentItem({
   onDelete,
 }: CommentItemProps) {
   const displayName = profileDisplayName(comment.author);
-  const { favoriteTeam } = comment.author;
 
   return (
     <article className="flex gap-3">
@@ -33,28 +31,11 @@ function CommentItem({
       />
 
       <div className="min-w-0 flex-1">
-        <header className="flex flex-wrap items-center gap-x-1.5 text-sm">
-          <Link
-            to={`/profile/${comment.author.id}`}
-            className="max-w-full truncate font-semibold hover:underline"
-          >
-            {displayName}
-          </Link>
-          {favoriteTeam && (
-            <span title={`Supports ${favoriteTeam.name}`}>
-              <TeamCrest size="sm" team={favoriteTeam} />
-            </span>
-          )}
-          <span className="truncate text-slate-500">
-            @{comment.author.username}
-          </span>
-          <span aria-hidden="true" className="text-slate-400">
-            &middot;
-          </span>
-          <time dateTime={comment.createdAt} className="text-slate-500">
-            {new Date(comment.createdAt).toLocaleDateString()}
-          </time>
-        </header>
+        <CommentAuthorInfo
+          author={comment.author}
+          displayName={displayName}
+          createdAt={comment.createdAt}
+        />
 
         <p className="mt-1 break-words whitespace-pre-line">
           {comment.content}
