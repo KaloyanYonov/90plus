@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type { Comment } from "../services/comments";
 import type { Post, PostAuthor } from "../services/posts";
+import type { Reactions } from "../services/reactions";
 import type { League, Team } from "../services/teams";
 import type { CurrentUser, ProfileTeam, UserProfile } from "../services/users";
 
@@ -72,6 +73,10 @@ export const postAuthor: PostAuthor = {
   favoriteTeam: null,
 };
 
+export function noReactions(): Reactions {
+  return { counts: { like: 0, dislike: 0 }, viewerReaction: null };
+}
+
 export function buildPost(post: Partial<Post> & { id: number }): Post {
   return {
     content: `Post ${post.id}`,
@@ -79,6 +84,7 @@ export function buildPost(post: Partial<Post> & { id: number }): Post {
     author: postAuthor,
     teams: [],
     commentCount: 0,
+    reactions: noReactions(),
     ...post,
   };
 }
@@ -92,6 +98,7 @@ export function buildComment(
     createdAt: "2026-10-14T11:00:00.000Z",
     author: postAuthor,
     replyCount: 0,
+    reactions: noReactions(),
     ...comment,
   };
 }

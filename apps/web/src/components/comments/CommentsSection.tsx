@@ -2,6 +2,7 @@ import CommentThread from "./CommentThread";
 import LoadingStatus from "../LoadingStatus";
 import type { Thread } from "../../hooks/useComments";
 import type { Comment } from "../../services/comments";
+import type { Reactions } from "../../services/reactions";
 
 interface CommentsSectionProps {
   comments: Comment[];
@@ -19,6 +20,7 @@ interface CommentsSectionProps {
   onLoadMoreReplies: (comment: Comment) => void;
   onLoadMore: () => void;
   onRetry: () => void;
+  onReactionsChange: (commentId: number, reactions: Reactions) => void;
 }
 
 function CommentsSection({
@@ -37,6 +39,7 @@ function CommentsSection({
   onLoadMoreReplies,
   onLoadMore,
   onRetry,
+  onReactionsChange,
 }: CommentsSectionProps) {
   return (
     <section
@@ -82,6 +85,7 @@ function CommentsSection({
                 onDelete={onDelete}
                 onToggle={onToggleThread}
                 onLoadMoreReplies={onLoadMoreReplies}
+                onReactionsChange={onReactionsChange}
               />
             </li>
           ))}

@@ -137,6 +137,7 @@ it("creates a post with its tagged teams and serves it on the global feed", asyn
       },
     ],
     commentCount: 0,
+    reactions: { counts: { like: 0, dislike: 0 }, viewerReaction: null },
   });
 
   const feed = await feedPage("/feed/global");

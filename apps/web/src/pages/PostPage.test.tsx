@@ -20,6 +20,7 @@ import {
   postAuthor,
   postRoute,
   repliesRoute,
+  route,
   stubFetch,
   viewerRoute,
 } from "../test/fixtures";
@@ -213,7 +214,71 @@ it("drops the whole thread from the count when a root comment is deleted", async
   await waitFor(() =>
     expect(screen.queryByRole("list", { name: "Comment list" })).toBeNull(),
   );
-  expect(screen.getByText("0")).toBeTruthy();
+  expect(screen.getByText("0 comments")).toBeTruthy();
+});
+
+it("reacts to a comment without touching the post's own reactions", async () => {
+  stubFetch(
+    postRoute(post),
+    viewerRoute,
+    commentsRoute({
+      5: [buildComment({ id: 1, postId: 5, content: "Unreal" })],
+    }),
+    route("/comments/1/reactions", () =>
+      okJson({
+        reactions: { counts: { like: 3, dislike: 0 }, viewerReaction: "like" },
+      }),
+    ),
+  );
+  openPost();
+  const comments = await commentList();
+
+  fireEvent.click(comments.getByRole("button", { name: "Like" }));
+
+  await waitFor(() =>
+    expect(
+      comments.getByRole("button", { name: "Show who liked this" }).textContent,
+    ).toBe("3"),
+  );
+  const postCard = within(screen.getByText(post.content).closest("article")!);
+  expect(
+    postCard.getByRole("button", { name: "Show who liked this" }).textContent,
+  ).toBe("0");
+});
+
+it("opens the people who disliked a comment from its count", async () => {
+  stubFetch(
+    postRoute(post),
+    viewerRoute,
+    commentsRoute({
+      5: [
+        buildComment({
+          id: 1,
+          postId: 5,
+          content: "Unreal",
+          reactions: {
+            counts: { like: 0, dislike: 1 },
+            viewerReaction: "dislike",
+          },
+        }),
+      ],
+    }),
+    route("/comments/1/reactions", () =>
+      okJson({
+        users: [{ ...postAuthor, id: 9, username: "sam", firstName: "Sam" }],
+        nextCursor: null,
+      }),
+    ),
+  );
+  openPost();
+  const comments = await commentList();
+
+  fireEvent.click(
+    comments.getByRole("button", { name: "Show who disliked this" }),
+  );
+
+  const list = within(await screen.findByRole("list", { name: "Disliked by" }));
+  expect(list.getByText("@sam")).toBeTruthy();
 });
 
 it("hides the delete action on comments the viewer cannot remove", async () => {

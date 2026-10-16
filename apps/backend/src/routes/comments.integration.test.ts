@@ -132,6 +132,7 @@ it("creates a top-level comment carrying its author", async () => {
       favoriteTeam: null,
     },
     replyCount: 0,
+    reactions: { counts: { like: 0, dislike: 0 }, viewerReaction: null },
   });
 });
 

@@ -1,3 +1,5 @@
+import type { Reactions } from "./reactions";
+
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
 export const POST_MAX_LENGTH = 500;
@@ -36,6 +38,7 @@ export interface Post {
   author: PostAuthor;
   teams: PostTeam[];
   commentCount: number;
+  reactions: Reactions;
 }
 
 export interface FeedPage {

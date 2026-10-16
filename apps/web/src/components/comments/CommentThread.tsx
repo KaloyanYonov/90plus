@@ -2,6 +2,7 @@ import CommentItem from "./CommentItem";
 import CommentReplies from "./CommentReplies";
 import type { Thread } from "../../hooks/useComments";
 import type { Comment } from "../../services/comments";
+import type { Reactions } from "../../services/reactions";
 
 // Root comments sit at depth 0, so threads bottom out two replies deep.
 const MAX_DEPTH = 2;
@@ -16,6 +17,7 @@ interface CommentThreadProps {
   onDelete: (comment: Comment) => void;
   onToggle: (comment: Comment) => void;
   onLoadMoreReplies: (comment: Comment) => void;
+  onReactionsChange: (commentId: number, reactions: Reactions) => void;
 }
 
 function CommentThread({
@@ -28,6 +30,7 @@ function CommentThread({
   onDelete,
   onToggle,
   onLoadMoreReplies,
+  onReactionsChange,
 }: CommentThreadProps) {
   const thread = threads[comment.id];
   const isRoot = depth === 0;
@@ -41,6 +44,9 @@ function CommentThread({
         isDeleting={deletingId === comment.id}
         onReply={() => onReply(comment)}
         onDelete={() => onDelete(comment)}
+        onReactionsChange={(reactions) =>
+          onReactionsChange(comment.id, reactions)
+        }
       />
 
       {depth < MAX_DEPTH && (comment.replyCount > 0 || thread) && (
@@ -63,6 +69,7 @@ function CommentThread({
                 onDelete={onDelete}
                 onToggle={onToggle}
                 onLoadMoreReplies={onLoadMoreReplies}
+                onReactionsChange={onReactionsChange}
               />
             </li>
           ))}

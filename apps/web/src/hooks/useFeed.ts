@@ -79,6 +79,18 @@ export function useFeed(scope: FeedScope) {
     [scope],
   );
 
+  const updatePost = useCallback(
+    (postId: number, update: (post: Post) => Post) => {
+      setState((current) => ({
+        ...current,
+        posts: current.posts.map((post) =>
+          post.id === postId ? update(post) : post,
+        ),
+      }));
+    },
+    [],
+  );
+
   return {
     posts,
     isLoading,
@@ -87,5 +99,6 @@ export function useFeed(scope: FeedScope) {
     loadMore,
     retry,
     addPost,
+    updatePost,
   };
 }

@@ -58,7 +58,12 @@ commentsRouter.get("/posts/:postId/comments", requireAuth, async (ctx) => {
   const options = parsePageQuery(ctx, commentsQuerySchema);
   if (!options) return;
 
-  ctx.body = toCommentPageResponse(await listTopLevelComments(postId, options));
+  ctx.body = toCommentPageResponse(
+    await listTopLevelComments(postId, {
+      ...options,
+      viewerId: ctx.state.userId,
+    }),
+  );
 });
 
 commentsRouter.get("/comments/:commentId/replies", requireAuth, async (ctx) => {
@@ -68,7 +73,9 @@ commentsRouter.get("/comments/:commentId/replies", requireAuth, async (ctx) => {
   const options = parsePageQuery(ctx, repliesQuerySchema);
   if (!options) return;
 
-  ctx.body = toCommentPageResponse(await listReplies(commentId, options));
+  ctx.body = toCommentPageResponse(
+    await listReplies(commentId, { ...options, viewerId: ctx.state.userId }),
+  );
 });
 
 commentsRouter.post("/posts/:postId/comments", requireAuth, async (ctx) => {

@@ -1,6 +1,11 @@
 import { db } from "../db.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
 import { countCommentsByPostIds } from "./comments.js";
+import {
+  emptyReactionSummary,
+  summarizePostReactions,
+  type ReactionSummary,
+} from "./reactions.js";
 
 export interface PostTeam {
   id: number;
@@ -17,6 +22,7 @@ export interface Post {
   author: Author;
   teams: PostTeam[];
   comment_count: number;
+  reactions: ReactionSummary;
 }
 
 export interface CreatePostInput {
@@ -26,6 +32,7 @@ export interface CreatePostInput {
 }
 
 export interface FeedOptions {
+  viewerId: number;
   limit: number;
   cursor?: { createdAt: Date; id: number } | undefined;
 }
@@ -35,56 +42,14 @@ export interface FeedPage {
   hasMore: boolean;
 }
 
-export async function createPost(input: CreatePostInput) {
-  return db.transaction().execute(async (trx) => {
-    const teams =
-      input.teamIds.length === 0
-        ? []
-        : await trx
-            .selectFrom("teams")
-            .select(["id", "name", "short_name", "tla", "crest_url"])
-            .where("id", "in", input.teamIds)
-            .orderBy("name")
-            .execute();
-    if (teams.length !== input.teamIds.length) {
-      return "teams-not-found" as const;
-    }
+const postColumns = [
+  "posts.id as id",
+  "posts.content as content",
+  "posts.created_at as created_at",
+] as const;
 
-    const post = await trx
-      .insertInto("posts")
-      .values({ user_id: input.userId, content: input.content })
-      .returning(["id", "content", "created_at"])
-      .executeTakeFirstOrThrow();
-
-    if (teams.length > 0) {
-      await trx
-        .insertInto("post_teams")
-        .values(teams.map((team) => ({ post_id: post.id, team_id: team.id })))
-        .execute();
-    }
-
-    const author = await trx
-      .selectFrom("users")
-      .leftJoin(
-        "teams as favorite_teams",
-        "favorite_teams.id",
-        "users.favorite_team_id",
-      )
-      .select(authorColumns)
-      .where("users.id", "=", input.userId)
-      .executeTakeFirstOrThrow();
-
-    return {
-      ...post,
-      author: toAuthor(author),
-      teams,
-      comment_count: 0,
-    } satisfies Post;
-  });
-}
-
-export async function findPostById(postId: number): Promise<Post | undefined> {
-  const row = await db
+function selectPosts() {
+  return db
     .selectFrom("posts")
     .innerJoin("users", "users.id", "posts.user_id")
     .leftJoin(
@@ -92,30 +57,60 @@ export async function findPostById(postId: number): Promise<Post | undefined> {
       "favorite_teams.id",
       "users.favorite_team_id",
     )
-    .select([
-      "posts.id as id",
-      "posts.content as content",
-      "posts.created_at as created_at",
-      ...authorColumns,
-    ])
-    .where("posts.id", "=", postId)
-    .executeTakeFirst();
+    .select([...postColumns, ...authorColumns]);
+}
 
-  if (!row) return undefined;
+type PostRow = Awaited<
+  ReturnType<ReturnType<typeof selectPosts>["execute"]>
+>[number];
 
-  const [teamsByPost, commentCounts] = await Promise.all([
-    findTeamsByPostIds([row.id]),
-    countCommentsByPostIds([row.id]),
-  ]);
+export async function createPost(
+  input: CreatePostInput,
+): Promise<Post | "teams-not-found"> {
+  const postId = await db.transaction().execute(async (trx) => {
+    if (input.teamIds.length > 0) {
+      const teams = await trx
+        .selectFrom("teams")
+        .select("id")
+        .where("id", "in", input.teamIds)
+        .execute();
+      if (teams.length !== input.teamIds.length) {
+        return "teams-not-found" as const;
+      }
+    }
 
-  return {
-    id: row.id,
-    content: row.content,
-    created_at: row.created_at,
-    author: toAuthor(row),
-    teams: teamsByPost.get(row.id) ?? [],
-    comment_count: commentCounts.get(row.id) ?? 0,
-  };
+    const post = await trx
+      .insertInto("posts")
+      .values({ user_id: input.userId, content: input.content })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+
+    if (input.teamIds.length > 0) {
+      await trx
+        .insertInto("post_teams")
+        .values(
+          input.teamIds.map((teamId) => ({
+            post_id: post.id,
+            team_id: teamId,
+          })),
+        )
+        .execute();
+    }
+
+    return post.id;
+  });
+
+  if (postId === "teams-not-found") return postId;
+  return loadPost(postId, input.userId);
+}
+
+export async function findPostById(
+  postId: number,
+  viewerId: number,
+): Promise<Post | undefined> {
+  const rows = await selectPosts().where("posts.id", "=", postId).execute();
+  const [post] = await hydratePosts(rows, viewerId);
+  return post;
 }
 
 export function listGlobalFeed(options: FeedOptions) {
@@ -128,22 +123,9 @@ export function listTeamFeed(teamId: number, options: FeedOptions) {
 
 async function listFeed(
   teamId: number | undefined,
-  { limit, cursor }: FeedOptions,
+  { viewerId, limit, cursor }: FeedOptions,
 ): Promise<FeedPage> {
-  let query = db
-    .selectFrom("posts")
-    .innerJoin("users", "users.id", "posts.user_id")
-    .leftJoin(
-      "teams as favorite_teams",
-      "favorite_teams.id",
-      "users.favorite_team_id",
-    )
-    .select([
-      "posts.id as id",
-      "posts.content as content",
-      "posts.created_at as created_at",
-      ...authorColumns,
-    ]);
+  let query = selectPosts();
 
   if (teamId !== undefined) {
     query = query.where((eb) =>
@@ -151,8 +133,8 @@ async function listFeed(
         eb
           .selectFrom("post_teams")
           .select("post_teams.post_id")
-          .whereRef("post_teams.post_id", "=", "posts.id")
-          .where("post_teams.team_id", "=", teamId),
+          .where("post_teams.team_id", "=", teamId)
+          .whereRef("post_teams.post_id", "=", "posts.id"),
       ),
     );
   }
@@ -175,24 +157,40 @@ async function listFeed(
     .limit(limit + 1)
     .execute();
 
-  const page = rows.slice(0, limit);
-  const postIds = page.map((post) => post.id);
-  const [teamsByPost, commentCounts] = await Promise.all([
-    findTeamsByPostIds(postIds),
-    countCommentsByPostIds(postIds),
-  ]);
-
   return {
-    posts: page.map((row) => ({
-      id: row.id,
-      content: row.content,
-      created_at: row.created_at,
-      author: toAuthor(row),
-      teams: teamsByPost.get(row.id) ?? [],
-      comment_count: commentCounts.get(row.id) ?? 0,
-    })),
+    posts: await hydratePosts(rows.slice(0, limit), viewerId),
     hasMore: rows.length > limit,
   };
+}
+
+async function loadPost(postId: number, viewerId: number): Promise<Post> {
+  const post = await findPostById(postId, viewerId);
+  if (!post) throw new Error(`Post ${postId} vanished right after writing it`);
+  return post;
+}
+
+async function hydratePosts(
+  rows: PostRow[],
+  viewerId: number,
+): Promise<Post[]> {
+  if (rows.length === 0) return [];
+
+  const postIds = rows.map((row) => row.id);
+  const [teamsByPost, commentCounts, reactions] = await Promise.all([
+    findTeamsByPostIds(postIds),
+    countCommentsByPostIds(postIds),
+    summarizePostReactions(postIds, viewerId),
+  ]);
+
+  return rows.map((row) => ({
+    id: row.id,
+    content: row.content,
+    created_at: row.created_at,
+    author: toAuthor(row),
+    teams: teamsByPost.get(row.id) ?? [],
+    comment_count: commentCounts.get(row.id) ?? 0,
+    reactions: reactions.get(row.id) ?? emptyReactionSummary(),
+  }));
 }
 
 async function findTeamsByPostIds(postIds: number[]) {

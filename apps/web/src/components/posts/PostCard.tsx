@@ -1,17 +1,26 @@
 import { Link } from "react-router";
 import Avatar from "../Avatar";
 import PostAuthorInfo from "./PostAuthorInfo";
+import ReactionBar from "../reactions/ReactionBar";
 import type { Post } from "../../services/posts";
+import type { Reactions } from "../../services/reactions";
 import { profileDisplayName } from "../../utils/profile";
 
 interface PostCardProps {
   post: Post;
   linkToPost?: boolean;
+  onReactionsChange: (postId: number, reactions: Reactions) => void;
 }
 
-function PostCard({ post, linkToPost = true }: PostCardProps) {
+function PostCard({
+  post,
+  linkToPost = true,
+  onReactionsChange,
+}: PostCardProps) {
   const displayName = profileDisplayName(post.author);
   const publishedAt = new Date(post.createdAt);
+  const commentLabel =
+    post.commentCount === 1 ? "1 comment" : `${post.commentCount} comments`;
 
   return (
     <article className="relative rounded border border-slate-200 bg-white p-4">
@@ -51,14 +60,30 @@ function PostCard({ post, linkToPost = true }: PostCardProps) {
         </ul>
       )}
 
-      <footer className="mt-3 flex items-center gap-1.5 text-sm text-slate-600">
-        <CommentIcon />
-        <span aria-hidden="true">{post.commentCount}</span>
-        <span className="sr-only">
-          {post.commentCount === 1
-            ? "1 comment"
-            : `${post.commentCount} comments`}
-        </span>
+      <footer className="relative z-10 mt-3 -ml-2 flex items-center gap-1 text-sm text-slate-600">
+        {linkToPost ? (
+          <Link
+            to={`/posts/${post.id}`}
+            className="flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-slate-200/70"
+          >
+            <CommentIcon />
+            <span aria-hidden="true">{post.commentCount}</span>
+            <span className="sr-only">{commentLabel}</span>
+          </Link>
+        ) : (
+          <span className="flex items-center gap-1.5 px-2 py-1">
+            <CommentIcon />
+            <span aria-hidden="true">{post.commentCount}</span>
+            <span className="sr-only">{commentLabel}</span>
+          </span>
+        )}
+
+        <ReactionBar
+          target="posts"
+          id={post.id}
+          reactions={post.reactions}
+          onChange={(reactions) => onReactionsChange(post.id, reactions)}
+        />
       </footer>
     </article>
   );

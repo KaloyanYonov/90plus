@@ -58,7 +58,9 @@ postsRouter.post("/posts", requireAuth, async (ctx) => {
 
 postsRouter.get("/posts/:postId", requireAuth, async (ctx) => {
   const postId = idParamSchema.safeParse(ctx.params.postId);
-  const post = postId.success ? await findPostById(postId.data) : undefined;
+  const post = postId.success
+    ? await findPostById(postId.data, ctx.state.userId)
+    : undefined;
   if (!post) {
     ctx.status = 404;
     ctx.body = { error: "Post not found" };
@@ -72,7 +74,9 @@ postsRouter.get("/feed/global", requireAuth, async (ctx) => {
   const options = parseFeedQuery(ctx);
   if (!options) return;
 
-  ctx.body = toFeedResponse(await listGlobalFeed(options));
+  ctx.body = toFeedResponse(
+    await listGlobalFeed({ ...options, viewerId: ctx.state.userId }),
+  );
 });
 
 // Falls back to the global feed while the user has not picked a favourite team.
@@ -80,10 +84,11 @@ postsRouter.get("/feed/team", requireAuth, async (ctx) => {
   const options = parseFeedQuery(ctx);
   if (!options) return;
 
+  const feedOptions = { ...options, viewerId: ctx.state.userId };
   const user = await findFavoriteTeamId(ctx.state.userId);
   const page = user?.favorite_team_id
-    ? await listTeamFeed(user.favorite_team_id, options)
-    : await listGlobalFeed(options);
+    ? await listTeamFeed(user.favorite_team_id, feedOptions)
+    : await listGlobalFeed(feedOptions);
 
   ctx.body = toFeedResponse(page);
 });

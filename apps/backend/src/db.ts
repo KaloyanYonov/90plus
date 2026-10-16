@@ -1,5 +1,6 @@
 import { Kysely, PostgresDialect, type Generated } from "kysely";
 import pg from "pg";
+import type { ReactionType } from "./constants/reactions.js";
 
 export interface UsersTable {
   id: Generated<number>;
@@ -23,6 +24,8 @@ export interface Database {
   posts: PostsTable;
   post_teams: PostTeamsTable;
   comments: CommentsTable;
+  post_reactions: PostReactionsTable;
+  comment_reactions: CommentReactionsTable;
 }
 
 export interface LeaguesTable {
@@ -76,6 +79,20 @@ export interface CommentsTable {
   user_id: number;
   parent_id: number | null;
   content: string;
+  created_at: Generated<Date>;
+}
+
+export interface PostReactionsTable {
+  post_id: number;
+  user_id: number;
+  type: ReactionType;
+  created_at: Generated<Date>;
+}
+
+export interface CommentReactionsTable {
+  comment_id: number;
+  user_id: number;
+  type: ReactionType;
   created_at: Generated<Date>;
 }
 

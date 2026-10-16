@@ -1,6 +1,8 @@
 import Avatar from "../Avatar";
 import CommentAuthorInfo from "./CommentAuthorInfo";
+import ReactionBar from "../reactions/ReactionBar";
 import type { Comment } from "../../services/comments";
+import type { Reactions } from "../../services/reactions";
 import { profileDisplayName } from "../../utils/profile";
 
 interface CommentItemProps {
@@ -10,6 +12,7 @@ interface CommentItemProps {
   isReply?: boolean;
   onReply: () => void;
   onDelete: () => void;
+  onReactionsChange: (reactions: Reactions) => void;
 }
 
 function CommentItem({
@@ -19,6 +22,7 @@ function CommentItem({
   isReply = false,
   onReply,
   onDelete,
+  onReactionsChange,
 }: CommentItemProps) {
   const displayName = profileDisplayName(comment.author);
 
@@ -42,6 +46,13 @@ function CommentItem({
         </p>
 
         <div className="mt-1 -ml-2 flex items-center gap-1 text-xs font-semibold">
+          <ReactionBar
+            target="comments"
+            id={comment.id}
+            reactions={comment.reactions}
+            size="sm"
+            onChange={onReactionsChange}
+          />
           <button
             type="button"
             onClick={onReply}

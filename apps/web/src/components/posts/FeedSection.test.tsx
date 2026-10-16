@@ -7,6 +7,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
@@ -233,6 +234,155 @@ it("appends the next page when the sentinel scrolls into view", async () => {
       .map((post) => post.textContent?.includes("Newest")),
   ).toEqual([true, false]);
   expect(screen.queryByRole("button", { name: "Load more posts" })).toBeNull();
+});
+
+it("likes a post and settles on the count the server returns", async () => {
+  const fetch = stubFetch(
+    catalogRoute,
+    feedRoute({ team: [buildPost({ id: 1, content: "Team post" })] }),
+    route("/posts/1/reactions", () =>
+      okJson({
+        reactions: { counts: { like: 5, dislike: 0 }, viewerReaction: "like" },
+      }),
+    ),
+  );
+  openFeed();
+  const post = within(await screen.findByRole("article"));
+
+  fireEvent.click(post.getByRole("button", { name: "Like" }));
+
+  await waitFor(() =>
+    expect(
+      post.getByRole("button", { name: "Show who liked this" }).textContent,
+    ).toBe("5"),
+  );
+  expect(post.getByRole("button", { name: "Remove like" })).toBeTruthy();
+  expect(
+    post.getByRole("button", { name: "Show who disliked this" }).textContent,
+  ).toBe("0");
+  expect(fetch).toHaveBeenCalledWith(
+    "http://localhost:4000/posts/1/reactions",
+    expect.objectContaining({
+      method: "PUT",
+      credentials: "include",
+      body: JSON.stringify({ type: "like" }),
+    }),
+  );
+});
+
+it("puts a failed like back the way it was", async () => {
+  stubFetch(
+    catalogRoute,
+    feedRoute({
+      team: [
+        buildPost({
+          id: 1,
+          content: "Team post",
+          reactions: {
+            counts: { like: 4, dislike: 0 },
+            viewerReaction: null,
+          },
+        }),
+      ],
+    }),
+    route("/posts/1/reactions", () => errJson(500)),
+  );
+  openFeed();
+  const post = within(await screen.findByRole("article"));
+
+  fireEvent.click(post.getByRole("button", { name: "Like" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Could not save your reaction",
+  );
+  expect(post.getByRole("button", { name: "Like" })).toBeTruthy();
+  expect(
+    post.getByRole("button", { name: "Show who liked this" }).textContent,
+  ).toBe("4");
+});
+
+it("opens the people who liked a post from its count", async () => {
+  const fetch = stubFetch(
+    catalogRoute,
+    feedRoute({
+      team: [
+        buildPost({
+          id: 1,
+          content: "Team post",
+          reactions: { counts: { like: 2, dislike: 0 }, viewerReaction: null },
+        }),
+      ],
+    }),
+    route("/posts/1/reactions", () =>
+      okJson({
+        users: [
+          { ...postAuthor, id: 7, username: "kalo" },
+          {
+            ...postAuthor,
+            id: 8,
+            username: "sam",
+            firstName: "Sam",
+            lastName: "Jones",
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+  );
+  openFeed();
+  const post = within(await screen.findByRole("article"));
+
+  fireEvent.click(post.getByRole("button", { name: "Show who liked this" }));
+
+  const list = within(await screen.findByRole("list", { name: "Liked by" }));
+  expect(list.getAllByRole("listitem")).toHaveLength(2);
+  expect(
+    list.getByRole("link", { name: "Sam Jones" }).getAttribute("href"),
+  ).toBe("/profile/8");
+  expect(fetch).toHaveBeenCalledWith(
+    "http://localhost:4000/posts/1/reactions?type=like",
+    { credentials: "include" },
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("list", { name: "Liked by" })).toBeNull();
+});
+
+it("says so when a reaction list comes back empty", async () => {
+  stubFetch(
+    catalogRoute,
+    feedRoute({
+      team: [
+        buildPost({
+          id: 1,
+          content: "Team post",
+          reactions: { counts: { like: 1, dislike: 0 }, viewerReaction: null },
+        }),
+      ],
+    }),
+    route("/posts/1/reactions", () => okJson({ users: [], nextCursor: null })),
+  );
+  openFeed();
+  const post = within(await screen.findByRole("article"));
+
+  fireEvent.click(post.getByRole("button", { name: "Show who liked this" }));
+
+  expect(await screen.findByText("Nobody has liked this yet.")).toBeTruthy();
+});
+
+it("leaves a zero count unclickable", async () => {
+  stubFetch(
+    catalogRoute,
+    feedRoute({ team: [buildPost({ id: 1, content: "Team post" })] }),
+  );
+  openFeed();
+  const post = within(await screen.findByRole("article"));
+
+  expect(
+    post
+      .getByRole("button", { name: "Show who liked this" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
 });
 
 it("offers a retry when the feed cannot be loaded", async () => {
