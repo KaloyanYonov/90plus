@@ -22,6 +22,7 @@ export interface Database {
   team_leagues: TeamLeaguesTable;
   posts: PostsTable;
   post_teams: PostTeamsTable;
+  comments: CommentsTable;
 }
 
 export interface LeaguesTable {
@@ -67,6 +68,15 @@ export interface PostsTable {
 export interface PostTeamsTable {
   post_id: number;
   team_id: number;
+}
+
+export interface CommentsTable {
+  id: Generated<number>;
+  post_id: number;
+  user_id: number;
+  parent_id: number | null;
+  content: string;
+  created_at: Generated<Date>;
 }
 
 export const db = new Kysely<Database>({

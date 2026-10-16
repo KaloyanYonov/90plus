@@ -4,6 +4,7 @@ import Router from "@koa/router";
 import cors from "@koa/cors";
 import bodyParser from "koa-bodyparser";
 import { authRouter } from "./routes/auth.js";
+import { commentsRouter } from "./routes/comments.js";
 import { postsRouter } from "./routes/posts.js";
 import { teamsRouter } from "./routes/teams.js";
 import { usersRouter } from "./routes/users.js";
@@ -21,5 +22,6 @@ router.use(authRouter.routes());
 router.use(teamsRouter.routes());
 router.use(usersRouter.routes());
 router.use(postsRouter.routes());
+router.use(commentsRouter.routes());
 
 app.use(router.routes()).use(router.allowedMethods());

@@ -136,6 +136,7 @@ it("creates a post with its tagged teams and serves it on the global feed", asyn
         crestUrl: null,
       },
     ],
+    commentCount: 0,
   });
 
   const feed = await feedPage("/feed/global");

@@ -113,6 +113,25 @@ Shown once, right after the first login.
     - Infinite scroll with a loading state and an empty state
 
 
+### [ ] Comments
+  - Backend:
+    - `comments` table: post, author, nullable parent comment, body, created at
+    - Create comment endpoint (text only, with a length limit)
+    - Threads are one level deep: replying to a reply joins the parent's thread instead of nesting further
+    - List endpoints:
+      - **Post comments:** top-level comments on a post, newest first
+      - **Replies:** replies to one comment, oldest first so a thread reads in order
+    - Pagination is cursor-based (`created_at` plus `id`), matching the feed
+    - Reply count per comment, and a comment count per post for the feed cards
+    - Delete comment endpoint: allowed for the comment author and the post author
+    - Deleting a comment removes its replies
+  - Frontend:
+    - Post page at `/posts/:id` showing the post and its comments
+    - Post cards in the feed link to the post page and show the comment count
+    - "Add comment" opens a modal composer; "Reply" opens the same modal, addressed to that comment
+    - Load more for comments and for replies within a thread, with loading and empty states
+
+
 ### [ ] Follow and Suggestions
   - Backend:
     - Implement one-way follow and unfollow; following does not require approval or a reciprocal follow

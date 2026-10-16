@@ -1,5 +1,6 @@
 import { db } from "../db.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
+import { countCommentsByPostIds } from "./comments.js";
 
 export interface PostTeam {
   id: number;
@@ -15,6 +16,7 @@ export interface Post {
   created_at: Date;
   author: Author;
   teams: PostTeam[];
+  comment_count: number;
 }
 
 export interface CreatePostInput {
@@ -72,8 +74,48 @@ export async function createPost(input: CreatePostInput) {
       .where("users.id", "=", input.userId)
       .executeTakeFirstOrThrow();
 
-    return { ...post, author: toAuthor(author), teams } satisfies Post;
+    return {
+      ...post,
+      author: toAuthor(author),
+      teams,
+      comment_count: 0,
+    } satisfies Post;
   });
+}
+
+export async function findPostById(postId: number): Promise<Post | undefined> {
+  const row = await db
+    .selectFrom("posts")
+    .innerJoin("users", "users.id", "posts.user_id")
+    .leftJoin(
+      "teams as favorite_teams",
+      "favorite_teams.id",
+      "users.favorite_team_id",
+    )
+    .select([
+      "posts.id as id",
+      "posts.content as content",
+      "posts.created_at as created_at",
+      ...authorColumns,
+    ])
+    .where("posts.id", "=", postId)
+    .executeTakeFirst();
+
+  if (!row) return undefined;
+
+  const [teamsByPost, commentCounts] = await Promise.all([
+    findTeamsByPostIds([row.id]),
+    countCommentsByPostIds([row.id]),
+  ]);
+
+  return {
+    id: row.id,
+    content: row.content,
+    created_at: row.created_at,
+    author: toAuthor(row),
+    teams: teamsByPost.get(row.id) ?? [],
+    comment_count: commentCounts.get(row.id) ?? 0,
+  };
 }
 
 export function listGlobalFeed(options: FeedOptions) {
@@ -134,7 +176,11 @@ async function listFeed(
     .execute();
 
   const page = rows.slice(0, limit);
-  const teamsByPost = await findTeamsByPostIds(page.map((post) => post.id));
+  const postIds = page.map((post) => post.id);
+  const [teamsByPost, commentCounts] = await Promise.all([
+    findTeamsByPostIds(postIds),
+    countCommentsByPostIds(postIds),
+  ]);
 
   return {
     posts: page.map((row) => ({
@@ -143,6 +189,7 @@ async function listFeed(
       created_at: row.created_at,
       author: toAuthor(row),
       teams: teamsByPost.get(row.id) ?? [],
+      comment_count: commentCounts.get(row.id) ?? 0,
     })),
     hasMore: rows.length > limit,
   };

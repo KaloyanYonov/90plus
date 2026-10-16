@@ -35,6 +35,7 @@ export interface Post {
   createdAt: string;
   author: PostAuthor;
   teams: PostTeam[];
+  commentCount: number;
 }
 
 export interface FeedPage {
@@ -57,6 +58,15 @@ export async function fetchFeed(
   const response = await fetch(url.toString(), { credentials: "include" });
   if (!response.ok) throw new Error("Could not load the feed");
   return await response.json();
+}
+
+export async function fetchPost(postId: number): Promise<Post | null> {
+  const response = await fetch(`${API_URL}/posts/${postId}`, {
+    credentials: "include",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Could not load this post");
+  return (await response.json()).post;
 }
 
 export async function createPost(post: NewPost): Promise<Post> {
