@@ -3,10 +3,14 @@ import { useState } from "react";
 interface AvatarProps {
   name: string;
   pictureUrl: string | null;
-  size?: "sm" | "lg";
+  size?: "xs" | "sm" | "lg";
 }
 
-const SIZES = { sm: "size-10 text-sm", lg: "size-24 text-2xl" };
+const SIZES = {
+  xs: "size-8 text-xs",
+  sm: "size-10 text-sm",
+  lg: "size-24 text-2xl",
+};
 
 function initialsFrom(name: string) {
   const initials = name

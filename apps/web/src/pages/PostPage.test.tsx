@@ -99,7 +99,7 @@ it("publishes a comment through the modal and bumps the count", async () => {
   });
 });
 
-it("prefills the modal when replying and sends the thread root as parent", async () => {
+it("prefills the modal when replying and sends the replied-to comment as parent", async () => {
   const fetch = stubFetch(
     postRoute(post),
     viewerRoute,
@@ -150,9 +150,40 @@ it("prefills the modal when replying and sends the thread root as parent", async
     const sent = fetch.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(sent?.[1]?.body))).toEqual({
       content: "@sam yes",
-      parentId: 1,
+      parentId: 2,
     });
   });
+});
+
+it("expands a second level of replies and stops nesting there", async () => {
+  stubFetch(
+    postRoute(post),
+    viewerRoute,
+    commentsRoute({
+      5: [buildComment({ id: 1, postId: 5, content: "Root", replyCount: 1 })],
+    }),
+    repliesRoute({
+      1: [
+        buildComment({
+          id: 2,
+          postId: 5,
+          parentId: 1,
+          content: "Level one",
+          replyCount: 1,
+        }),
+      ],
+      2: [
+        buildComment({ id: 3, postId: 5, parentId: 2, content: "Level two" }),
+      ],
+    }),
+  );
+  openPost();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Show 1 reply" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Show 1 reply" }));
+
+  expect(await screen.findByText("Level two")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Show 1 reply" })).toBeNull();
 });
 
 it("drops the whole thread from the count when a root comment is deleted", async () => {

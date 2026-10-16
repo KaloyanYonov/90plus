@@ -110,7 +110,7 @@ function PostPage() {
           onAddComment={() => setComposer({ parentId: null, replyingTo: null })}
           onReply={(comment) =>
             setComposer({
-              parentId: comment.parentId ?? comment.id,
+              parentId: comment.id,
               replyingTo: comment.author.username,
             })
           }

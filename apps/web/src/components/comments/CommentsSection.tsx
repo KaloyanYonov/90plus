@@ -39,41 +39,43 @@ function CommentsSection({
   onRetry,
 }: CommentsSectionProps) {
   return (
-    <section aria-label="Comments" className="mt-6">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold">Comments</h2>
-        <button
-          type="button"
-          onClick={onAddComment}
-          className="rounded bg-black px-4 py-2 text-sm font-medium text-white"
-        >
-          Add comment
-        </button>
-      </div>
+    <section
+      aria-label="Comments"
+      className="mt-4 rounded border border-slate-200 bg-white p-4"
+    >
+      <h2 className="text-base font-semibold">Comments</h2>
+
+      <button
+        type="button"
+        onClick={onAddComment}
+        className="mt-3 w-full rounded-full border border-slate-300 px-4 py-2 text-left text-sm text-slate-500 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Add comment
+      </button>
 
       {comments.length === 0 &&
         (isLoading ? (
           <LoadingStatus
             message="Loading comments..."
-            className="mt-6 text-slate-600"
+            className="mt-4 text-sm text-slate-600"
           />
         ) : error ? (
-          <p role="alert" className="mt-6 text-red-700">
+          <p role="alert" className="mt-4 text-sm text-red-700">
             {error}
           </p>
         ) : (
-          <p className="mt-6 text-slate-600">
+          <p className="mt-4 text-sm text-slate-600">
             No comments yet. Be the first to comment.
           </p>
         ))}
 
       {comments.length > 0 && (
-        <ul aria-label="Comment list" className="mt-6 flex flex-col gap-4">
+        <ul aria-label="Comment list" className="mt-5 flex flex-col gap-6">
           {comments.map((comment) => (
             <li key={comment.id}>
               <CommentThread
                 comment={comment}
-                thread={threads[comment.id]}
+                threads={threads}
                 deletingId={deletingId}
                 canDelete={canDelete}
                 onReply={onReply}
@@ -103,7 +105,7 @@ function CommentsSection({
           type="button"
           onClick={onRetry}
           disabled={isLoading}
-          className="mt-4 rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-50"
+          className="mt-4 rounded-full border border-slate-300 px-4 py-1.5 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
         >
           Retry
         </button>
@@ -114,7 +116,7 @@ function CommentsSection({
           type="button"
           onClick={onLoadMore}
           disabled={isLoading}
-          className="mt-4 rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-50"
+          className="mt-4 rounded-full border border-slate-300 px-4 py-1.5 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
         >
           Load more comments
         </button>

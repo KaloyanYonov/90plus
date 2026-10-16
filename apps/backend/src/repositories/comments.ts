@@ -62,13 +62,19 @@ export async function createComment(
     let parentId: number | null = null;
     if (input.parentId !== null) {
       const parent = await trx
-        .selectFrom("comments")
-        .select(["id", "parent_id"])
-        .where("id", "=", input.parentId)
-        .where("post_id", "=", input.postId)
+        .selectFrom("comments as target")
+        .leftJoin("comments as above", "above.id", "target.parent_id")
+        .select([
+          "target.id as id",
+          "target.parent_id as parent_id",
+          "above.parent_id as grandparent_id",
+        ])
+        .where("target.id", "=", input.parentId)
+        .where("target.post_id", "=", input.postId)
         .executeTakeFirst();
       if (!parent) return "parent-not-found" as const;
-      parentId = parent.parent_id ?? parent.id;
+      // Threads stop at two levels, so a reply to the deepest comment joins its parent instead.
+      parentId = parent.grandparent_id === null ? parent.id : parent.parent_id;
     }
 
     const comment = await trx
@@ -169,6 +175,7 @@ export async function listReplies(
     .execute();
 
   const page = rows.slice(0, limit);
+  const replyCounts = await countRepliesByParentIds(page.map((row) => row.id));
 
   return {
     comments: page.map((row) => ({
@@ -178,7 +185,7 @@ export async function listReplies(
       content: row.content,
       created_at: row.created_at,
       author: toAuthor(row),
-      reply_count: 0,
+      reply_count: replyCounts.get(row.id) ?? 0,
     })),
     hasMore: rows.length > limit,
   };
@@ -203,17 +210,30 @@ export async function deleteComment(commentId: number, userId: number) {
       return "forbidden" as const;
     }
 
-    const replies = await trx
+    const removed = await trx
       .selectFrom("comments")
       .select((eb) => eb.fn.countAll<string>().as("count"))
-      .where("parent_id", "=", commentId)
+      .where((eb) =>
+        eb.or([
+          eb("id", "=", commentId),
+          eb("parent_id", "=", commentId),
+          eb(
+            "parent_id",
+            "in",
+            eb
+              .selectFrom("comments")
+              .select("id")
+              .where("parent_id", "=", commentId),
+          ),
+        ]),
+      )
       .executeTakeFirstOrThrow();
 
     await trx.deleteFrom("comments").where("id", "=", commentId).execute();
 
     return {
       postId: comment.post_id,
-      removed: Number(replies.count) + 1,
+      removed: Number(removed.count),
     };
   });
 }

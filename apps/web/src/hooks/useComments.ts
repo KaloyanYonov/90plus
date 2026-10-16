@@ -38,6 +38,30 @@ const LOAD_FAILED = "Could not load the comments. Please try again.";
 const REPLIES_FAILED = "Could not load the replies. Please try again.";
 const DELETE_FAILED = "Could not delete the comment. Please try again.";
 
+function bumpReplyCount(state: CommentsState, id: number, delta: number) {
+  const update = (comment: Comment) =>
+    comment.id === id
+      ? { ...comment, replyCount: Math.max(comment.replyCount + delta, 0) }
+      : comment;
+
+  const threads: Record<number, Thread> = {};
+  for (const [key, thread] of Object.entries(state.threads)) {
+    threads[Number(key)] = { ...thread, replies: thread.replies.map(update) };
+  }
+
+  return { ...state, comments: state.comments.map(update), threads };
+}
+
+function dropThreads(state: CommentsState, id: number) {
+  const thread = state.threads[id];
+  if (!thread) return state;
+
+  const threads = { ...state.threads };
+  delete threads[id];
+  for (const reply of thread.replies) delete threads[reply.id];
+  return { ...state, threads };
+}
+
 export function useComments(postId: number | null) {
   const [state, setState] = useState(() => emptyComments(postId));
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -190,23 +214,15 @@ export function useComments(postId: number | null) {
           if (parent === null) {
             return { ...prev, comments: [comment, ...prev.comments] };
           }
-          const thread = prev.threads[parent];
+          const next = bumpReplyCount(prev, parent, 1);
+          const thread = next.threads[parent];
+          if (!thread) return next;
           return {
-            ...prev,
-            comments: prev.comments.map((entry) =>
-              entry.id === parent
-                ? { ...entry, replyCount: entry.replyCount + 1 }
-                : entry,
-            ),
-            threads: thread
-              ? {
-                  ...prev.threads,
-                  [parent]: {
-                    ...thread,
-                    replies: [...thread.replies, comment],
-                  },
-                }
-              : prev.threads,
+            ...next,
+            threads: {
+              ...next.threads,
+              [parent]: { ...thread, replies: [...thread.replies, comment] },
+            },
           };
         });
         return comment;
@@ -219,37 +235,30 @@ export function useComments(postId: number | null) {
     return deleteComment(comment.id)
       .then((removed) => {
         setState((prev) => {
+          const pruned = dropThreads(prev, comment.id);
           const parent = comment.parentId;
           if (parent === null) {
-            const threads = { ...prev.threads };
-            delete threads[comment.id];
             return {
-              ...prev,
-              comments: prev.comments.filter(
+              ...pruned,
+              comments: pruned.comments.filter(
                 (entry) => entry.id !== comment.id,
               ),
-              threads,
             };
           }
-          const thread = prev.threads[parent];
+          const next = bumpReplyCount(pruned, parent, -1);
+          const thread = next.threads[parent];
+          if (!thread) return next;
           return {
-            ...prev,
-            comments: prev.comments.map((entry) =>
-              entry.id === parent
-                ? { ...entry, replyCount: Math.max(entry.replyCount - 1, 0) }
-                : entry,
-            ),
-            threads: thread
-              ? {
-                  ...prev.threads,
-                  [parent]: {
-                    ...thread,
-                    replies: thread.replies.filter(
-                      (entry) => entry.id !== comment.id,
-                    ),
-                  },
-                }
-              : prev.threads,
+            ...next,
+            threads: {
+              ...next.threads,
+              [parent]: {
+                ...thread,
+                replies: thread.replies.filter(
+                  (entry) => entry.id !== comment.id,
+                ),
+              },
+            },
           };
         });
         setDeletingId(null);

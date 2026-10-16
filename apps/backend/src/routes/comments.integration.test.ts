@@ -135,18 +135,25 @@ it("creates a top-level comment carrying its author", async () => {
   });
 });
 
-it("keeps threads one level deep when replying to a reply", async () => {
+it("nests replies two levels deep and flattens anything below", async () => {
   const root = await comment("Root");
   const reply = await comment("First reply", root.id);
   const deeper = await comment("Reply to the reply", reply.id);
+  const deepest = await comment("Reply to the deepest", deeper.id);
 
   expect(reply.parentId).toBe(root.id);
-  expect(deeper.parentId).toBe(root.id);
+  expect(deeper.parentId).toBe(reply.id);
+  expect(deepest.parentId).toBe(reply.id);
 
-  const replies = await commentPage(`/comments/${root.id}/replies`);
-  expect(replies.comments.map((entry) => entry.content)).toEqual([
-    "First reply",
+  const rootReplies = await commentPage(`/comments/${root.id}/replies`);
+  expect(
+    rootReplies.comments.map((entry) => [entry.content, entry.replyCount]),
+  ).toEqual([["First reply", 2]]);
+
+  const nested = await commentPage(`/comments/${reply.id}/replies`);
+  expect(nested.comments.map((entry) => entry.content)).toEqual([
     "Reply to the reply",
+    "Reply to the deepest",
   ]);
 });
 
@@ -227,13 +234,14 @@ it("counts every comment and reply on the post and the feed", async () => {
 
 it("reports how many comments a delete removed", async () => {
   const root = await comment("Root");
-  await comment("Reply one", root.id);
+  const reply = await comment("Reply one", root.id);
   await comment("Reply two", root.id);
+  await comment("Nested reply", reply.id);
 
   const response = await del(`/comments/${root.id}`);
 
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ removed: 3 });
+  expect(await response.json()).toEqual({ removed: 4 });
 
   const single = await (await get(`/posts/${postId}`)).json();
   expect(single.post.commentCount).toBe(0);
