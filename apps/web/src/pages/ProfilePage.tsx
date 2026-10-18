@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import FavoriteTeam from "../components/profile/FavoriteTeam";
 import ProfileBio from "../components/profile/ProfileBio";
 import ProfileHeader from "../components/profile/ProfileHeader";
@@ -35,19 +35,14 @@ function ProfilePage() {
   const current = loaded?.id === profileId ? loaded : null;
 
   if (profileId !== null && !current) {
-    return <p className="p-6">Loading profile...</p>;
+    return <p>Loading profile...</p>;
   }
 
   if (current && "error" in current) {
     return (
-      <main className="p-6">
-        <p role="alert" className="text-red-700">
-          {current.error}
-        </p>
-        <Link to="/dashboard" className="mt-4 inline-block underline">
-          Dashboard
-        </Link>
-      </main>
+      <p role="alert" className="text-red-400">
+        {current.error}
+      </p>
     );
   }
 
@@ -55,30 +50,15 @@ function ProfilePage() {
   const viewerId = current?.viewerId ?? null;
 
   if (!profile) {
-    return (
-      <main className="p-6">
-        <p>This profile does not exist.</p>
-        <Link to="/dashboard" className="mt-4 inline-block underline">
-          Dashboard
-        </Link>
-      </main>
-    );
+    return <p>This profile does not exist.</p>;
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      <div className="mx-auto max-w-2xl px-5 py-8">
-        <Link to="/dashboard" className="text-sm underline">
-          Dashboard
-        </Link>
-        <ProfileHeader
-          profile={profile}
-          isOwnProfile={viewerId === profile.id}
-        />
-        <ProfileBio profile={profile} />
-        <FavoriteTeam profile={profile} />
-      </div>
-    </main>
+    <>
+      <ProfileHeader profile={profile} isOwnProfile={viewerId === profile.id} />
+      <ProfileBio profile={profile} />
+      <FavoriteTeam profile={profile} />
+    </>
   );
 }
 

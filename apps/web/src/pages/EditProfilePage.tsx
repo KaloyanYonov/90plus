@@ -1,5 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
+import Button from "../components/Button";
 import FavoriteTeamField from "../components/profile/FavoriteTeamField";
 import TextField from "../components/TextField";
 import {
@@ -86,98 +87,79 @@ function EditProfilePage() {
 
   if (loadError) {
     return (
-      <main className="mx-auto max-w-2xl p-6">
-        <p role="alert" className="text-red-700">
-          {loadError}
-        </p>
-        <Link to="/dashboard" className="mt-4 inline-block underline">
-          Dashboard
-        </Link>
-      </main>
-    );
-  }
-
-  if (!profile || !form) {
-    return (
-      <p role="status" className="p-6">
-        Loading your profile...
+      <p role="alert" className="text-red-400">
+        {loadError}
       </p>
     );
   }
 
+  if (!profile || !form) {
+    return <p role="status">Loading your profile...</p>;
+  }
+
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      <section className="mx-auto max-w-2xl px-5 py-8">
-        <h1 className="text-2xl font-bold">Edit profile</h1>
+    <>
+      <h1 className="text-2xl font-bold">Edit profile</h1>
 
-        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
-          <TextField
-            label="First name"
-            name="firstName"
-            value={form.firstName}
-            onChange={(event) => updateForm("firstName", event.target.value)}
-            maxLength={50}
-          />
+      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
+        <TextField
+          label="First name"
+          name="firstName"
+          value={form.firstName}
+          onChange={(event) => updateForm("firstName", event.target.value)}
+          maxLength={50}
+        />
 
-          <TextField
-            label="Last name"
-            name="lastName"
-            value={form.lastName}
-            onChange={(event) => updateForm("lastName", event.target.value)}
-            maxLength={50}
-          />
+        <TextField
+          label="Last name"
+          name="lastName"
+          value={form.lastName}
+          onChange={(event) => updateForm("lastName", event.target.value)}
+          maxLength={50}
+        />
 
-          <TextField
-            multiline
-            showCount
-            label="Bio"
-            name="bio"
-            value={form.bio}
-            onChange={(event) => updateForm("bio", event.target.value)}
-            maxLength={500}
-            rows={5}
-          />
+        <TextField
+          multiline
+          showCount
+          label="Bio"
+          name="bio"
+          value={form.bio}
+          onChange={(event) => updateForm("bio", event.target.value)}
+          maxLength={500}
+          rows={5}
+        />
 
-          <TextField
-            type="url"
-            label="Profile picture URL"
-            name="profilePictureUrl"
-            value={form.profilePictureUrl}
-            onChange={(event) =>
-              updateForm("profilePictureUrl", event.target.value)
-            }
-          />
+        <TextField
+          type="url"
+          label="Profile picture URL"
+          name="profilePictureUrl"
+          value={form.profilePictureUrl}
+          onChange={(event) =>
+            updateForm("profilePictureUrl", event.target.value)
+          }
+        />
 
-          <FavoriteTeamField
-            selected={form.favoriteTeam}
-            onSelect={selectTeam}
-          />
+        <FavoriteTeamField selected={form.favoriteTeam} onSelect={selectTeam} />
 
-          {saveError && (
-            <p role="alert" className="text-sm text-red-700">
-              {saveError}
-            </p>
-          )}
+        {saveError && (
+          <p role="alert" className="text-sm text-red-400">
+            {saveError}
+          </p>
+        )}
 
-          <div className="flex flex-wrap justify-end gap-3">
-            <button
-              type="submit"
-              disabled={isSaving}
-              aria-busy={isSaving}
-              className="rounded bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-            >
-              {isSaving ? "Saving..." : "Save changes"}
-            </button>
-            <Link
-              to={`/profile/${profile.id}`}
-              className="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
-            >
-              Cancel
-            </Link>
-          </div>
-        </form>
-      </section>
-    </main>
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={isSaving}
+            aria-busy={isSaving}
+          >
+            {isSaving ? "Saving..." : "Save changes"}
+          </Button>
+          <Button to={`/profile/${profile.id}`}>Cancel</Button>
+        </div>
+      </form>
+    </>
   );
 }
 

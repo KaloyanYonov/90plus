@@ -98,10 +98,13 @@ it("switches between the team and global feeds", async () => {
   openFeed();
   expect(await screen.findByText("Team post")).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: "Everyone" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Everyone" }));
 
   expect(await screen.findByText("Global post")).toBeTruthy();
   expect(screen.queryByText("Team post")).toBeNull();
+  expect(
+    screen.getByRole("tab", { name: "Everyone" }).getAttribute("aria-selected"),
+  ).toBe("true");
   expect(fetch).toHaveBeenCalledWith("http://localhost:4000/feed/global", {
     credentials: "include",
   });

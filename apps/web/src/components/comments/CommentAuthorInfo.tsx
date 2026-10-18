@@ -28,11 +28,11 @@ function CommentAuthorInfo({
           <TeamCrest size="sm" team={favoriteTeam} />
         </span>
       )}
-      <span className="truncate text-slate-500">@{author.username}</span>
-      <span aria-hidden="true" className="text-slate-400">
+      <span className="truncate text-ink-soft">@{author.username}</span>
+      <span aria-hidden="true" className="text-ink-faint">
         &middot;
       </span>
-      <time dateTime={createdAt} className="text-slate-500">
+      <time dateTime={createdAt} className="text-ink-soft">
         {new Date(createdAt).toLocaleDateString()}
       </time>
     </header>

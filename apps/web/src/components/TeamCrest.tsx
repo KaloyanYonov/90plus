@@ -18,7 +18,7 @@ const SIZES = {
 function TeamCrest({ team, size = "lg" }: TeamCrestProps) {
   return (
     <div
-      className={`${SIZES[size].box} grid shrink-0 place-items-center rounded-full bg-emerald-50 font-bold text-emerald-900`}
+      className={`${SIZES[size].box} grid shrink-0 place-items-center rounded-full bg-midnight-soft font-bold text-pitch-300`}
     >
       {team.crestUrl ? (
         <img

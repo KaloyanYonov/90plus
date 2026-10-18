@@ -35,7 +35,7 @@ function CommentReplies({
             onClick={onToggle}
             className="group flex w-4 justify-center pb-1"
           >
-            <span className="w-0.5 rounded-full bg-slate-200 transition-colors group-hover:bg-emerald-600" />
+            <span className="w-0.5 rounded-full bg-line transition-colors group-hover:bg-pitch-400" />
           </button>
         )}
       </div>
@@ -44,7 +44,7 @@ function CommentReplies({
         <button
           type="button"
           onClick={onToggle}
-          className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+          className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-pitch-400 hover:bg-midnight-soft"
         >
           <Chevron isOpen={isOpen} />
           {isOpen ? "Hide replies" : replyLabel}
@@ -59,12 +59,12 @@ function CommentReplies({
         {thread?.isLoading && (
           <LoadingStatus
             message="Loading replies..."
-            className="mt-2 text-sm text-slate-600"
+            className="mt-2 text-sm text-ink-soft"
           />
         )}
 
         {thread?.error && (
-          <p role="alert" className="mt-2 text-sm text-red-700">
+          <p role="alert" className="mt-2 text-sm text-red-400">
             {thread.error}
           </p>
         )}
@@ -73,7 +73,7 @@ function CommentReplies({
           <button
             type="button"
             onClick={onLoadMore}
-            className="mt-2 -ml-2 rounded-full px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+            className="mt-2 -ml-2 rounded-full px-2 py-1 text-xs font-semibold text-pitch-400 hover:bg-midnight-soft"
           >
             Load more replies
           </button>

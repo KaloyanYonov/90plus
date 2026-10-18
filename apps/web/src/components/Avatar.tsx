@@ -31,7 +31,7 @@ function Avatar({ name, pictureUrl, size = "lg" }: AvatarProps) {
       <img
         src={pictureUrl}
         alt={label}
-        className={`${SIZES[size]} shrink-0 rounded-full border border-slate-200 object-cover`}
+        className={`${SIZES[size]} shrink-0 rounded-full border border-line object-cover`}
         onError={() => setHasFailed(true)}
       />
     );
@@ -41,7 +41,7 @@ function Avatar({ name, pictureUrl, size = "lg" }: AvatarProps) {
     <div
       role="img"
       aria-label={label}
-      className={`${SIZES[size]} grid shrink-0 place-items-center rounded-full bg-emerald-50 font-bold text-emerald-900`}
+      className={`${SIZES[size]} grid shrink-0 place-items-center rounded-full bg-midnight-soft font-bold text-pitch-300`}
     >
       {initialsFrom(name)}
     </div>

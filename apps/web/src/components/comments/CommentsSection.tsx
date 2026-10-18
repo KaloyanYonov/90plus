@@ -1,3 +1,4 @@
+import Button from "../Button";
 import CommentThread from "./CommentThread";
 import LoadingStatus from "../LoadingStatus";
 import type { Thread } from "../../hooks/useComments";
@@ -44,14 +45,14 @@ function CommentsSection({
   return (
     <section
       aria-label="Comments"
-      className="mt-4 rounded border border-slate-200 bg-white p-4"
+      className="mt-4 rounded border border-line bg-raised p-4"
     >
       <h2 className="text-base font-semibold">Comments</h2>
 
       <button
         type="button"
         onClick={onAddComment}
-        className="mt-3 w-full rounded-full border border-slate-300 px-4 py-2 text-left text-sm text-slate-500 hover:border-slate-400 hover:bg-slate-50"
+        className="mt-3 w-full rounded-full border border-line px-4 py-2 text-left text-sm text-ink-soft hover:border-pitch-500 hover:bg-midnight-soft"
       >
         Add comment
       </button>
@@ -60,14 +61,14 @@ function CommentsSection({
         (isLoading ? (
           <LoadingStatus
             message="Loading comments..."
-            className="mt-4 text-sm text-slate-600"
+            className="mt-4 text-sm text-ink-soft"
           />
         ) : error ? (
-          <p role="alert" className="mt-4 text-sm text-red-700">
+          <p role="alert" className="mt-4 text-sm text-red-400">
             {error}
           </p>
         ) : (
-          <p className="mt-4 text-sm text-slate-600">
+          <p className="mt-4 text-sm text-ink-soft">
             No comments yet. Be the first to comment.
           </p>
         ))}
@@ -93,37 +94,37 @@ function CommentsSection({
       )}
 
       {deleteError && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-red-400">
           {deleteError}
         </p>
       )}
 
       {error && comments.length > 0 && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-red-400">
           {error}
         </p>
       )}
 
       {error && (
-        <button
-          type="button"
+        <Button
+          size="sm"
           onClick={onRetry}
           disabled={isLoading}
-          className="mt-4 rounded-full border border-slate-300 px-4 py-1.5 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
+          className="mt-4"
         >
           Retry
-        </button>
+        </Button>
       )}
 
       {hasMore && !error && (
-        <button
-          type="button"
+        <Button
+          size="sm"
           onClick={onLoadMore}
           disabled={isLoading}
-          className="mt-4 rounded-full border border-slate-300 px-4 py-1.5 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
+          className="mt-4"
         >
           Load more comments
-        </button>
+        </Button>
       )}
     </section>
   );

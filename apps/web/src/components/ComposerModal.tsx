@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode, type SubmitEvent } from "react";
+import Button from "./Button";
 import Modal from "./Modal";
 import TextField from "./TextField";
 
@@ -63,22 +64,16 @@ function ComposerModal({
       onClose={onClose}
       actions={
         <>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
-          >
-            Discard
-          </button>
-          <button
+          <Button onClick={onClose}>Discard</Button>
+          <Button
             type="submit"
+            variant="primary"
             form={formId}
             disabled={isEmpty || isPublishing}
             aria-busy={isPublishing}
-            className="rounded bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             {isPublishing ? "Posting..." : submitLabel}
-          </button>
+          </Button>
         </>
       }
     >
@@ -104,7 +99,7 @@ function ComposerModal({
         {children}
 
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-red-400">
             {error}
           </p>
         )}

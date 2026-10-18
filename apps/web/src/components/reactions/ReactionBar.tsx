@@ -51,8 +51,8 @@ function ReactionBar({
               onClick={() => void toggle(type)}
               className={`rounded-full px-2 py-1 ${
                 active
-                  ? "bg-emerald-50 text-emerald-800"
-                  : "text-slate-600 hover:bg-slate-200/70"
+                  ? "bg-midnight-soft text-pitch-400"
+                  : "text-ink-soft hover:bg-midnight-soft"
               }`}
             >
               <ThumbIcon
@@ -66,7 +66,7 @@ function ReactionBar({
               disabled={count === 0}
               onClick={() => setShowing(type)}
               className={`rounded-full px-1 py-1 enabled:hover:underline ${
-                active ? "text-emerald-800" : "text-slate-600"
+                active ? "text-pitch-400" : "text-ink-soft"
               }`}
             >
               {count}
@@ -76,7 +76,7 @@ function ReactionBar({
       })}
 
       {error && (
-        <span role="alert" className="text-xs text-red-700">
+        <span role="alert" className="text-xs text-red-400">
           {error}
         </span>
       )}

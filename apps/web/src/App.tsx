@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -6,6 +6,7 @@ import PostPage from "./pages/PostPage";
 import ProfilePage from "./pages/ProfilePage";
 import EditProfilePage from "./pages/EditProfilePage";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AppLayout from "./components/layout/AppLayout";
 import TeamsProvider from "./context/TeamsProvider";
 
 function App() {
@@ -17,7 +18,7 @@ function App() {
         <Route
           element={
             <TeamsProvider>
-              <Outlet />
+              <AppLayout />
             </TeamsProvider>
           }
         >

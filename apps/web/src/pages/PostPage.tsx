@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import CommentModal from "../components/comments/CommentModal";
 import CommentsSection from "../components/comments/CommentsSection";
 import LoadingStatus from "../components/LoadingStatus";
@@ -85,61 +85,48 @@ function PostPage() {
   }
 
   if (isLoadingPost) {
-    return <LoadingStatus message="Loading post..." className="p-6" />;
+    return <LoadingStatus message="Loading post..." />;
   }
 
   if (postError || !post) {
     return (
-      <main className="p-6">
-        <p role={postError ? "alert" : undefined}>
-          {postError || "This post does not exist."}
-        </p>
-        <Link to="/dashboard" className="mt-4 inline-block underline">
-          Dashboard
-        </Link>
-      </main>
+      <p role={postError ? "alert" : undefined}>
+        {postError || "This post does not exist."}
+      </p>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      <div className="mx-auto max-w-2xl px-5 py-8">
-        <Link to="/dashboard" className="text-sm underline">
-          Dashboard
-        </Link>
+    <>
+      <PostCard
+        post={post}
+        linkToPost={false}
+        onReactionsChange={changePostReactions}
+      />
 
-        <div className="mt-4">
-          <PostCard
-            post={post}
-            linkToPost={false}
-            onReactionsChange={changePostReactions}
-          />
-        </div>
-
-        <CommentsSection
-          comments={comments.comments}
-          threads={comments.threads}
-          isLoading={comments.isLoading}
-          error={comments.error}
-          deleteError={deleteError}
-          hasMore={comments.hasMore}
-          deletingId={comments.deletingId}
-          canDelete={canDelete}
-          onAddComment={() => setComposer({ parentId: null, replyingTo: null })}
-          onReply={(comment) =>
-            setComposer({
-              parentId: comment.id,
-              replyingTo: comment.author.username,
-            })
-          }
-          onDelete={remove}
-          onToggleThread={comments.toggleThread}
-          onLoadMoreReplies={comments.loadMoreReplies}
-          onLoadMore={comments.loadMore}
-          onRetry={comments.retry}
-          onReactionsChange={changeCommentReactions}
-        />
-      </div>
+      <CommentsSection
+        comments={comments.comments}
+        threads={comments.threads}
+        isLoading={comments.isLoading}
+        error={comments.error}
+        deleteError={deleteError}
+        hasMore={comments.hasMore}
+        deletingId={comments.deletingId}
+        canDelete={canDelete}
+        onAddComment={() => setComposer({ parentId: null, replyingTo: null })}
+        onReply={(comment) =>
+          setComposer({
+            parentId: comment.id,
+            replyingTo: comment.author.username,
+          })
+        }
+        onDelete={remove}
+        onToggleThread={comments.toggleThread}
+        onLoadMoreReplies={comments.loadMoreReplies}
+        onLoadMore={comments.loadMore}
+        onRetry={comments.retry}
+        onReactionsChange={changeCommentReactions}
+      />
 
       {composer && (
         <CommentModal
@@ -148,7 +135,7 @@ function PostPage() {
           onPublish={publish}
         />
       )}
-    </main>
+    </>
   );
 }
 

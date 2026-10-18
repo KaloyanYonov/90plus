@@ -23,7 +23,7 @@ function PostCard({
     post.commentCount === 1 ? "1 comment" : `${post.commentCount} comments`;
 
   return (
-    <article className="relative rounded border border-slate-200 bg-white p-4">
+    <article className="relative rounded border border-line bg-raised p-4">
       {linkToPost && (
         <Link to={`/posts/${post.id}`} className="absolute inset-0">
           <span className="sr-only">View post by {displayName}</span>
@@ -39,7 +39,7 @@ function PostCard({
         <PostAuthorInfo author={post.author} displayName={displayName} />
         <time
           dateTime={post.createdAt}
-          className="shrink-0 text-xs text-slate-500"
+          className="shrink-0 text-xs text-ink-soft"
         >
           {publishedAt.toLocaleDateString()}
         </time>
@@ -52,7 +52,7 @@ function PostCard({
           {post.teams.map((team) => (
             <li
               key={team.id}
-              className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900"
+              className="rounded-full bg-midnight-soft px-3 py-1 text-xs font-semibold text-pitch-300"
             >
               {team.shortName ?? team.name}
             </li>
@@ -60,11 +60,11 @@ function PostCard({
         </ul>
       )}
 
-      <footer className="relative z-10 mt-3 -ml-2 flex items-center gap-1 text-sm text-slate-600">
+      <footer className="relative z-10 mt-3 -ml-2 flex items-center gap-1 text-sm text-ink-soft">
         {linkToPost ? (
           <Link
             to={`/posts/${post.id}`}
-            className="flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-slate-200/70"
+            className="flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-midnight-soft"
           >
             <CommentIcon />
             <span aria-hidden="true">{post.commentCount}</span>

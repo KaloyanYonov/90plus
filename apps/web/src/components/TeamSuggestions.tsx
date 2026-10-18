@@ -1,3 +1,4 @@
+import Button from "./Button";
 import LoadingStatus from "./LoadingStatus";
 import TeamListItem from "./TeamListItem";
 import type { Team } from "../services/teams";
@@ -24,27 +25,23 @@ function TeamSuggestions({
   onRetry,
 }: TeamSuggestionsProps) {
   return (
-    <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded border border-slate-200 bg-white shadow-lg">
+    <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded border border-line bg-raised shadow-lg">
       {isLoading ? (
         <LoadingStatus
           message="Loading teams..."
-          className="px-3 py-4 text-sm text-slate-600"
+          className="px-3 py-4 text-sm text-ink-soft"
         />
       ) : error ? (
         <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-4">
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-red-400">
             {error}
           </p>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
-          >
+          <Button size="sm" onClick={onRetry}>
             Retry
-          </button>
+          </Button>
         </div>
       ) : suggestions.length === 0 ? (
-        <p className="px-3 py-4 text-sm text-slate-600">
+        <p className="px-3 py-4 text-sm text-ink-soft">
           No teams match "{search.trim()}".
         </p>
       ) : (
@@ -52,7 +49,7 @@ function TeamSuggestions({
           id={id}
           role="listbox"
           aria-label="Team suggestions"
-          className="divide-y divide-slate-200"
+          className="divide-y divide-line"
         >
           {suggestions.map((team) => (
             <TeamListItem

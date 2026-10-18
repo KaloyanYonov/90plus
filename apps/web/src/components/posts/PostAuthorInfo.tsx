@@ -25,7 +25,7 @@ function PostAuthorInfo({ author, displayName }: PostAuthorInfoProps) {
           </span>
         )}
       </div>
-      <p className="truncate text-sm text-slate-600">@{author.username}</p>
+      <p className="truncate text-sm text-ink-soft">@{author.username}</p>
     </div>
   );
 }
