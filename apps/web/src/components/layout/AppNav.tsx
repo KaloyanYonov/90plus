@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import Button from "../Button";
+import FeedIcon from "../icons/FeedIcon";
+import LogOutIcon from "../icons/LogOutIcon";
+import NewPostIcon from "../icons/NewPostIcon";
+import ProfileIcon from "../icons/ProfileIcon";
 import { useComposer } from "../../hooks/useComposer";
 import { useViewer } from "../../hooks/useViewer";
 
@@ -52,6 +56,7 @@ function AppNav() {
         aria-current={pathname === "/dashboard" ? "page" : undefined}
         className="xl:w-full xl:justify-start"
       >
+        <FeedIcon className="h-5 w-5" />
         Feed
       </Button>
 
@@ -62,6 +67,7 @@ function AppNav() {
           aria-current={pathname === profilePath ? "page" : undefined}
           className="xl:w-full xl:justify-start"
         >
+          <ProfileIcon className="h-5 w-5" />
           My profile
         </Button>
       )}
@@ -71,6 +77,7 @@ function AppNav() {
         onClick={openComposer}
         className="xl:w-full xl:justify-start"
       >
+        <NewPostIcon className="h-5 w-5" />
         New post
       </Button>
 
@@ -80,6 +87,7 @@ function AppNav() {
         onClick={handleLogout}
         className="ml-auto xl:mt-auto xl:ml-0 xl:w-full xl:justify-start"
       >
+        <LogOutIcon className="h-5 w-5" />
         {isLoggingOut ? "Logging out..." : "Log out"}
       </Button>
 

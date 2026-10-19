@@ -51,12 +51,18 @@ function ReactionBar({
               onClick={() => void toggle(type)}
               className={`rounded-full px-2 py-1 ${
                 active
-                  ? "bg-midnight-soft text-pitch-400"
+                  ? "bg-midnight-soft text-ink-soft"
                   : "text-ink-soft hover:bg-midnight-soft"
               }`}
             >
               <ThumbIcon
-                className={`${iconClass} ${type === "dislike" ? "rotate-180" : ""}`}
+                className={`${iconClass} ${type === "dislike" ? "rotate-180" : ""} ${
+                  active
+                    ? type === "dislike"
+                      ? "fill-red-400"
+                      : "fill-pitch-400"
+                    : ""
+                }`}
                 filled={active}
               />
             </button>

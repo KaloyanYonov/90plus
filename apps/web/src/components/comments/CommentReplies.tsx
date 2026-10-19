@@ -1,4 +1,5 @@
 import LoadingStatus from "../LoadingStatus";
+import ChevronIcon from "../icons/ChevronIcon";
 import type { ReactNode } from "react";
 import type { Thread } from "../../hooks/useComments";
 
@@ -46,7 +47,9 @@ function CommentReplies({
           onClick={onToggle}
           className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-pitch-400 hover:bg-midnight-soft"
         >
-          <Chevron isOpen={isOpen} />
+          <ChevronIcon
+            className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
+          />
           {isOpen ? "Hide replies" : replyLabel}
         </button>
 
@@ -80,21 +83,6 @@ function CommentReplies({
         )}
       </div>
     </div>
-  );
-}
-
-function Chevron({ isOpen }: { isOpen: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-    </svg>
   );
 }
 
