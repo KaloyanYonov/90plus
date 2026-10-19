@@ -51,7 +51,7 @@ function PostCard({
         <p className="mt-3 break-words whitespace-pre-line">{post.content}</p>
       )}
 
-      <ImageGrid images={post.images} label={`Images by ${displayName}`} />
+      <ImageGrid images={post.images} label={`Images by ${displayName} #`} />
 
       {post.teams.length > 0 && (
         <ul aria-label="Tagged teams" className="mt-3 flex flex-wrap gap-2">

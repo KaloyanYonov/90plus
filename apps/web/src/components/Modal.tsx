@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 
 interface ModalProps {
   title: string;
+  variant?: "default" | "image";
   isOpen: boolean;
   onClose: () => void;
   actions?: ReactNode;
@@ -11,6 +12,7 @@ interface ModalProps {
 
 function Modal({
   title,
+  variant = "default",
   isOpen,
   onClose,
   actions,
@@ -19,6 +21,7 @@ function Modal({
 }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const isImage = variant === "image";
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -44,19 +47,29 @@ function Modal({
       onMouseDown={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className={`m-auto w-full overflow-visible rounded-lg border-0 bg-raised p-0 text-ink shadow-lg backdrop:bg-black/70 ${
-        compact
-          ? "max-w-[min(32rem,100%-2rem)]"
-          : "max-w-[min(40rem,100%-2rem)] min-h-[min(23rem,100%-2rem)]"
+      className={`m-auto overflow-visible border-0 p-0 text-ink backdrop:bg-black/70 ${
+        isImage
+          ? "max-h-none w-fit max-w-[calc(100%-2rem)] bg-transparent"
+          : `w-full rounded-lg bg-raised shadow-lg ${
+              compact
+                ? "max-w-[min(32rem,100%-2rem)]"
+                : "max-w-[min(40rem,100%-2rem)] min-h-[min(23rem,100%-2rem)]"
+            }`
       }`}
     >
-      <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
-        <h2 id={titleId} className="text-lg font-bold">
+      <header
+        className={
+          isImage
+            ? "absolute top-2 right-2 z-10"
+            : "flex items-center justify-between gap-4 border-b border-line px-5 py-4"
+        }
+      >
+        <h2 id={titleId} className={isImage ? "sr-only" : "text-lg font-bold"}>
           {title}
         </h2>
         <div className="flex shrink-0 items-center gap-2">{actions}</div>
       </header>
-      <div className="px-5 py-4">{children}</div>
+      <div className={isImage ? undefined : "px-5 py-4"}>{children}</div>
     </dialog>
   );
 }

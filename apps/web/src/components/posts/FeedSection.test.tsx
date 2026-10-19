@@ -570,4 +570,15 @@ it("publishes an image-only post and uploads the attachment first", async () => 
       body: JSON.stringify({ content: "", teamIds: [], images: ["one"] }),
     }),
   );
+
+  fireEvent.click(screen.getByRole("button", { name: "View image 1 of 1" }));
+  const preview = within(
+    screen.getByRole("dialog", { name: /Images by Alex Smith/ }),
+  );
+  expect(preview.getByRole("heading").className).toBe("sr-only");
+  expect(
+    preview.getByRole("button", { name: "Close image preview" }),
+  ).toBeTruthy();
+  fireEvent.click(preview.getByRole("button", { name: "Close image preview" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
