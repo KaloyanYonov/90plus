@@ -19,7 +19,7 @@ function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
         <p className="mt-1 truncate text-ink-soft">@{profile.username}</p>
       </div>
       {isOwnProfile && (
-        <Button to="/profile/edit" size="sm">
+        <Button to="/profile/edit" size="lg">
           Edit profile
         </Button>
       )}

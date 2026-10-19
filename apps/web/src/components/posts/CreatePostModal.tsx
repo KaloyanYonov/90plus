@@ -36,7 +36,9 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
       onClose={onClose}
       actions={
         <>
-          <Button onClick={onClose}>Discard</Button>
+          <Button size="lg" onClick={onClose}>
+            Discard
+          </Button>
           <Button
             type="submit"
             variant="primary"

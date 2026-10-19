@@ -39,7 +39,7 @@ function openLayout(initialPath = "/dashboard") {
             <Route path="/posts/:id" element={<h1>Post page</h1>} />
             <Route path="/profile/:id" element={<h1>Profile</h1>} />
           </Route>
-          <Route path="/login" element={<h1>Login</h1>} />
+          <Route path="/" element={<h1>Welcome</h1>} />
         </Routes>
       </TeamsProvider>
     </MemoryRouter>,
@@ -80,12 +80,12 @@ it("hides the profile link when your id cannot be loaded", async () => {
   expect(screen.queryByRole("link", { name: "My profile" })).toBeNull();
 });
 
-it("logs out with cookies and redirects to login", async () => {
+it("logs out with cookies and redirects to the opening page", async () => {
   const fetch = stubFetch(...sessionRoutes, logoutRoute);
   openLayout();
   fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
-  expect(await screen.findByRole("heading", { name: "Login" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Welcome" })).toBeTruthy();
   expect(fetch).toHaveBeenCalledWith("http://localhost:4000/logout", {
     method: "POST",
     credentials: "include",
@@ -111,7 +111,9 @@ it.each(["server", "network"])(
       "Could not log out. Please try again.",
     );
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
-    expect(await screen.findByRole("heading", { name: "Login" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Welcome" }),
+    ).toBeTruthy();
   },
 );
 

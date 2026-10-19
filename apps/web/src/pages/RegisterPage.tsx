@@ -92,7 +92,7 @@ function RegisterPage() {
   if (session.authenticated) return <Navigate to="/dashboard" replace />;
 
   return (
-    <main className="mx-auto max-w-sm p-6">
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col m-20 p-10">
       <h1 className="mb-4 text-2xl font-bold">Register</h1>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <label className="flex flex-col gap-1">

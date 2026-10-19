@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { useSession } from "../hooks/useSession";
 import ProtectedRoute from "./ProtectedRoute";
 
@@ -16,6 +16,16 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+function Welcome() {
+  const { state } = useLocation();
+  return (
+    <>
+      <h1>Welcome</h1>
+      <p>from: {(state as { from?: string } | null)?.from}</p>
+    </>
+  );
+}
+
 function openRoute() {
   render(
     <MemoryRouter initialEntries={["/dashboard"]}>
@@ -23,7 +33,7 @@ function openRoute() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<p>Dashboard</p>} />
         </Route>
-        <Route path="/login" element={<h1>Login</h1>} />
+        <Route path="/" element={<Welcome />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -50,9 +60,10 @@ it("renders the protected page when authenticated", () => {
   expect(screen.getByText("Dashboard")).toBeTruthy();
 });
 
-it("redirects to login when unauthenticated", async () => {
+it("redirects to the opening page when unauthenticated", async () => {
   openRoute();
-  expect(await screen.findByRole("heading", { name: "Login" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Welcome" })).toBeTruthy();
+  expect(screen.getByText("from: /dashboard")).toBeTruthy();
 });
 
 it("shows session errors without redirecting", () => {
@@ -63,5 +74,5 @@ it("shows session errors without redirecting", () => {
   });
   openRoute();
   expect(screen.getByRole("alert").textContent).toBe("Session unavailable");
-  expect(screen.queryByRole("heading", { name: "Login" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Welcome" })).toBeNull();
 });

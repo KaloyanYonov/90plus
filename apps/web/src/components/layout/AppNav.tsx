@@ -28,7 +28,7 @@ function AppNav() {
         credentials: "include",
       });
       if (!response.ok) throw new Error("Logout failed");
-      void navigate("/login", { replace: true });
+      void navigate("/", { replace: true });
     } catch {
       setError("Could not log out. Please try again.");
     } finally {
