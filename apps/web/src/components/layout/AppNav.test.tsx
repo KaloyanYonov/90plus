@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "../../test/dialogStub";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   act,
@@ -6,15 +7,19 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import AppLayout from "./AppLayout";
+import TeamsProvider from "../../context/TeamsProvider";
 import {
+  buildPost,
+  catalogRoute,
   errJson,
   okJson,
   route,
+  sessionRoutes,
   stubFetch,
-  viewerRoute,
 } from "../../test/fixtures";
 
 afterEach(() => {
@@ -27,19 +32,22 @@ const logoutRoute = route("/logout", () => okJson({}));
 function openLayout(initialPath = "/dashboard") {
   render(
     <MemoryRouter initialEntries={[initialPath]}>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route path="/dashboard" element={<h1>Feed</h1>} />
-          <Route path="/profile/:id" element={<h1>Profile</h1>} />
-        </Route>
-        <Route path="/login" element={<h1>Login</h1>} />
-      </Routes>
+      <TeamsProvider>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<h1>Feed</h1>} />
+            <Route path="/posts/:id" element={<h1>Post page</h1>} />
+            <Route path="/profile/:id" element={<h1>Profile</h1>} />
+          </Route>
+          <Route path="/login" element={<h1>Login</h1>} />
+        </Routes>
+      </TeamsProvider>
     </MemoryRouter>,
   );
 }
 
 it("links to the feed and to your own profile", async () => {
-  const fetch = stubFetch(viewerRoute);
+  const fetch = stubFetch(...sessionRoutes);
   openLayout();
 
   const profile = await screen.findByRole("link", { name: "My profile" });
@@ -53,7 +61,7 @@ it("links to the feed and to your own profile", async () => {
 });
 
 it("marks the current page", async () => {
-  stubFetch(viewerRoute);
+  stubFetch(...sessionRoutes);
   openLayout("/profile/7");
 
   const profile = await screen.findByRole("link", { name: "My profile" });
@@ -73,7 +81,7 @@ it("hides the profile link when your id cannot be loaded", async () => {
 });
 
 it("logs out with cookies and redirects to login", async () => {
-  const fetch = stubFetch(viewerRoute, logoutRoute);
+  const fetch = stubFetch(...sessionRoutes, logoutRoute);
   openLayout();
   fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
@@ -95,7 +103,7 @@ it.each(["server", "network"])(
         ? errJson(500)
         : Promise.reject(new Error("Network unavailable"));
     });
-    stubFetch(viewerRoute, failingLogout);
+    stubFetch(...sessionRoutes, failingLogout);
     openLayout();
     fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
@@ -106,3 +114,40 @@ it.each(["server", "network"])(
     expect(await screen.findByRole("heading", { name: "Login" })).toBeTruthy();
   },
 );
+
+it("opens the composer from the navbar on any page and shows the new post", async () => {
+  const published = buildPost({ id: 99, content: "Posted from the navbar" });
+  stubFetch(
+    ...sessionRoutes,
+    catalogRoute,
+    route("/posts", () => okJson({ post: published })),
+  );
+  openLayout("/profile/7");
+
+  fireEvent.click(await screen.findByRole("button", { name: "New post" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("What's on your mind?"), {
+    target: { value: "Posted from the navbar" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Post" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "Post page" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("discards the navbar composer without posting", async () => {
+  stubFetch(...sessionRoutes, catalogRoute);
+  openLayout();
+
+  fireEvent.click(await screen.findByRole("button", { name: "New post" }));
+  expect(
+    within(screen.getByRole("dialog")).getByRole("form", {
+      name: "Create post",
+    }),
+  ).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

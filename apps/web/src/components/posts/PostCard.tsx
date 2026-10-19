@@ -23,7 +23,7 @@ function PostCard({
     post.commentCount === 1 ? "1 comment" : `${post.commentCount} comments`;
 
   return (
-    <article className="relative rounded border border-line bg-raised p-4">
+    <article className="relative isolate rounded border border-line bg-raised p-4">
       {linkToPost && (
         <Link to={`/posts/${post.id}`} className="absolute inset-0">
           <span className="sr-only">View post by {displayName}</span>

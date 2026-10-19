@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "../Button";
-import CreatePostModal from "./CreatePostModal";
 import Feed from "./Feed";
+import InlineComposer from "./InlineComposer";
+import { useComposer } from "../../hooks/useComposer";
 import { useFeed } from "../../hooks/useFeed";
 import type { FeedScope, Post } from "../../services/posts";
 import type { Reactions } from "../../services/reactions";
@@ -21,13 +22,14 @@ const SCOPES: { value: FeedScope; label: string; empty: string }[] = [
 
 function FeedSection() {
   const [scope, setScope] = useState<FeedScope>("team");
-  const [isComposerOpen, setIsComposerOpen] = useState(false);
   const feed = useFeed(scope);
+  const { onPublish } = useComposer();
   const emptyMessage = SCOPES.find((entry) => entry.value === scope)!.empty;
+
+  useEffect(() => onPublish(feed.addPost), [onPublish, feed.addPost]);
 
   function handlePublish(post: Post) {
     feed.addPost(post);
-    setIsComposerOpen(false);
   }
 
   function handleReactionsChange(postId: number, reactions: Reactions) {
@@ -35,11 +37,11 @@ function FeedSection() {
   }
 
   return (
-    <section aria-label="Feed" className="mt-6">
+    <section aria-label="Feed" className="-mt-8">
       <div
         role="tablist"
         aria-label="Feed filter"
-        className="flex border-b border-line"
+        className="sticky top-0 z-10 -mx-5 flex border-b border-line bg-surface/85 px-5 backdrop-blur"
       >
         {SCOPES.map((entry) => (
           <Button
@@ -55,18 +57,7 @@ function FeedSection() {
         ))}
       </div>
 
-      <div className="flex justify-end border-b border-line py-3">
-        <Button variant="primary" onClick={() => setIsComposerOpen(true)}>
-          New post
-        </Button>
-      </div>
-
-      {isComposerOpen && (
-        <CreatePostModal
-          onClose={() => setIsComposerOpen(false)}
-          onPublish={handlePublish}
-        />
-      )}
+      <InlineComposer onPublish={handlePublish} />
 
       <Feed
         posts={feed.posts}

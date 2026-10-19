@@ -3,13 +3,14 @@ import { Link, type LinkProps } from "react-router";
 
 type ButtonVariant =
   "primary" | "secondary" | "nav" | "tab" | "ghost" | "danger";
-type ButtonSize = "xs" | "sm" | "md";
+type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 const BASE =
   "inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch-400 disabled:cursor-not-allowed disabled:opacity-50";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "rounded bg-pitch-500 text-midnight not-disabled:hover:bg-pitch-400",
+  primary:
+    "rounded-full bg-pitch-500 text-midnight not-disabled:hover:bg-pitch-400",
   secondary:
     "rounded border border-line bg-raised text-ink not-disabled:hover:bg-midnight-soft aria-pressed:border-pitch-500 aria-pressed:bg-pitch-500 aria-pressed:text-midnight aria-pressed:not-disabled:hover:border-pitch-400 aria-pressed:not-disabled:hover:bg-pitch-400",
   nav: "rounded-lg text-ink-soft not-disabled:hover:bg-midnight-soft not-disabled:hover:text-ink aria-[current=page]:bg-pitch-500 aria-[current=page]:text-midnight",
@@ -22,6 +23,7 @@ const SIZES: Record<ButtonSize, string> = {
   xs: "px-2 py-1 text-xs",
   sm: "px-3 py-1.5 text-sm",
   md: "px-4 py-2 text-sm",
+  lg: "px-5 py-2.5 text-base",
 };
 
 type ButtonProps = {

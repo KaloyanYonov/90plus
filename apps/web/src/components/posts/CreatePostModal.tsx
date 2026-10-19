@@ -1,10 +1,10 @@
-import { useId, useState, type SubmitEvent } from "react";
+import { useId, type SubmitEvent } from "react";
 import Button from "../Button";
 import Modal from "../Modal";
 import PostTeamsField from "./PostTeamsField";
 import TextField from "../TextField";
-import { createPost, POST_MAX_LENGTH, type Post } from "../../services/posts";
-import type { Team } from "../../services/teams";
+import { usePostComposer } from "../../hooks/usePostComposer";
+import { POST_MAX_LENGTH, type Post } from "../../services/posts";
 
 interface CreatePostModalProps {
   onClose: () => void;
@@ -13,36 +13,20 @@ interface CreatePostModalProps {
 
 function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
   const formId = useId();
-  const [content, setContent] = useState("");
-  const [teams, setTeams] = useState<Team[]>([]);
-  const [error, setError] = useState("");
-  const [isPublishing, setIsPublishing] = useState(false);
+  const {
+    content,
+    setContent,
+    teams,
+    setTeams,
+    error,
+    isEmpty,
+    isPublishing,
+    publish,
+  } = usePostComposer(onPublish);
 
-  const isEmpty = content.trim().length === 0;
-
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isEmpty || isPublishing) return;
-
-    setError("");
-    setIsPublishing(true);
-    try {
-      const post = await createPost({
-        content: content.trim(),
-        teamIds: teams.map((team) => team.id),
-      });
-      setContent("");
-      setTeams([]);
-      onPublish(post);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not publish your post. Please try again.",
-      );
-    } finally {
-      setIsPublishing(false);
-    }
+    void publish();
   }
 
   return (
@@ -56,6 +40,7 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
           <Button
             type="submit"
             variant="primary"
+            size="lg"
             form={formId}
             disabled={isEmpty || isPublishing}
             aria-busy={isPublishing}
@@ -74,7 +59,8 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
         <TextField
           multiline
           showCount
-          label="What's happening?"
+          autoFocus
+          label="What's on your mind?"
           name="content"
           value={content}
           onChange={(event) => setContent(event.target.value)}

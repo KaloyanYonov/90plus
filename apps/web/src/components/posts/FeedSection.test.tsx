@@ -12,7 +12,10 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import FeedSection from "./FeedSection";
+import ComposerProvider from "../../context/ComposerProvider";
 import TeamsProvider from "../../context/TeamsProvider";
+import ViewerProvider from "../../context/ViewerProvider";
+import { useComposer } from "../../hooks/useComposer";
 import {
   arsenal,
   buildPost,
@@ -22,6 +25,7 @@ import {
   okJson,
   postAuthor,
   route,
+  sessionRoutes,
   stubFetch,
 } from "../../test/fixtures";
 
@@ -34,9 +38,26 @@ function openFeed() {
   render(
     <MemoryRouter>
       <TeamsProvider>
-        <FeedSection />
+        <ViewerProvider>
+          <ComposerProvider>
+            <FeedSection />
+          </ComposerProvider>
+        </ViewerProvider>
       </TeamsProvider>
     </MemoryRouter>,
+  );
+}
+
+function composer() {
+  return within(screen.getByRole("region", { name: "Create post" }));
+}
+
+function NavComposerButton() {
+  const { open } = useComposer();
+  return (
+    <button type="button" onClick={open}>
+      New post
+    </button>
   );
 }
 
@@ -57,6 +78,7 @@ function stubIntersectionObserver() {
 
 it("shows the team feed first and renders each post with its tagged teams", async () => {
   stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     feedRoute({
       team: [
@@ -89,6 +111,7 @@ it("shows the team feed first and renders each post with its tagged teams", asyn
 
 it("switches between the team and global feeds", async () => {
   const fetch = stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     feedRoute({
       team: [buildPost({ id: 1, content: "Team post" })],
@@ -111,7 +134,7 @@ it("switches between the team and global feeds", async () => {
 });
 
 it("shows an empty state when there are no posts yet", async () => {
-  stubFetch(catalogRoute, feedRoute());
+  stubFetch(...sessionRoutes, catalogRoute, feedRoute());
   openFeed();
 
   expect(
@@ -122,30 +145,37 @@ it("shows an empty state when there are no posts yet", async () => {
   expect(screen.queryByRole("list", { name: "Posts" })).toBeNull();
 });
 
-it("opens the composer in a modal and closes it again", async () => {
-  stubFetch(catalogRoute, feedRoute());
+it("keeps the inline composer collapsed until it is focused", async () => {
+  stubFetch(...sessionRoutes, catalogRoute, feedRoute());
   openFeed();
-  await screen.findByRole("button", { name: "New post" });
-  expect(screen.queryByRole("dialog")).toBeNull();
+  await screen.findByRole("region", { name: "Create post" });
 
-  fireEvent.click(screen.getByRole("button", { name: "New post" }));
-  expect(
-    within(screen.getByRole("dialog")).getByRole("form", {
-      name: "Create post",
-    }),
-  ).toBeTruthy();
+  expect(composer().getByLabelText("What's on your mind?")).toBeTruthy();
+  expect(composer().queryByRole("button", { name: "Post" })).toBeNull();
+  expect(composer().queryByRole("combobox", { name: "Tag teams" })).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.focus(composer().getByLabelText("What's on your mind?"));
+
+  expect(composer().getByRole("button", { name: "Post" })).toBeTruthy();
+  expect(composer().getByRole("combobox", { name: "Tag teams" })).toBeTruthy();
 });
 
-it("publishes a post with its tagged teams, closes the modal and puts it on top", async () => {
+it("shows the viewer's avatar in the inline composer", async () => {
+  stubFetch(...sessionRoutes, catalogRoute, feedRoute());
+  openFeed();
+
+  const avatar = await composer().findByAltText("Alex Smith profile picture");
+  expect(avatar.getAttribute("src")).toBe("https://example.com/alex.png");
+});
+
+it("publishes a post with its tagged teams from the inline composer and puts it on top", async () => {
   const published = buildPost({
     id: 99,
     content: "Signed, sealed, delivered",
     teams: [arsenal],
   });
   const fetch = stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     route("/posts", () => okJson({ post: published })),
     feedRoute({ team: [buildPost({ id: 1, content: "Older post" })] }),
@@ -153,18 +183,18 @@ it("publishes a post with its tagged teams, closes the modal and puts it on top"
   openFeed();
   await screen.findByText("Older post");
 
-  fireEvent.click(screen.getByRole("button", { name: "New post" }));
-  fireEvent.change(screen.getByLabelText("What's happening?"), {
+  fireEvent.focus(composer().getByLabelText("What's on your mind?"));
+  fireEvent.change(composer().getByLabelText("What's on your mind?"), {
     target: { value: "  Signed, sealed, delivered  " },
   });
-  fireEvent.change(screen.getByRole("combobox", { name: "Tag teams" }), {
+  fireEvent.change(composer().getByRole("combobox", { name: "Tag teams" }), {
     target: { value: "Arsenal" },
   });
   fireEvent.click(await screen.findByRole("option", { name: /Arsenal FC/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+  fireEvent.click(composer().getByRole("button", { name: "Post" }));
 
   expect(await screen.findByText("Signed, sealed, delivered")).toBeTruthy();
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(composer().queryByRole("button", { name: "Post" })).toBeNull();
   expect(fetch).toHaveBeenCalledWith(
     "http://localhost:4000/posts",
     expect.objectContaining({
@@ -184,8 +214,9 @@ it("publishes a post with its tagged teams, closes the modal and puts it on top"
   );
 });
 
-it("keeps the modal open with the draft when publishing fails", async () => {
+it("keeps the inline draft when publishing fails", async () => {
   stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     route("/posts", () =>
       errJson(400, { error: "One or more tagged teams were not found" }),
@@ -193,25 +224,67 @@ it("keeps the modal open with the draft when publishing fails", async () => {
     feedRoute(),
   );
   openFeed();
-  fireEvent.click(await screen.findByRole("button", { name: "New post" }));
+  await screen.findByRole("region", { name: "Create post" });
 
-  fireEvent.change(screen.getByLabelText("What's happening?"), {
+  fireEvent.focus(composer().getByLabelText("What's on your mind?"));
+  fireEvent.change(composer().getByLabelText("What's on your mind?"), {
     target: { value: "Hello" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+  fireEvent.click(composer().getByRole("button", { name: "Post" }));
 
   expect((await screen.findByRole("alert")).textContent).toBe(
     "One or more tagged teams were not found",
   );
-  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect(composer().getByRole("button", { name: "Post" })).toBeTruthy();
   expect(
-    (screen.getByLabelText("What's happening?") as HTMLTextAreaElement).value,
+    (composer().getByLabelText("What's on your mind?") as HTMLTextAreaElement)
+      .value,
   ).toBe("Hello");
+});
+
+it("adds a post published from the navbar composer to the feed", async () => {
+  const published = buildPost({ id: 99, content: "Sent from the navbar" });
+  stubFetch(
+    ...sessionRoutes,
+    catalogRoute,
+    route("/posts", () => okJson({ post: published })),
+    feedRoute({ team: [buildPost({ id: 1, content: "Older post" })] }),
+  );
+  render(
+    <MemoryRouter>
+      <TeamsProvider>
+        <ViewerProvider>
+          <ComposerProvider>
+            <NavComposerButton />
+            <FeedSection />
+          </ComposerProvider>
+        </ViewerProvider>
+      </TeamsProvider>
+    </MemoryRouter>,
+  );
+  await screen.findByText("Older post");
+
+  fireEvent.click(screen.getByRole("button", { name: "New post" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("What's on your mind?"), {
+    target: { value: "Sent from the navbar" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Post" }));
+
+  expect(await screen.findByText("Sent from the navbar")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  const posts = within(
+    screen.getByRole("list", { name: "Posts" }),
+  ).getAllByRole("article");
+  expect(posts.map((post) => post.textContent?.includes("Older post"))).toEqual(
+    [false, true],
+  );
 });
 
 it("appends the next page when the sentinel scrolls into view", async () => {
   const observers = stubIntersectionObserver();
   stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     feedRoute({
       team: {
@@ -241,6 +314,7 @@ it("appends the next page when the sentinel scrolls into view", async () => {
 
 it("likes a post and settles on the count the server returns", async () => {
   const fetch = stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     feedRoute({ team: [buildPost({ id: 1, content: "Team post" })] }),
     route("/posts/1/reactions", () =>
@@ -275,6 +349,7 @@ it("likes a post and settles on the count the server returns", async () => {
 
 it("puts a failed like back the way it was", async () => {
   stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     feedRoute({
       team: [
@@ -306,6 +381,7 @@ it("puts a failed like back the way it was", async () => {
 
 it("opens the people who liked a post from its count", async () => {
   const fetch = stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     feedRoute({
       team: [
@@ -353,6 +429,7 @@ it("opens the people who liked a post from its count", async () => {
 
 it("says so when a reaction list comes back empty", async () => {
   stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     feedRoute({
       team: [
@@ -375,6 +452,7 @@ it("says so when a reaction list comes back empty", async () => {
 
 it("leaves a zero count unclickable", async () => {
   stubFetch(
+    ...sessionRoutes,
     catalogRoute,
     feedRoute({ team: [buildPost({ id: 1, content: "Team post" })] }),
   );

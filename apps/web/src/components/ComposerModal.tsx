@@ -68,6 +68,7 @@ function ComposerModal({
           <Button
             type="submit"
             variant="primary"
+            size="lg"
             form={formId}
             disabled={isEmpty || isPublishing}
             aria-busy={isPublishing}

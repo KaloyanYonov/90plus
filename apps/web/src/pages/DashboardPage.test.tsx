@@ -3,13 +3,15 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import DashboardPage from "./DashboardPage";
+import ComposerProvider from "../context/ComposerProvider";
 import TeamsProvider from "../context/TeamsProvider";
+import ViewerProvider from "../context/ViewerProvider";
 import {
   buildPost,
   catalogRoute,
   feedRoute,
+  sessionRoutes,
   stubFetch,
-  viewerRoute,
 } from "../test/fixtures";
 
 afterEach(() => {
@@ -21,9 +23,13 @@ function openDashboard() {
   render(
     <MemoryRouter initialEntries={["/dashboard"]}>
       <TeamsProvider>
-        <Routes>
-          <Route path="/dashboard" element={<DashboardPage />} />
-        </Routes>
+        <ViewerProvider>
+          <ComposerProvider>
+            <Routes>
+              <Route path="/dashboard" element={<DashboardPage />} />
+            </Routes>
+          </ComposerProvider>
+        </ViewerProvider>
       </TeamsProvider>
     </MemoryRouter>,
   );
@@ -31,7 +37,7 @@ function openDashboard() {
 
 it("shows the feed", async () => {
   stubFetch(
-    viewerRoute,
+    ...sessionRoutes,
     catalogRoute,
     feedRoute({
       team: [buildPost({ id: 1, content: "Straight into the top bins" })],

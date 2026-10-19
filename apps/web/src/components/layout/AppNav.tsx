@@ -1,22 +1,18 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import Button from "../Button";
-import { fetchCurrentUser } from "../../services/users";
+import { useComposer } from "../../hooks/useComposer";
+import { useViewer } from "../../hooks/useViewer";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
 function AppNav() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [profileId, setProfileId] = useState<number | null>(null);
+  const { id: profileId } = useViewer();
+  const { open: openComposer } = useComposer();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetchCurrentUser()
-      .then((user) => setProfileId(user.id))
-      .catch(() => setProfileId(null));
-  }, []);
 
   async function handleLogout() {
     if (isLoggingOut) return;
@@ -28,7 +24,7 @@ function AppNav() {
         credentials: "include",
       });
       if (!response.ok) throw new Error("Logout failed");
-      navigate("/login", { replace: true });
+      void navigate("/login", { replace: true });
     } catch {
       setError("Could not log out. Please try again.");
     } finally {
@@ -69,6 +65,14 @@ function AppNav() {
           My profile
         </Button>
       )}
+
+      <Button
+        variant="nav"
+        onClick={openComposer}
+        className="xl:w-full xl:justify-start"
+      >
+        New post
+      </Button>
 
       <Button
         variant="nav"
