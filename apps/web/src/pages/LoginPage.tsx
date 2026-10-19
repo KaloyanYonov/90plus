@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
+import Button from "../components/Button";
 import { useSession } from "../hooks/useSession";
 import { validateEmail } from "../utils/validation";
 
@@ -49,7 +50,7 @@ function LoginPage() {
   if (session.authenticated) return <Navigate to="/dashboard" replace />;
 
   return (
-    <main className="mx-auto max-w-sm p-6">
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col m-20 p-10">
       <h1 className="mb-4 text-2xl font-bold">Login</h1>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1">
@@ -60,7 +61,7 @@ function LoginPage() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="rounded border px-3 py-2"
+            className="rounded border border-line bg-raised px-3 py-2 text-ink"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -71,20 +72,21 @@ function LoginPage() {
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="rounded border px-3 py-2"
+            className="rounded border border-line bg-raised px-3 py-2 text-ink"
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-red-400">
             {error}
           </p>
         )}
-        <button
+        <Button
+          type="submit"
+          variant="primary"
           disabled={isLoading || !isFormValid}
-          className="rounded bg-black px-3 py-2 text-white disabled:opacity-30 disabled:cursor-not-allowed"
         >
           {isLoading ? "Logging in..." : "Log in"}
-        </button>
+        </Button>
       </form>
       <Link to="/register" className="mt-4 block underline">
         Register

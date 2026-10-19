@@ -44,13 +44,13 @@ function Modal({
       onMouseDown={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className={`m-auto w-full overflow-visible rounded-lg border-0 bg-white p-0 shadow-lg backdrop:bg-slate-950/50 ${
+      className={`m-auto w-full overflow-visible rounded-lg border-0 bg-raised p-0 text-ink shadow-lg backdrop:bg-black/70 ${
         compact
           ? "max-w-[min(32rem,100%-2rem)]"
           : "max-w-[min(40rem,100%-2rem)] min-h-[min(23rem,100%-2rem)]"
       }`}
     >
-      <header className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
+      <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
         <h2 id={titleId} className="text-lg font-bold">
           {title}
         </h2>

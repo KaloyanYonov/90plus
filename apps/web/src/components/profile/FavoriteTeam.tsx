@@ -4,7 +4,7 @@ import { favoriteTeamLabel } from "../../utils/profile";
 
 function TeamCrest({ team }: { team: ProfileTeam }) {
   return (
-    <div className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-xs font-bold text-emerald-900">
+    <div className="grid size-12 shrink-0 place-items-center rounded-full bg-midnight-soft text-xs font-bold text-pitch-300">
       {team.crestUrl ? (
         <img
           src={team.crestUrl}

@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import "../../test/dialogStub";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import AppLayout from "./AppLayout";
+import TeamsProvider from "../../context/TeamsProvider";
+import {
+  buildPost,
+  catalogRoute,
+  errJson,
+  okJson,
+  route,
+  sessionRoutes,
+  stubFetch,
+} from "../../test/fixtures";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const logoutRoute = route("/logout", () => okJson({}));
+
+function openLayout(initialPath = "/dashboard") {
+  render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <TeamsProvider>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<h1>Feed</h1>} />
+            <Route path="/posts/:id" element={<h1>Post page</h1>} />
+            <Route path="/profile/:id" element={<h1>Profile</h1>} />
+          </Route>
+          <Route path="/" element={<h1>Welcome</h1>} />
+        </Routes>
+      </TeamsProvider>
+    </MemoryRouter>,
+  );
+}
+
+it("links to the feed and to your own profile", async () => {
+  const fetch = stubFetch(...sessionRoutes);
+  openLayout();
+
+  const profile = await screen.findByRole("link", { name: "My profile" });
+  expect(profile.getAttribute("href")).toBe("/profile/7");
+  expect(screen.getByRole("link", { name: "Feed" }).getAttribute("href")).toBe(
+    "/dashboard",
+  );
+  expect(fetch).toHaveBeenCalledWith("http://localhost:4000/me", {
+    credentials: "include",
+  });
+});
+
+it("marks the current page", async () => {
+  stubFetch(...sessionRoutes);
+  openLayout("/profile/7");
+
+  const profile = await screen.findByRole("link", { name: "My profile" });
+  expect(profile.getAttribute("aria-current")).toBe("page");
+  expect(
+    screen.getByRole("link", { name: "Feed" }).getAttribute("aria-current"),
+  ).toBeNull();
+});
+
+it("hides the profile link when your id cannot be loaded", async () => {
+  stubFetch(route("/me", () => errJson(500)));
+  openLayout();
+
+  await act(async () => {});
+  expect(screen.getByRole("button", { name: "Log out" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "My profile" })).toBeNull();
+});
+
+it("logs out with cookies and redirects to the opening page", async () => {
+  const fetch = stubFetch(...sessionRoutes, logoutRoute);
+  openLayout();
+  fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
+
+  expect(await screen.findByRole("heading", { name: "Welcome" })).toBeTruthy();
+  expect(fetch).toHaveBeenCalledWith("http://localhost:4000/logout", {
+    method: "POST",
+    credentials: "include",
+  });
+});
+
+it.each(["server", "network"])(
+  "allows retry after a %s logout failure",
+  async (failure) => {
+    let attempts = 0;
+    const failingLogout = route("/logout", () => {
+      attempts += 1;
+      if (attempts > 1) return okJson({});
+      return failure === "server"
+        ? errJson(500)
+        : Promise.reject(new Error("Network unavailable"));
+    });
+    stubFetch(...sessionRoutes, failingLogout);
+    openLayout();
+    fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Could not log out. Please try again.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    expect(
+      await screen.findByRole("heading", { name: "Welcome" }),
+    ).toBeTruthy();
+  },
+);
+
+it("opens the composer from the navbar on any page and shows the new post", async () => {
+  const published = buildPost({ id: 99, content: "Posted from the navbar" });
+  stubFetch(
+    ...sessionRoutes,
+    catalogRoute,
+    route("/posts", () => okJson({ post: published })),
+  );
+  openLayout("/profile/7");
+
+  fireEvent.click(await screen.findByRole("button", { name: "New post" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("What's on your mind?"), {
+    target: { value: "Posted from the navbar" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Post" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "Post page" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("discards the navbar composer without posting", async () => {
+  stubFetch(...sessionRoutes, catalogRoute);
+  openLayout();
+
+  fireEvent.click(await screen.findByRole("button", { name: "New post" }));
+  expect(
+    within(screen.getByRole("dialog")).getByRole("form", {
+      name: "Create post",
+    }),
+  ).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

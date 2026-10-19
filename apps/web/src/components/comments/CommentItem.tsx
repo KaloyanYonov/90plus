@@ -1,4 +1,5 @@
 import Avatar from "../Avatar";
+import Button from "../Button";
 import CommentAuthorInfo from "./CommentAuthorInfo";
 import ReactionBar from "../reactions/ReactionBar";
 import type { Comment } from "../../services/comments";
@@ -53,23 +54,19 @@ function CommentItem({
             size="sm"
             onChange={onReactionsChange}
           />
-          <button
-            type="button"
-            onClick={onReply}
-            className="rounded-full px-2 py-1 text-slate-600 hover:bg-slate-200/70"
-          >
+          <Button variant="ghost" size="xs" onClick={onReply}>
             Reply
-          </button>
+          </Button>
           {canDelete && (
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="xs"
               onClick={onDelete}
               disabled={isDeleting}
               aria-busy={isDeleting}
-              className="rounded-full px-2 py-1 text-red-700 hover:bg-red-50 disabled:opacity-50"
             >
               {isDeleting ? "Deleting..." : "Delete"}
-            </button>
+            </Button>
           )}
         </div>
       </div>

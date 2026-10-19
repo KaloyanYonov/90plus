@@ -1,6 +1,8 @@
-import { useState } from "react";
-import CreatePostModal from "./CreatePostModal";
+import { useEffect, useState } from "react";
+import Button from "../Button";
 import Feed from "./Feed";
+import InlineComposer from "./InlineComposer";
+import { useComposer } from "../../hooks/useComposer";
 import { useFeed } from "../../hooks/useFeed";
 import type { FeedScope, Post } from "../../services/posts";
 import type { Reactions } from "../../services/reactions";
@@ -20,13 +22,14 @@ const SCOPES: { value: FeedScope; label: string; empty: string }[] = [
 
 function FeedSection() {
   const [scope, setScope] = useState<FeedScope>("team");
-  const [isComposerOpen, setIsComposerOpen] = useState(false);
   const feed = useFeed(scope);
+  const { onPublish } = useComposer();
   const emptyMessage = SCOPES.find((entry) => entry.value === scope)!.empty;
+
+  useEffect(() => onPublish(feed.addPost), [onPublish, feed.addPost]);
 
   function handlePublish(post: Post) {
     feed.addPost(post);
-    setIsComposerOpen(false);
   }
 
   function handleReactionsChange(postId: number, reactions: Reactions) {
@@ -34,40 +37,27 @@ function FeedSection() {
   }
 
   return (
-    <section aria-label="Feed" className="mt-6">
-      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 pb-3">
-        <div role="group" aria-label="Feed filter" className="flex gap-2">
-          {SCOPES.map((entry) => (
-            <button
-              key={entry.value}
-              type="button"
-              aria-pressed={scope === entry.value}
-              onClick={() => setScope(entry.value)}
-              className={`rounded px-3 py-1.5 text-sm font-medium ${
-                scope === entry.value
-                  ? "bg-black text-white"
-                  : "border border-slate-300 bg-white hover:bg-slate-100"
-              }`}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsComposerOpen(true)}
-          className="ml-auto rounded bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
-        >
-          New post
-        </button>
+    <section aria-label="Feed" className="-mt-8">
+      <div
+        role="tablist"
+        aria-label="Feed filter"
+        className="sticky top-0 z-10 -mx-5 flex border-b border-line bg-surface/85 px-5 backdrop-blur"
+      >
+        {SCOPES.map((entry) => (
+          <Button
+            key={entry.value}
+            variant="tab"
+            role="tab"
+            aria-selected={scope === entry.value}
+            onClick={() => setScope(entry.value)}
+            className="flex-1"
+          >
+            {entry.label}
+          </Button>
+        ))}
       </div>
 
-      {isComposerOpen && (
-        <CreatePostModal
-          onClose={() => setIsComposerOpen(false)}
-          onPublish={handlePublish}
-        />
-      )}
+      <InlineComposer onPublish={handlePublish} />
 
       <Feed
         posts={feed.posts}

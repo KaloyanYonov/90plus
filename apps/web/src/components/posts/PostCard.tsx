@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import Avatar from "../Avatar";
 import PostAuthorInfo from "./PostAuthorInfo";
 import ReactionBar from "../reactions/ReactionBar";
+import CommentIcon from "../icons/CommentIcon";
 import type { Post } from "../../services/posts";
 import type { Reactions } from "../../services/reactions";
 import { profileDisplayName } from "../../utils/profile";
@@ -23,7 +24,7 @@ function PostCard({
     post.commentCount === 1 ? "1 comment" : `${post.commentCount} comments`;
 
   return (
-    <article className="relative rounded border border-slate-200 bg-white p-4">
+    <article className="relative isolate rounded border border-line bg-raised p-4">
       {linkToPost && (
         <Link to={`/posts/${post.id}`} className="absolute inset-0">
           <span className="sr-only">View post by {displayName}</span>
@@ -39,7 +40,7 @@ function PostCard({
         <PostAuthorInfo author={post.author} displayName={displayName} />
         <time
           dateTime={post.createdAt}
-          className="shrink-0 text-xs text-slate-500"
+          className="shrink-0 text-xs text-ink-soft"
         >
           {publishedAt.toLocaleDateString()}
         </time>
@@ -52,7 +53,7 @@ function PostCard({
           {post.teams.map((team) => (
             <li
               key={team.id}
-              className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900"
+              className="rounded-full bg-midnight-soft px-3 py-1 text-xs font-semibold text-pitch-300"
             >
               {team.shortName ?? team.name}
             </li>
@@ -60,11 +61,11 @@ function PostCard({
         </ul>
       )}
 
-      <footer className="relative z-10 mt-3 -ml-2 flex items-center gap-1 text-sm text-slate-600">
+      <footer className="relative z-10 mt-3 -ml-2 flex items-center gap-1 text-sm text-ink-soft">
         {linkToPost ? (
           <Link
             to={`/posts/${post.id}`}
-            className="flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-slate-200/70"
+            className="flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-midnight-soft"
           >
             <CommentIcon />
             <span aria-hidden="true">{post.commentCount}</span>
@@ -86,25 +87,6 @@ function PostCard({
         />
       </footer>
     </article>
-  );
-}
-
-function CommentIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      className="h-4 w-4"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M8 10.5h8M8 14h5M21 12a8.5 8.5 0 0 1-12.6 7.45L3 21l1.6-4.8A8.5 8.5 0 1 1 21 12Z"
-      />
-    </svg>
   );
 }
 

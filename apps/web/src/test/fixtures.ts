@@ -153,6 +153,13 @@ export const viewerRoute: FetchRoute = (url) => {
   return null;
 };
 
+export const viewerProfileRoute: FetchRoute = (url) =>
+  url.pathname.endsWith(`/users/${viewer.id}`)
+    ? okJson({ user: profile })
+    : null;
+
+export const sessionRoutes: FetchRoute[] = [viewerRoute, viewerProfileRoute];
+
 interface CommentPageBody {
   comments: Comment[];
   nextCursor: string | null;

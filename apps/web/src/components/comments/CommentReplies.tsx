@@ -1,4 +1,5 @@
 import LoadingStatus from "../LoadingStatus";
+import ChevronIcon from "../icons/ChevronIcon";
 import type { ReactNode } from "react";
 import type { Thread } from "../../hooks/useComments";
 
@@ -35,7 +36,7 @@ function CommentReplies({
             onClick={onToggle}
             className="group flex w-4 justify-center pb-1"
           >
-            <span className="w-0.5 rounded-full bg-slate-200 transition-colors group-hover:bg-emerald-600" />
+            <span className="w-0.5 rounded-full bg-line transition-colors group-hover:bg-pitch-400" />
           </button>
         )}
       </div>
@@ -44,9 +45,11 @@ function CommentReplies({
         <button
           type="button"
           onClick={onToggle}
-          className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+          className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-pitch-400 hover:bg-midnight-soft"
         >
-          <Chevron isOpen={isOpen} />
+          <ChevronIcon
+            className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
+          />
           {isOpen ? "Hide replies" : replyLabel}
         </button>
 
@@ -59,12 +62,12 @@ function CommentReplies({
         {thread?.isLoading && (
           <LoadingStatus
             message="Loading replies..."
-            className="mt-2 text-sm text-slate-600"
+            className="mt-2 text-sm text-ink-soft"
           />
         )}
 
         {thread?.error && (
-          <p role="alert" className="mt-2 text-sm text-red-700">
+          <p role="alert" className="mt-2 text-sm text-red-400">
             {thread.error}
           </p>
         )}
@@ -73,28 +76,13 @@ function CommentReplies({
           <button
             type="button"
             onClick={onLoadMore}
-            className="mt-2 -ml-2 rounded-full px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+            className="mt-2 -ml-2 rounded-full px-2 py-1 text-xs font-semibold text-pitch-400 hover:bg-midnight-soft"
           >
             Load more replies
           </button>
         )}
       </div>
     </div>
-  );
-}
-
-function Chevron({ isOpen }: { isOpen: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-    </svg>
   );
 }
 

@@ -24,18 +24,18 @@ function TeamListItem({ team, isSelected, onSelect }: TeamListItemProps) {
         aria-selected={isSelected}
         onClick={onSelect}
         className={`flex w-full items-center gap-4 px-3 py-3 text-left ${
-          isSelected ? "bg-emerald-50" : "hover:bg-slate-100"
+          isSelected ? "bg-pitch-600/25" : "hover:bg-midnight-soft"
         }`}
       >
         <TeamCrest team={team} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-semibold">{team.name}</h2>
-          <p className="mt-1 truncate text-sm text-slate-600">
+          <p className="mt-1 truncate text-sm text-ink-soft">
             {team.leagues.map((league) => league.name).join(" · ")}
           </p>
         </div>
         {team.tla && (
-          <span className="text-xs font-semibold tracking-wide text-slate-500">
+          <span className="text-xs font-semibold tracking-wide text-ink-soft">
             {team.tla}
           </span>
         )}

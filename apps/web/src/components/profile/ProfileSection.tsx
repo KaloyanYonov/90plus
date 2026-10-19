@@ -7,8 +7,8 @@ interface ProfileSectionProps {
 
 function ProfileSection({ title, children }: ProfileSectionProps) {
   return (
-    <section aria-label={title} className="mt-8 border-t border-slate-200 pt-6">
-      <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+    <section aria-label={title} className="mt-8 border-t border-line pt-6">
+      <h2 className="text-sm font-semibold tracking-wide text-ink-soft uppercase">
         {title}
       </h2>
       {children}

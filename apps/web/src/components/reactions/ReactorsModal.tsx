@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Avatar from "../Avatar";
+import Button from "../Button";
 import LoadingStatus from "../LoadingStatus";
 import Modal from "../Modal";
 import PostAuthorInfo from "../posts/PostAuthorInfo";
@@ -68,15 +69,7 @@ function ReactorsModal({ target, id, type, onClose }: ReactorsModalProps) {
       isOpen
       compact
       onClose={onClose}
-      actions={
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
-        >
-          Close
-        </button>
-      }
+      actions={<Button onClick={onClose}>Close</Button>}
     >
       {users.length > 0 && (
         <ul aria-label={TITLES[type]} className="flex flex-col gap-3">
@@ -99,28 +92,24 @@ function ReactorsModal({ target, id, type, onClose }: ReactorsModalProps) {
       {isLoading && (
         <LoadingStatus
           message={users.length === 0 ? "Loading..." : "Loading more..."}
-          className="mt-3 text-sm text-slate-600"
+          className="mt-3 text-sm text-ink-soft"
         />
       )}
 
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-700">
+        <p role="alert" className="mt-3 text-sm text-red-400">
           {error}
         </p>
       )}
 
       {users.length === 0 && !isLoading && !error && (
-        <p className="text-slate-600">{EMPTY[type]}</p>
+        <p className="text-ink-soft">{EMPTY[type]}</p>
       )}
 
       {nextCursor !== null && !isLoading && (
-        <button
-          type="button"
-          onClick={loadMore}
-          className="mt-4 rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
-        >
+        <Button onClick={loadMore} className="mt-4">
           Load more
-        </button>
+        </Button>
       )}
     </Modal>
   );

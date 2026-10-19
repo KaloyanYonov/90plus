@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import Button from "../Button";
 import PostCard from "./PostCard";
 import type { Post } from "../../services/posts";
 import type { Reactions } from "../../services/reactions";
@@ -41,7 +42,7 @@ function Feed({
   if (posts.length === 0) {
     if (isLoading) {
       return (
-        <p role="status" className="mt-6 text-slate-600">
+        <p role="status" className="mt-6 text-ink-soft">
           Loading the feed...
         </p>
       );
@@ -49,20 +50,16 @@ function Feed({
     if (error) {
       return (
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-red-400">
             {error}
           </p>
-          <button
-            type="button"
-            onClick={retry}
-            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
-          >
+          <Button size="sm" onClick={retry}>
             Retry
-          </button>
+          </Button>
         </div>
       );
     }
-    return <p className="mt-6 text-slate-600">{emptyMessage}</p>;
+    return <p className="mt-6 text-ink-soft">{emptyMessage}</p>;
   }
 
   return (
@@ -76,40 +73,30 @@ function Feed({
       </ul>
 
       {isLoading && (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-ink-soft">
           Loading more posts...
         </p>
       )}
 
       {error && (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-red-400">
             {error}
           </p>
-          <button
-            type="button"
-            onClick={retry}
-            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
-          >
+          <Button size="sm" onClick={retry}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
       {showSentinel && (
-        <button
-          ref={sentinelRef}
-          type="button"
-          onClick={loadMore}
-          disabled={isLoading}
-          className="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-50"
-        >
+        <Button ref={sentinelRef} onClick={loadMore} disabled={isLoading}>
           Load more posts
-        </button>
+        </Button>
       )}
 
       {!hasMore && !isLoading && !error && (
-        <p className="text-sm text-slate-500">You are all caught up.</p>
+        <p className="text-sm text-ink-soft">You are all caught up.</p>
       )}
     </div>
   );

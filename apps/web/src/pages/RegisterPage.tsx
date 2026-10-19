@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
+import Button from "../components/Button";
 import { useSession } from "../hooks/useSession";
 import {
   validateEmail,
@@ -91,7 +92,7 @@ function RegisterPage() {
   if (session.authenticated) return <Navigate to="/dashboard" replace />;
 
   return (
-    <main className="mx-auto max-w-sm p-6">
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col m-20 p-10">
       <h1 className="mb-4 text-2xl font-bold">Register</h1>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <label className="flex flex-col gap-1">
@@ -108,10 +109,10 @@ function RegisterPage() {
             onBlur={() => {
               setErrors({ ...errors, email: validateEmail(form.email) });
             }}
-            className="rounded border px-3 py-2"
+            className="rounded border border-line bg-raised px-3 py-2 text-ink"
           />
           {errors.email && (
-            <span className="text-sm text-red-600">{errors.email}</span>
+            <span className="text-sm text-red-400">{errors.email}</span>
           )}
         </label>
 
@@ -132,10 +133,10 @@ function RegisterPage() {
                 username: validateUsername(form.username),
               });
             }}
-            className="rounded border px-3 py-2"
+            className="rounded border border-line bg-raised px-3 py-2 text-ink"
           />
           {errors.username && (
-            <span className="text-sm text-red-600">{errors.username}</span>
+            <span className="text-sm text-red-400">{errors.username}</span>
           )}
         </label>
 
@@ -163,10 +164,10 @@ function RegisterPage() {
                     : "",
               });
             }}
-            className="rounded border px-3 py-2"
+            className="rounded border border-line bg-raised px-3 py-2 text-ink"
           />
           {errors.password && (
-            <span className="text-sm text-red-600">{errors.password}</span>
+            <span className="text-sm text-red-400">{errors.password}</span>
           )}
         </label>
 
@@ -190,22 +191,22 @@ function RegisterPage() {
                 ),
               });
             }}
-            className="rounded border px-3 py-2"
+            className="rounded border border-line bg-raised px-3 py-2 text-ink"
           />
           {errors.confirmPassword && (
-            <span className="text-sm text-red-600">
+            <span className="text-sm text-red-400">
               {errors.confirmPassword}
             </span>
           )}
         </label>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-red-400">{error}</p>}
 
-        <button
+        <Button
           type="submit"
+          variant="primary"
           disabled={!isFormValid || isLoading}
           aria-busy={isLoading}
-          className="flex items-center justify-center gap-2 rounded bg-black px-3 py-2 text-white disabled:opacity-30 disabled:cursor-not-allowed"
         >
           {isLoading && (
             <span
@@ -214,7 +215,7 @@ function RegisterPage() {
             />
           )}
           {isLoading ? "Registering..." : "Register"}
-        </button>
+        </Button>
       </form>
 
       <p className="mt-4 text-sm">

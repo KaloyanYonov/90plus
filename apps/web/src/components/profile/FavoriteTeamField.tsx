@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Button from "../Button";
 import TeamCrest from "../TeamCrest";
 import TeamSuggestions from "../TeamSuggestions";
 import TextField from "../TextField";
@@ -73,8 +74,8 @@ function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
       <div
         className={`flex items-center gap-3 rounded border p-3 ${
           selected
-            ? "border-emerald-200 bg-emerald-50"
-            : "border-slate-200 bg-slate-50"
+            ? "border-pitch-600 bg-midnight-soft"
+            : "border-line bg-raised"
         }`}
       >
         {selected ? (
@@ -83,23 +84,19 @@ function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
             <span className="min-w-0 flex-1 truncate font-semibold">
               {selected.name}
             </span>
-            <button
-              type="button"
-              onClick={() => onSelect(null)}
-              className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
-            >
+            <Button size="md" onClick={() => onSelect(null)}>
               Remove
-            </button>
+            </Button>
           </>
         ) : (
           <>
             <span
               aria-hidden="true"
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-bold text-slate-400"
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-midnight-soft text-xs font-bold text-ink-faint"
             >
               —
             </span>
-            <span className="min-w-0 flex-1 truncate text-sm text-slate-600">
+            <span className="min-w-0 flex-1 truncate text-sm text-ink-soft">
               No team selected yet.
             </span>
           </>
