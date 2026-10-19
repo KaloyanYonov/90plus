@@ -22,12 +22,16 @@ import {
   catalogRoute,
   errJson,
   feedRoute,
+  imageFile,
   okJson,
   postAuthor,
   route,
   sessionRoutes,
   stubFetch,
+  stubObjectUrls,
 } from "../../test/fixtures";
+
+stubObjectUrls();
 
 afterEach(() => {
   cleanup();
@@ -158,6 +162,22 @@ it("keeps the inline composer collapsed until it is focused", async () => {
 
   expect(composer().getByRole("button", { name: "Post" })).toBeTruthy();
   expect(composer().getByRole("combobox", { name: "Tag teams" })).toBeTruthy();
+  expect(
+    composer()
+      .getByTitle("Add images")
+      .parentElement?.contains(composer().getByText("0/500")),
+  ).toBe(true);
+  expect(
+    composer()
+      .getByTitle("Add images")
+      .parentElement?.contains(composer().getByRole("button", { name: "Post" })),
+  ).toBe(true);
+  expect(
+    composer()
+      .getByRole("combobox", { name: "Tag teams" })
+      .compareDocumentPosition(composer().getByLabelText("Images")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
 });
 
 it("shows the viewer's avatar in the inline composer", async () => {
@@ -203,6 +223,7 @@ it("publishes a post with its tagged teams from the inline composer and puts it 
       body: JSON.stringify({
         content: "Signed, sealed, delivered",
         teamIds: [arsenal.id],
+        images: [],
       }),
     }),
   );
@@ -266,9 +287,19 @@ it("adds a post published from the navbar composer to the feed", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "New post" }));
   const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByTitle("Add images").parentElement).toBe(
+    dialog.getByText("0/500").parentElement,
+  );
+  expect(
+    dialog
+      .getByRole("combobox", { name: "Tag teams" })
+      .compareDocumentPosition(dialog.getByLabelText("Images")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   fireEvent.change(dialog.getByLabelText("What's on your mind?"), {
     target: { value: "Sent from the navbar" },
   });
+  expect(dialog.getByText("20/500")).toBeTruthy();
   fireEvent.click(dialog.getByRole("button", { name: "Post" }));
 
   expect(await screen.findByText("Sent from the navbar")).toBeTruthy();
@@ -487,4 +518,54 @@ it("offers a retry when the feed cannot be loaded", async () => {
 
   expect(await screen.findByText("Back online")).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("publishes an image-only post and uploads the attachment first", async () => {
+  const published = buildPost({
+    id: 99,
+    content: "",
+    images: ["https://res.cloudinary.com/demo/image/upload/one"],
+  });
+  const fetch = stubFetch(
+    ...sessionRoutes,
+    catalogRoute,
+    route("/images/attachment", () =>
+      okJson({ url: "https://res.cloudinary.com/demo/one", publicId: "one" }),
+    ),
+    route("/posts", () => okJson({ post: published })),
+    feedRoute({ team: [] }),
+  );
+  openFeed();
+  await screen.findByLabelText("What's on your mind?");
+
+  fireEvent.focus(composer().getByLabelText("What's on your mind?"));
+  expect(composer().getByRole("button", { name: "Post" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+
+  fireEvent.change(composer().getByLabelText("Images"), {
+    target: { files: [imageFile()] },
+  });
+  expect(composer().getByAltText("pitch.png")).toBeTruthy();
+
+  fireEvent.click(composer().getByRole("button", { name: "Post" }));
+
+  await waitFor(() =>
+    expect(
+      within(screen.getByRole("list", { name: "Posts" })).getAllByRole("img", {
+        name: /Images by/,
+      }),
+    ).toHaveLength(1),
+  );
+  expect(fetch).toHaveBeenCalledWith(
+    "http://localhost:4000/images/attachment",
+    expect.objectContaining({ method: "POST" }),
+  );
+  expect(fetch).toHaveBeenCalledWith(
+    "http://localhost:4000/posts",
+    expect.objectContaining({
+      body: JSON.stringify({ content: "", teamIds: [], images: ["one"] }),
+    }),
+  );
 });

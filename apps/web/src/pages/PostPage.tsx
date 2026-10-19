@@ -52,9 +52,9 @@ function PostPage() {
     );
   }
 
-  function publish(content: string) {
+  function publish(content: string, files: File[]) {
     return comments
-      .publish(content, composer?.parentId ?? null)
+      .publish(content, composer?.parentId ?? null, files)
       .then(() => changeCommentCount(1));
   }
 

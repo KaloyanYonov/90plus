@@ -16,6 +16,8 @@ import {
 } from "../schemas/commentSchemas.js";
 import { encodeCursor } from "../schemas/cursor.js";
 import { idParamSchema } from "../schemas/params.js";
+import { deleteImage } from "../services/cloudinary.js";
+import { ownsImages } from "./images.js";
 import { toCommentResponse } from "./serializers.js";
 
 export const commentsRouter = new Router();
@@ -89,11 +91,14 @@ commentsRouter.post("/posts/:postId/comments", requireAuth, async (ctx) => {
     return;
   }
 
+  if (!ownsImages(ctx, parsed.data.images)) return;
+
   const comment = await createComment({
     postId,
     userId: ctx.state.userId,
     parentId: parsed.data.parentId,
     content: parsed.data.content,
+    images: parsed.data.images,
   });
 
   if (comment === "post-not-found") {
@@ -125,6 +130,14 @@ commentsRouter.delete("/comments/:commentId", requireAuth, async (ctx) => {
     ctx.status = 403;
     ctx.body = { error: "You cannot delete this comment" };
     return;
+  }
+
+  for (const publicId of result.images) {
+    try {
+      await deleteImage(publicId);
+    } catch (error) {
+      ctx.app.emit("error", error, ctx);
+    }
   }
 
   ctx.body = { removed: result.removed };

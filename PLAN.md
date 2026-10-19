@@ -88,7 +88,7 @@ Shown once, right after the first login.
   - Backend:
     - View own and other users' profiles endpoint: name, avatar, cover, favourite team
     - Edit profile endpoint (name, favourite team)
-    - Avatar upload endpoints, with image type and size checks Example: Imagekit
+    - Avatar and cover upload endpoints, with image type and size checks. Images are stored in Cloudinary, signed server side
   - Frontend:
     - Profile page showing name, avatar, cover, favourite team
     - Edit profile form
@@ -98,7 +98,7 @@ Shown once, right after the first login.
 
 ### [ ] Posts and Feed
   - Backend:
-    - Create post endpoint (text only for MVP, with a length limit)
+    - Create post endpoint (text with a length limit, plus up to 4 uploaded images)
     - Post visibility: public or followers-only
     - Post tagging: attach one or more teams to a post (`post_teams` join table)
     - Feed endpoints:
@@ -108,7 +108,7 @@ Shown once, right after the first login.
     - Pagination is cursor-based (`created_at` plus `id`), not offset-based, so infinite scroll does not skip or repeat posts
     - Followers-only posts are filtered out of every feed for users who are not allowed to see them
   - Frontend:
-    - Create post form with visibility and team tagging
+    - Create post form with visibility, team tagging and image attachments
     - Feed views: team, global, and following
     - Infinite scroll with a loading state and an empty state
 
@@ -116,7 +116,7 @@ Shown once, right after the first login.
 ### [ ] Comments
   - Backend:
     - `comments` table: post, author, nullable parent comment, body, created at
-    - Create comment endpoint (text only, with a length limit)
+    - Create comment endpoint (text with a length limit, plus up to 4 uploaded images)
     - Threads are one level deep: replying to a reply joins the parent's thread instead of nesting further
     - List endpoints:
       - **Post comments:** top-level comments on a post, newest first

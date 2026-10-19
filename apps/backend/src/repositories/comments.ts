@@ -1,5 +1,6 @@
 import { db } from "../db.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
+import { findCommentImages, insertCommentImages } from "./images.js";
 import {
   emptyReactionSummary,
   summarizeCommentReactions,
@@ -13,6 +14,7 @@ export interface Comment {
   content: string;
   created_at: Date;
   author: Author;
+  images: string[];
   reply_count: number;
   reactions: ReactionSummary;
 }
@@ -22,6 +24,7 @@ export interface CreateCommentInput {
   userId: number;
   parentId: number | null;
   content: string;
+  images: string[];
 }
 
 export interface CommentPageOptions {
@@ -94,6 +97,10 @@ export async function createComment(
       .returning(["id", "post_id", "parent_id", "content", "created_at"])
       .executeTakeFirstOrThrow();
 
+    if (input.images.length > 0) {
+      await insertCommentImages(trx, comment.id, input.images);
+    }
+
     const author = await trx
       .selectFrom("users")
       .leftJoin(
@@ -108,6 +115,7 @@ export async function createComment(
     return {
       ...comment,
       author: toAuthor(author),
+      images: input.images,
       reply_count: 0,
       reactions: emptyReactionSummary(),
     } satisfies Comment;
@@ -195,9 +203,9 @@ export async function deleteComment(commentId: number, userId: number) {
       return "forbidden" as const;
     }
 
-    const removed = await trx
+    const doomed = await trx
       .selectFrom("comments")
-      .select((eb) => eb.fn.countAll<string>().as("count"))
+      .select("id")
       .where((eb) =>
         eb.or([
           eb("id", "=", commentId),
@@ -212,13 +220,24 @@ export async function deleteComment(commentId: number, userId: number) {
           ),
         ]),
       )
-      .executeTakeFirstOrThrow();
+      .execute();
+
+    const images = await trx
+      .selectFrom("comment_images")
+      .select("public_id")
+      .where(
+        "comment_id",
+        "in",
+        doomed.map((row) => row.id),
+      )
+      .execute();
 
     await trx.deleteFrom("comments").where("id", "=", commentId).execute();
 
     return {
       postId: comment.post_id,
-      removed: Number(removed.count),
+      removed: doomed.length,
+      images: images.map((row) => row.public_id),
     };
   });
 }
@@ -243,8 +262,9 @@ async function hydrateComments(
   viewerId: number,
 ): Promise<Comment[]> {
   const commentIds = rows.map((row) => row.id);
-  const [replyCounts, reactions] = await Promise.all([
+  const [replyCounts, images, reactions] = await Promise.all([
     countRepliesByParentIds(commentIds),
+    findCommentImages(commentIds),
     summarizeCommentReactions(commentIds, viewerId),
   ]);
 
@@ -255,6 +275,7 @@ async function hydrateComments(
     content: row.content,
     created_at: row.created_at,
     author: toAuthor(row),
+    images: images.get(row.id) ?? [],
     reply_count: replyCounts.get(row.id) ?? 0,
     reactions: reactions.get(row.id) ?? emptyReactionSummary(),
   }));

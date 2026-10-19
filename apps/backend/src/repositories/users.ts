@@ -11,6 +11,7 @@ type ProfileUpdate = Updateable<
     | "last_name"
     | "bio"
     | "profile_picture_url"
+    | "cover_picture_url"
     | "favorite_team_id"
   >
 >;
@@ -33,6 +34,7 @@ export function findFavoriteTeamId(id: number) {
 
 export interface Profile extends Author {
   bio: string | null;
+  cover_picture_url: string | null;
 }
 
 export async function findProfileById(
@@ -45,11 +47,21 @@ export async function findProfileById(
       "favorite_teams.id",
       "users.favorite_team_id",
     )
-    .select(["users.bio as bio", ...authorColumns])
+    .select([
+      "users.bio as bio",
+      "users.cover_picture_url as cover_picture_url",
+      ...authorColumns,
+    ])
     .where("users.id", "=", id)
     .executeTakeFirst();
 
-  return row && { ...toAuthor(row), bio: row.bio };
+  return (
+    row && {
+      ...toAuthor(row),
+      bio: row.bio,
+      cover_picture_url: row.cover_picture_url,
+    }
+  );
 }
 
 export async function updateProfileById(id: number, profile: ProfileUpdate) {

@@ -13,13 +13,37 @@ import EditProfilePage from "./EditProfilePage";
 import TeamsProvider from "../context/TeamsProvider";
 import {
   catalogRoute,
+  errJson,
   okJson,
   profile,
   realMadrid,
   stubFetch,
+  stubObjectUrls,
   viewerRoute,
   type FetchRoute,
 } from "../test/fixtures";
+
+const COVER_URL = "https://res.cloudinary.com/demo/image/upload/v2/cover.png";
+
+stubObjectUrls();
+
+function imageRoute(image: string, respond: () => ReturnType<typeof okJson>) {
+  return ((url, init) =>
+    url.pathname.endsWith(`/images/${image}`) && init?.method === "POST"
+      ? respond()
+      : null) satisfies FetchRoute;
+}
+
+function save() {
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+}
+
+function pick(label: string, file: File) {
+  fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } });
+}
+
+const pngFile = (name = "alex.png", type = "image/png") =>
+  new File(["binary"], name, { type });
 
 const profileRoute: FetchRoute = (url) =>
   url.pathname.endsWith(`/users/${profile.id}`)
@@ -62,8 +86,8 @@ describe("EditProfilePage", () => {
     expect(screen.getByDisplayValue("Smith")).toBeTruthy();
     expect(screen.getByDisplayValue("Gooner since 2004.")).toBeTruthy();
     expect(
-      screen.getByDisplayValue("https://example.com/alex.png"),
-    ).toBeTruthy();
+      screen.getByAltText("Alex Smith profile picture").getAttribute("src"),
+    ).toBe("https://example.com/alex.png");
     expect(screen.getByAltText("Arsenal FC crest")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Favorite team"), {
@@ -92,6 +116,7 @@ describe("EditProfilePage", () => {
             lastName: "Smith",
             bio: "Updated bio",
             profilePictureUrl: "https://example.com/alex.png",
+            coverPictureUrl: null,
             favoriteTeamId: realMadrid.id,
           }),
         }),
@@ -181,6 +206,111 @@ describe("EditProfilePage", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Favorite team not found",
+    );
+    expect(screen.queryByRole("heading", { name: "Profile page" })).toBeNull();
+  });
+
+  it("previews a picked cover and uploads it only when the form is saved", async () => {
+    const fetch = stubFetch(
+      viewerRoute,
+      profileRoute,
+      catalogRoute,
+      saveRoute,
+      imageRoute("cover", () => okJson({ url: COVER_URL })),
+    );
+    openEditProfile();
+
+    expect(await screen.findByDisplayValue("Alex")).toBeTruthy();
+    expect(screen.queryByAltText("Alex Smith cover picture")).toBeNull();
+
+    pick("Cover picture", pngFile("cover.png"));
+
+    const cover = await screen.findByAltText("Alex Smith cover picture");
+    expect(cover.getAttribute("src")).toContain("blob:preview");
+    expect(fetch).not.toHaveBeenCalledWith(
+      "http://localhost:4000/images/cover",
+      expect.anything(),
+    );
+
+    save();
+
+    await screen.findByRole("heading", { name: "Profile page" });
+    expect(fetch).toHaveBeenCalledWith(
+      "http://localhost:4000/images/cover",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "image/png" },
+      }),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "http://localhost:4000/me/profile",
+      expect.objectContaining({
+        body: expect.stringContaining(`"coverPictureUrl":"${COVER_URL}"`),
+      }),
+    );
+  });
+
+  it("clears the profile picture on save without uploading anything", async () => {
+    const fetch = stubProfileFetch();
+    openEditProfile();
+
+    expect(
+      await screen.findByAltText("Alex Smith profile picture"),
+    ).toHaveProperty("tagName", "IMG");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove profile picture" }),
+    );
+
+    expect(
+      screen.getByLabelText("Alex Smith profile picture").textContent,
+    ).toBe("AS");
+    expect(
+      screen.queryByRole("button", { name: "Remove profile picture" }),
+    ).toBeNull();
+
+    save();
+
+    await screen.findByRole("heading", { name: "Profile page" });
+    expect(fetch).toHaveBeenCalledWith(
+      "http://localhost:4000/me/profile",
+      expect.objectContaining({
+        body: expect.stringContaining(`"profilePictureUrl":null`),
+      }),
+    );
+  });
+
+  it("rejects an unsupported file before it reaches the form", async () => {
+    stubProfileFetch();
+    openEditProfile();
+
+    expect(await screen.findByDisplayValue("Alex")).toBeTruthy();
+    pick("Cover picture", pngFile("team.gif", "image/gif"));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Pick a JPEG, PNG or WebP image.",
+    );
+    expect(screen.queryByAltText("Alex Smith cover picture")).toBeNull();
+  });
+
+  it("keeps you on the form when the upload is refused while saving", async () => {
+    stubFetch(
+      viewerRoute,
+      profileRoute,
+      catalogRoute,
+      saveRoute,
+      imageRoute("avatar", () =>
+        errJson(413, { error: "Image must be smaller than 5MB" }),
+      ),
+    );
+    openEditProfile();
+
+    expect(await screen.findByDisplayValue("Alex")).toBeTruthy();
+    pick("Profile picture", pngFile());
+    save();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Image must be smaller than 5MB",
     );
     expect(screen.queryByRole("heading", { name: "Profile page" })).toBeNull();
   });

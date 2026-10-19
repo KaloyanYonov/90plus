@@ -1,3 +1,4 @@
+import { imageUrl } from "../constants/images.js";
 import type { Author } from "../repositories/authors.js";
 import type { Comment } from "../repositories/comments.js";
 import type { Post } from "../repositories/posts.js";
@@ -37,6 +38,7 @@ export function toProfileResponse(profile: Profile) {
   return {
     ...toAuthorResponse(profile),
     bio: profile.bio,
+    coverPictureUrl: profile.cover_picture_url,
     favoriteTeam: team && { id: team.id, ...toTeamResponse(team) },
   };
 }
@@ -55,6 +57,7 @@ export function toPostResponse(post: Post) {
     createdAt: post.created_at.toISOString(),
     author: toAuthorResponse(post.author),
     teams: post.teams.map((team) => ({ id: team.id, ...toTeamResponse(team) })),
+    images: post.images.map(imageUrl),
     commentCount: post.comment_count,
     reactions: toReactionsResponse(post.reactions),
   };
@@ -68,6 +71,7 @@ export function toCommentResponse(comment: Comment) {
     content: comment.content,
     createdAt: comment.created_at.toISOString(),
     author: toAuthorResponse(comment.author),
+    images: comment.images.map(imageUrl),
     replyCount: comment.reply_count,
     reactions: toReactionsResponse(comment.reactions),
   };

@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import Avatar from "../Avatar";
+import ImageGrid from "../ImageGrid";
 import PostAuthorInfo from "./PostAuthorInfo";
 import ReactionBar from "../reactions/ReactionBar";
 import CommentIcon from "../icons/CommentIcon";
@@ -46,7 +47,11 @@ function PostCard({
         </time>
       </header>
 
-      <p className="mt-3 break-words whitespace-pre-line">{post.content}</p>
+      {post.content && (
+        <p className="mt-3 break-words whitespace-pre-line">{post.content}</p>
+      )}
+
+      <ImageGrid images={post.images} label={`Images by ${displayName}`} />
 
       {post.teams.length > 0 && (
         <ul aria-label="Tagged teams" className="mt-3 flex flex-wrap gap-2">

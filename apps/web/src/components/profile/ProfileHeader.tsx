@@ -12,18 +12,27 @@ function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
   const displayName = profileDisplayName(profile);
 
   return (
-    <header className="flex flex-wrap items-center gap-5">
-      <Avatar name={displayName} pictureUrl={profile.profilePictureUrl} />
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-2xl font-bold">{displayName}</h1>
-        <p className="mt-1 truncate text-ink-soft">@{profile.username}</p>
-      </div>
-      {isOwnProfile && (
-        <Button to="/profile/edit" size="lg">
-          Edit profile
-        </Button>
+    <>
+      {profile.coverPictureUrl && (
+        <img
+          src={profile.coverPictureUrl}
+          alt={`${displayName} cover picture`}
+          className="mb-5 h-40 w-full rounded-lg border border-line object-cover"
+        />
       )}
-    </header>
+      <header className="flex flex-wrap items-center gap-5">
+        <Avatar name={displayName} pictureUrl={profile.profilePictureUrl} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-bold">{displayName}</h1>
+          <p className="mt-1 truncate text-ink-soft">@{profile.username}</p>
+        </div>
+        {isOwnProfile && (
+          <Button to="/profile/edit" size="lg">
+            Edit profile
+          </Button>
+        )}
+      </header>
+    </>
   );
 }
 

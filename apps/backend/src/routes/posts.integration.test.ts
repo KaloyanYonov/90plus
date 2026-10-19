@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, expect, it } from "@jest/globals";
 import { createTestDatabase } from "../test/database.js";
 import { startTestServer } from "../test/server.js";
@@ -136,6 +137,7 @@ it("creates a post with its tagged teams and serves it on the global feed", asyn
         crestUrl: null,
       },
     ],
+    images: [],
     commentCount: 0,
     reactions: { counts: { like: 0, dislike: 0 }, viewerReaction: null },
   });
@@ -226,3 +228,32 @@ it.each(["/posts", "/feed/global", "/feed/team"])(
     expect(response.status).toBe(401);
   },
 );
+
+it("attaches your own uploaded images to a post and refuses anyone else's", async () => {
+  const mine = [1, 2].map(
+    () => `90plus/attachments/${viewerId}/${randomUUID()}`,
+  );
+  const theirs = `90plus/attachments/${otherId}/${randomUUID()}`;
+
+  const created = await post("/posts", { content: "Matchday", images: mine });
+  expect(created.status).toBe(201);
+  expect((await created.json()).post.images).toEqual(
+    mine.map((publicId) => expect.stringContaining(publicId)),
+  );
+
+  const imagesOnly = await post("/posts", { content: "", images: [mine[0]] });
+  expect(imagesOnly.status).toBe(201);
+  expect((await post("/posts", { content: "" })).status).toBe(400);
+
+  const refused = await post("/posts", { content: "Nope", images: [theirs] });
+  expect(refused.status).toBe(400);
+  expect(await refused.json()).toEqual({
+    error: "Images must be ones you uploaded",
+  });
+
+  const tooMany = await post("/posts", {
+    content: "Nope",
+    images: Array.from({ length: 5 }, () => mine[0]),
+  });
+  expect(tooMany.status).toBe(400);
+});

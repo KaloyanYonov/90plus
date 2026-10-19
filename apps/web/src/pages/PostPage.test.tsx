@@ -16,14 +16,18 @@ import {
   buildPost,
   commentsRoute,
   errJson,
+  imageFile,
   okJson,
   postAuthor,
   postRoute,
   repliesRoute,
   route,
   stubFetch,
+  stubObjectUrls,
   viewerRoute,
 } from "../test/fixtures";
+
+stubObjectUrls();
 
 afterEach(() => {
   cleanup();
@@ -84,9 +88,13 @@ it("publishes a comment through the modal and bumps the count", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Add comment" }));
 
   const form = await screen.findByRole("form", { name: "Add a comment" });
+  expect(within(form).getByTitle("Add images").parentElement).toBe(
+    within(form).getByText("0/500").parentElement,
+  );
   fireEvent.change(within(form).getByLabelText(/your comment/i), {
     target: { value: "First!" },
   });
+  expect(within(form).getByText("6/500")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Comment" }));
 
   const list = await commentList();
@@ -97,6 +105,7 @@ it("publishes a comment through the modal and bumps the count", async () => {
   expect(JSON.parse(String(sent?.[1]?.body))).toEqual({
     content: "First!",
     parentId: null,
+    images: [],
   });
 });
 
@@ -152,6 +161,7 @@ it("prefills the modal when replying and sends the replied-to comment as parent"
     expect(JSON.parse(String(sent?.[1]?.body))).toEqual({
       content: "@sam yes",
       parentId: 2,
+      images: [],
     });
   });
 });
@@ -314,4 +324,48 @@ it("reports a post that could not be found", async () => {
   openPost();
 
   expect(await screen.findByText("This post does not exist.")).toBeTruthy();
+});
+
+it("uploads an attached image with a comment and shows it in the thread", async () => {
+  const image = "https://res.cloudinary.com/demo/image/upload/one";
+  const fetch = stubFetch(
+    postRoute(post),
+    viewerRoute,
+    commentsRoute({ 5: [] }),
+    route("/images/attachment", () => okJson({ url: image, publicId: "one" })),
+    (url, init) =>
+      url.pathname.endsWith("/posts/5/comments") && init?.method === "POST"
+        ? okJson({
+            comment: buildComment({
+              id: 9,
+              postId: 5,
+              content: "Look",
+              images: [image],
+            }),
+          })
+        : null,
+  );
+  openPost();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Add comment" }));
+  const form = await screen.findByRole("form", { name: "Add a comment" });
+  fireEvent.change(within(form).getByLabelText(/your comment/i), {
+    target: { value: "Look" },
+  });
+  fireEvent.change(within(form).getByLabelText("Images"), {
+    target: { files: [imageFile()] },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+
+  const list = await commentList();
+  await waitFor(() =>
+    expect(
+      list.getByRole("img", { name: /Images by/ }).getAttribute("src"),
+    ).toBe(image),
+  );
+  const sent = fetch.mock.calls.find(
+    ([url, init]) =>
+      String(url).endsWith("/comments") && init?.method === "POST",
+  );
+  expect(JSON.parse(String(sent?.[1]?.body)).images).toEqual(["one"]);
 });

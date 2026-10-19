@@ -12,6 +12,7 @@ export interface UsersTable {
   bio: string | null;
   favorite_team_id: number | null;
   profile_picture_url: string | null;
+  cover_picture_url: string | null;
   created_at: Generated<Date>;
 }
 
@@ -23,7 +24,9 @@ export interface Database {
   team_leagues: TeamLeaguesTable;
   posts: PostsTable;
   post_teams: PostTeamsTable;
+  post_images: PostImagesTable;
   comments: CommentsTable;
+  comment_images: CommentImagesTable;
   post_reactions: PostReactionsTable;
   comment_reactions: CommentReactionsTable;
 }
@@ -71,6 +74,18 @@ export interface PostsTable {
 export interface PostTeamsTable {
   post_id: number;
   team_id: number;
+}
+
+export interface PostImagesTable {
+  post_id: number;
+  public_id: string;
+  position: number;
+}
+
+export interface CommentImagesTable {
+  comment_id: number;
+  public_id: string;
+  position: number;
 }
 
 export interface CommentsTable {

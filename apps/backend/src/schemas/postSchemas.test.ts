@@ -11,13 +11,14 @@ describe("createPostSchema", () => {
     expect(createPostSchema.parse({ content: "  What a goal  " })).toEqual({
       content: "What a goal",
       teamIds: [],
+      images: [],
     });
   });
 
   it("drops duplicate team tags", () => {
     expect(
       createPostSchema.parse({ content: "Derby day", teamIds: [7, 7, 3] }),
-    ).toEqual({ content: "Derby day", teamIds: [7, 3] });
+    ).toEqual({ content: "Derby day", teamIds: [7, 3], images: [] });
   });
 
   it.each([

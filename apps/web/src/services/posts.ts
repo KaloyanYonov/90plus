@@ -37,6 +37,7 @@ export interface Post {
   createdAt: string;
   author: PostAuthor;
   teams: PostTeam[];
+  images: string[];
   commentCount: number;
   reactions: Reactions;
 }
@@ -49,6 +50,7 @@ export interface FeedPage {
 export interface NewPost {
   content: string;
   teamIds: number[];
+  images: string[];
 }
 
 export async function fetchFeed(

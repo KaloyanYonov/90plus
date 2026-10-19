@@ -1,3 +1,5 @@
+import { uploadImage } from "./images";
+
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
 export interface CurrentUser {
@@ -21,6 +23,7 @@ export interface UserProfile {
   lastName: string | null;
   bio: string | null;
   profilePictureUrl: string | null;
+  coverPictureUrl: string | null;
   favoriteTeam: ProfileTeam | null;
 }
 
@@ -29,8 +32,11 @@ export interface ProfileUpdate {
   lastName: string | null;
   bio: string | null;
   profilePictureUrl: string | null;
+  coverPictureUrl: string | null;
   favoriteTeamId: number | null;
 }
+
+export type ProfileImage = "avatar" | "cover";
 
 export async function fetchCurrentUser(): Promise<CurrentUser> {
   const response = await fetch(`${API_URL}/me`, { credentials: "include" });
@@ -60,4 +66,11 @@ export async function updateMyProfile(profile: ProfileUpdate): Promise<void> {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.error ?? "Could not save your profile");
   }
+}
+
+export function uploadProfileImage(
+  image: ProfileImage,
+  file: File,
+): Promise<string> {
+  return uploadImage(image, file).then((uploaded) => uploaded.url);
 }

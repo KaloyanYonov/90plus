@@ -89,6 +89,8 @@ Everything the app needs is in `.env`.
 - `JWT_SECRET` signs the login tokens. You must change it!!!
 - `FRONTEND_URL` is the address the web app runs on. It's `http://localhost:5173` by default.
 - `FOOTBALL_DATA_API_KEY` is for the external API: football-data.org.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` are for
+  profile picture and cover uploads.
 
 Don't commit your `.env` file. It's already in `.gitignore`.
 
@@ -125,6 +127,37 @@ in the root `.env`, run the sync inside the container:
 ```bash
 docker compose exec backend npm run sync:teams
 ```
+
+## Profile images
+
+Profile pictures and covers are stored in Cloudinary. Create an account at
+[cloudinary.com](https://cloudinary.com), open Settings > API Keys in the
+console, and copy the cloud name along with the Root key pair into the root
+`.env` file:
+
+```dotenv
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+```
+
+The browser never talks to Cloudinary. When the edit form is saved, it posts the
+raw image bytes to `POST /images/avatar` or `POST /images/cover`; the backend
+checks the format and the size (5MB for avatars, 8MB for covers), signs an
+upload with the secret, and returns the URL. Nothing is stored on the user until
+`PATCH /me/profile` saves that URL along with the rest of the form, and the
+patch only accepts URLs that match the caller's own public id.
+
+Posts and comments take up to four images each. The composer uploads them to
+`POST /images/attachment` when you publish, and sends the returned public ids
+with the post or comment; the create endpoints only accept ids under the
+caller's own `90plus/attachments/<user id>/` prefix. Deleting a comment deletes
+its images, and its replies' images, from Cloudinary.
+
+Each user has one fixed public id per profile image, `90plus/avatars/<user id>` and
+`90plus/covers/<user id>`, so a new upload replaces the old file instead of
+piling up copies. Saving the profile with a picture set to `null` clears the
+column and deletes the file from Cloudinary.
 
 ## Database migrations
 

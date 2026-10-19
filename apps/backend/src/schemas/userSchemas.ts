@@ -13,18 +13,21 @@ export const userIdParamsSchema = z.object({
 const optionalProfileText = (max: number) =>
   z.string().trim().min(1).max(max).nullable().optional();
 
+const uploadedImageUrl = z
+  .string()
+  .trim()
+  .url()
+  .refine((url) => /^https:\/\//i.test(url))
+  .nullable()
+  .optional();
+
 export const updateProfileSchema = z
   .object({
     firstName: optionalProfileText(50),
     lastName: optionalProfileText(50),
     bio: z.string().trim().max(500).nullable().optional(),
-    profilePictureUrl: z
-      .string()
-      .trim()
-      .url()
-      .refine((url) => /^https?:\/\//i.test(url))
-      .nullable()
-      .optional(),
+    profilePictureUrl: uploadedImageUrl,
+    coverPictureUrl: uploadedImageUrl,
     favoriteTeamId: z.number().int().positive().nullable().optional(),
   })
   .strict()

@@ -33,6 +33,7 @@ const storedUser: User = {
   bio: null,
   favorite_team_id: null,
   profile_picture_url: null,
+  cover_picture_url: null,
   created_at: new Date("2026-10-08T00:00:00Z"),
 };
 
