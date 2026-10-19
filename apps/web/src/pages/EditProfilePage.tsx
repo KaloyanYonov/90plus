@@ -153,10 +153,13 @@ function EditProfilePage() {
             variant="primary"
             disabled={isSaving}
             aria-busy={isSaving}
+            size="lg"
           >
             {isSaving ? "Saving..." : "Save changes"}
           </Button>
-          <Button to={`/profile/${profile.id}`}>Cancel</Button>
+          <Button size="lg" to={`/profile/${profile.id}`}>
+            Cancel
+          </Button>
         </div>
       </form>
     </>

@@ -84,7 +84,7 @@ function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
             <span className="min-w-0 flex-1 truncate font-semibold">
               {selected.name}
             </span>
-            <Button size="sm" onClick={() => onSelect(null)}>
+            <Button size="md" onClick={() => onSelect(null)}>
               Remove
             </Button>
           </>

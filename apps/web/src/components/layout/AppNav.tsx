@@ -41,7 +41,7 @@ function AppNav() {
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 z-20 flex flex-wrap items-center gap-1 border-b border-line bg-midnight px-4 py-2 xl:fixed xl:inset-y-0 xl:left-0 xl:w-60 xl:flex-col xl:items-stretch xl:gap-2 xl:border-r xl:border-b-0 xl:px-3 xl:py-6"
+      className="sticky top-0 z-20 flex flex-wrap items-center gap-1 border-b border-line bg-midnight px-4 py-2 xl:fixed xl:inset-y-0 xl:left-0 xl:w-60 xl:flex-col xl:items-stretch xl:gap-2 xl:border-r xl:border-b-0 xl:px-1 xl:py-6"
     >
       <Link
         to="/dashboard"
