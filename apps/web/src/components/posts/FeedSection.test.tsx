@@ -170,7 +170,9 @@ it("keeps the inline composer collapsed until it is focused", async () => {
   expect(
     composer()
       .getByTitle("Add images")
-      .parentElement?.contains(composer().getByRole("button", { name: "Post" })),
+      .parentElement?.contains(
+        composer().getByRole("button", { name: "Post" }),
+      ),
   ).toBe(true);
   expect(
     composer()
