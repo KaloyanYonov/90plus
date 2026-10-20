@@ -4,23 +4,39 @@ import {
   MAX_IMAGE_BYTES,
   PROFILE_IMAGES,
   attachmentPublicId,
-  isAttachmentPublicId,
+  isAttachmentUrl,
   profileImagePublicId,
+  publicIdFromUrl,
   type UploadKind,
 } from "../constants/images.js";
 import { requireAuth } from "../middleware/requireAuth.js";
-import { uploadImage } from "../services/cloudinary.js";
+import { deleteImage, uploadImage } from "../services/cloudinary.js";
 import { detectImageFormat, readUploadBody } from "../utils/images.js";
 
 export const imagesRouter = new Router();
 
-export function ownsImages(ctx: Context, publicIds: string[]) {
-  if (publicIds.every((id) => isAttachmentPublicId(id, ctx.state.userId))) {
+export function ownsImages(ctx: Context, urls: string[]) {
+  if (urls.every((url) => isAttachmentUrl(url, ctx.state.userId))) {
     return true;
   }
   ctx.status = 400;
   ctx.body = { error: "Images must be ones you uploaded" };
   return false;
+}
+
+export async function discardImages(ctx: Context, urls: string[]) {
+  try {
+    for (const url of urls) {
+      const publicId = publicIdFromUrl(url);
+      if (publicId) await deleteImage(publicId);
+    }
+    return true;
+  } catch (error) {
+    ctx.app.emit("error", error, ctx);
+    ctx.status = 502;
+    ctx.body = { error: "Could not remove the images. Please try again." };
+    return false;
+  }
 }
 
 async function upload(ctx: Context, kind: UploadKind, publicId: string) {

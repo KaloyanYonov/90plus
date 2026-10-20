@@ -1,7 +1,6 @@
 import { db } from "../db.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
 import { countCommentsByPostIds } from "./comments.js";
-import { findPostImages, insertPostImages } from "./images.js";
 import {
   emptyReactionSummary,
   summarizePostReactions,
@@ -48,6 +47,7 @@ export interface FeedPage {
 const postColumns = [
   "posts.id as id",
   "posts.content as content",
+  "posts.images as images",
   "posts.created_at as created_at",
 ] as const;
 
@@ -84,13 +84,13 @@ export async function createPost(
 
     const post = await trx
       .insertInto("posts")
-      .values({ user_id: input.userId, content: input.content })
+      .values({
+        user_id: input.userId,
+        content: input.content,
+        images: input.images,
+      })
       .returning("id")
       .executeTakeFirstOrThrow();
-
-    if (input.images.length > 0) {
-      await insertPostImages(trx, post.id, input.images);
-    }
 
     if (input.teamIds.length > 0) {
       await trx
@@ -183,13 +183,11 @@ async function hydratePosts(
   if (rows.length === 0) return [];
 
   const postIds = rows.map((row) => row.id);
-  const [teamsByPost, imagesByPost, commentCounts, reactions] =
-    await Promise.all([
-      findTeamsByPostIds(postIds),
-      findPostImages(postIds),
-      countCommentsByPostIds(postIds),
-      summarizePostReactions(postIds, viewerId),
-    ]);
+  const [teamsByPost, commentCounts, reactions] = await Promise.all([
+    findTeamsByPostIds(postIds),
+    countCommentsByPostIds(postIds),
+    summarizePostReactions(postIds, viewerId),
+  ]);
 
   return rows.map((row) => ({
     id: row.id,
@@ -197,7 +195,7 @@ async function hydratePosts(
     created_at: row.created_at,
     author: toAuthor(row),
     teams: teamsByPost.get(row.id) ?? [],
-    images: imagesByPost.get(row.id) ?? [],
+    images: row.images,
     comment_count: commentCounts.get(row.id) ?? 0,
     reactions: reactions.get(row.id) ?? emptyReactionSummary(),
   }));

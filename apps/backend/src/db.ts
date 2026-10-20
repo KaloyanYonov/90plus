@@ -24,9 +24,7 @@ export interface Database {
   team_leagues: TeamLeaguesTable;
   posts: PostsTable;
   post_teams: PostTeamsTable;
-  post_images: PostImagesTable;
   comments: CommentsTable;
-  comment_images: CommentImagesTable;
   post_reactions: PostReactionsTable;
   comment_reactions: CommentReactionsTable;
 }
@@ -68,6 +66,7 @@ export interface PostsTable {
   id: Generated<number>;
   user_id: number;
   content: string;
+  images: Generated<string[]>;
   created_at: Generated<Date>;
 }
 
@@ -76,24 +75,13 @@ export interface PostTeamsTable {
   team_id: number;
 }
 
-export interface PostImagesTable {
-  post_id: number;
-  public_id: string;
-  position: number;
-}
-
-export interface CommentImagesTable {
-  comment_id: number;
-  public_id: string;
-  position: number;
-}
-
 export interface CommentsTable {
   id: Generated<number>;
   post_id: number;
   user_id: number;
   parent_id: number | null;
   content: string;
+  images: Generated<string[]>;
   created_at: Generated<Date>;
 }
 

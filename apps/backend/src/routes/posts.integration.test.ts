@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, expect, it } from "@jest/globals";
+import { stubCloudinary } from "../test/cloudinary.js";
 import { createTestDatabase } from "../test/database.js";
 import { startTestServer } from "../test/server.js";
 
@@ -10,6 +11,8 @@ let otherId: number;
 let cookieHeader: string;
 let arsenalId: number;
 let chelseaId: number;
+
+const cloudinary = stubCloudinary();
 
 const viewer = { email: "viewer@example.com", password: "password" };
 const other = { email: "other@example.com", password: "password" };
@@ -24,6 +27,11 @@ function post(path: string, body: unknown, cookie = cookieHeader) {
 
 function get(path: string, cookie = cookieHeader) {
   return fetch(`${server.baseUrl}${path}`, { headers: { Cookie: cookie } });
+}
+
+function attachment(userId: number) {
+  const publicId = `90plus/attachments/${userId}/${randomUUID()}`;
+  return { publicId, url: cloudinary.url(publicId) };
 }
 
 async function register(credentials: typeof viewer, username: string) {
@@ -94,6 +102,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  cloudinary.restore();
   try {
     await server?.close();
   } finally {
@@ -230,16 +239,12 @@ it.each(["/posts", "/feed/global", "/feed/team"])(
 );
 
 it("attaches your own uploaded images to a post and refuses anyone else's", async () => {
-  const mine = [1, 2].map(
-    () => `90plus/attachments/${viewerId}/${randomUUID()}`,
-  );
-  const theirs = `90plus/attachments/${otherId}/${randomUUID()}`;
+  const mine = [1, 2].map(() => attachment(viewerId).url);
+  const theirs = attachment(otherId).url;
 
   const created = await post("/posts", { content: "Matchday", images: mine });
   expect(created.status).toBe(201);
-  expect((await created.json()).post.images).toEqual(
-    mine.map((publicId) => expect.stringContaining(publicId)),
-  );
+  expect((await created.json()).post.images).toEqual(mine);
 
   const imagesOnly = await post("/posts", { content: "", images: [mine[0]] });
   expect(imagesOnly.status).toBe(201);

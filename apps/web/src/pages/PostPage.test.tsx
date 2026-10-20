@@ -367,5 +367,5 @@ it("uploads an attached image with a comment and shows it in the thread", async 
     ([url, init]) =>
       String(url).endsWith("/comments") && init?.method === "POST",
   );
-  expect(JSON.parse(String(sent?.[1]?.body)).images).toEqual(["one"]);
+  expect(JSON.parse(String(sent?.[1]?.body)).images).toEqual([image]);
 });

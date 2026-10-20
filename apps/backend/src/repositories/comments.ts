@@ -1,6 +1,5 @@
 import { db } from "../db.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
-import { findCommentImages, insertCommentImages } from "./images.js";
 import {
   emptyReactionSummary,
   summarizeCommentReactions,
@@ -43,6 +42,7 @@ const commentColumns = [
   "comments.post_id as post_id",
   "comments.parent_id as parent_id",
   "comments.content as content",
+  "comments.images as images",
   "comments.created_at as created_at",
 ] as const;
 
@@ -93,13 +93,17 @@ export async function createComment(
         user_id: input.userId,
         parent_id: parentId,
         content: input.content,
+        images: input.images,
       })
-      .returning(["id", "post_id", "parent_id", "content", "created_at"])
+      .returning([
+        "id",
+        "post_id",
+        "parent_id",
+        "content",
+        "images",
+        "created_at",
+      ])
       .executeTakeFirstOrThrow();
-
-    if (input.images.length > 0) {
-      await insertCommentImages(trx, comment.id, input.images);
-    }
 
     const author = await trx
       .selectFrom("users")
@@ -115,7 +119,6 @@ export async function createComment(
     return {
       ...comment,
       author: toAuthor(author),
-      images: input.images,
       reply_count: 0,
       reactions: emptyReactionSummary(),
     } satisfies Comment;
@@ -184,62 +187,52 @@ export async function listReplies(
   };
 }
 
-export async function deleteComment(commentId: number, userId: number) {
-  return db.transaction().execute(async (trx) => {
-    const comment = await trx
-      .selectFrom("comments")
-      .innerJoin("posts", "posts.id", "comments.post_id")
-      .select([
-        "comments.id as id",
-        "comments.post_id as post_id",
-        "comments.user_id as author_id",
-        "posts.user_id as post_author_id",
-      ])
-      .where("comments.id", "=", commentId)
-      .executeTakeFirst();
+export async function findDeletableComment(commentId: number, userId: number) {
+  const comment = await db
+    .selectFrom("comments")
+    .innerJoin("posts", "posts.id", "comments.post_id")
+    .select([
+      "comments.post_id as post_id",
+      "comments.user_id as author_id",
+      "posts.user_id as post_author_id",
+    ])
+    .where("comments.id", "=", commentId)
+    .executeTakeFirst();
 
-    if (!comment) return "not-found" as const;
-    if (comment.author_id !== userId && comment.post_author_id !== userId) {
-      return "forbidden" as const;
-    }
+  if (!comment) return "not-found" as const;
+  if (comment.author_id !== userId && comment.post_author_id !== userId) {
+    return "forbidden" as const;
+  }
 
-    const doomed = await trx
-      .selectFrom("comments")
-      .select("id")
-      .where((eb) =>
-        eb.or([
-          eb("id", "=", commentId),
-          eb("parent_id", "=", commentId),
-          eb(
-            "parent_id",
-            "in",
-            eb
-              .selectFrom("comments")
-              .select("id")
-              .where("parent_id", "=", commentId),
-          ),
-        ]),
-      )
-      .execute();
+  const doomed = await db
+    .selectFrom("comments")
+    .select("images")
+    .where((eb) =>
+      eb.or([
+        eb("id", "=", commentId),
+        eb("parent_id", "=", commentId),
+        eb(
+          "parent_id",
+          "in",
+          eb
+            .selectFrom("comments")
+            .select("id")
+            .where("parent_id", "=", commentId),
+        ),
+      ]),
+    )
+    .orderBy("id")
+    .execute();
 
-    const images = await trx
-      .selectFrom("comment_images")
-      .select("public_id")
-      .where(
-        "comment_id",
-        "in",
-        doomed.map((row) => row.id),
-      )
-      .execute();
+  return {
+    postId: comment.post_id,
+    removed: doomed.length,
+    images: doomed.flatMap((row) => row.images),
+  };
+}
 
-    await trx.deleteFrom("comments").where("id", "=", commentId).execute();
-
-    return {
-      postId: comment.post_id,
-      removed: doomed.length,
-      images: images.map((row) => row.public_id),
-    };
-  });
+export async function deleteCommentById(commentId: number) {
+  await db.deleteFrom("comments").where("id", "=", commentId).execute();
 }
 
 export async function countCommentsByPostIds(postIds: number[]) {
@@ -262,9 +255,8 @@ async function hydrateComments(
   viewerId: number,
 ): Promise<Comment[]> {
   const commentIds = rows.map((row) => row.id);
-  const [replyCounts, images, reactions] = await Promise.all([
+  const [replyCounts, reactions] = await Promise.all([
     countRepliesByParentIds(commentIds),
-    findCommentImages(commentIds),
     summarizeCommentReactions(commentIds, viewerId),
   ]);
 
@@ -275,7 +267,7 @@ async function hydrateComments(
     content: row.content,
     created_at: row.created_at,
     author: toAuthor(row),
-    images: images.get(row.id) ?? [],
+    images: row.images,
     reply_count: replyCounts.get(row.id) ?? 0,
     reactions: reactions.get(row.id) ?? emptyReactionSummary(),
   }));

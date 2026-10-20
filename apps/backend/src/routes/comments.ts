@@ -4,7 +4,8 @@ import type { ZodType } from "zod";
 import { requireAuth } from "../middleware/requireAuth.js";
 import {
   createComment,
-  deleteComment,
+  deleteCommentById,
+  findDeletableComment,
   listReplies,
   listTopLevelComments,
   type CommentPage,
@@ -16,8 +17,7 @@ import {
 } from "../schemas/commentSchemas.js";
 import { encodeCursor } from "../schemas/cursor.js";
 import { idParamSchema } from "../schemas/params.js";
-import { deleteImage } from "../services/cloudinary.js";
-import { ownsImages } from "./images.js";
+import { discardImages, ownsImages } from "./images.js";
 import { toCommentResponse } from "./serializers.js";
 
 export const commentsRouter = new Router();
@@ -120,7 +120,7 @@ commentsRouter.delete("/comments/:commentId", requireAuth, async (ctx) => {
   const commentId = parseId(ctx, "commentId", "Comment not found");
   if (commentId === null) return;
 
-  const result = await deleteComment(commentId, ctx.state.userId);
+  const result = await findDeletableComment(commentId, ctx.state.userId);
   if (result === "not-found") {
     ctx.status = 404;
     ctx.body = { error: "Comment not found" };
@@ -132,13 +132,8 @@ commentsRouter.delete("/comments/:commentId", requireAuth, async (ctx) => {
     return;
   }
 
-  for (const publicId of result.images) {
-    try {
-      await deleteImage(publicId);
-    } catch (error) {
-      ctx.app.emit("error", error, ctx);
-    }
-  }
+  if (!(await discardImages(ctx, result.images))) return;
+  await deleteCommentById(commentId);
 
   ctx.body = { removed: result.removed };
 });

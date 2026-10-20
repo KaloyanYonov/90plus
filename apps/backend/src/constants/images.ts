@@ -18,19 +18,27 @@ export function attachmentPublicId(userId: number) {
   return `90plus/attachments/${userId}/${randomUUID()}`;
 }
 
-export function isAttachmentPublicId(publicId: string, userId: number) {
-  return new RegExp(`^90plus/attachments/${userId}/[0-9a-f-]{36}$`).test(
-    publicId,
-  );
-}
-
-export function imageUrl(publicId: string) {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  return `https://res.cloudinary.com/${cloudName}/image/upload/${publicId}`;
-}
-
 export function profileImagePublicId(image: ProfileImage, userId: number) {
   return `90plus/${image}s/${userId}`;
+}
+
+export function publicIdFromUrl(url: string) {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const prefix = `https://res.cloudinary.com/${cloudName}/image/upload/`;
+  if (!cloudName || !url.startsWith(prefix)) return null;
+
+  return url
+    .slice(prefix.length)
+    .replace(/^v\d+\//, "")
+    .replace(/\.[a-z0-9]+$/i, "");
+}
+
+export function isAttachmentUrl(url: string, userId: number) {
+  const publicId = publicIdFromUrl(url);
+  return (
+    publicId !== null &&
+    new RegExp(`^90plus/attachments/${userId}/[0-9a-f-]{36}$`).test(publicId)
+  );
 }
 
 export function isProfileImageUrl(
@@ -38,13 +46,5 @@ export function isProfileImageUrl(
   image: ProfileImage,
   userId: number,
 ) {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  const prefix = `https://res.cloudinary.com/${cloudName}/image/upload/`;
-  if (!cloudName || !url.startsWith(prefix)) return false;
-
-  const publicId = url
-    .slice(prefix.length)
-    .replace(/^v\d+\//, "")
-    .replace(/\.[a-z0-9]+$/i, "");
-  return publicId === profileImagePublicId(image, userId);
+  return publicIdFromUrl(url) === profileImagePublicId(image, userId);
 }

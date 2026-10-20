@@ -1,4 +1,3 @@
-import { imageUrl } from "../constants/images.js";
 import type { Author } from "../repositories/authors.js";
 import type { Comment } from "../repositories/comments.js";
 import type { Post } from "../repositories/posts.js";
@@ -57,7 +56,7 @@ export function toPostResponse(post: Post) {
     createdAt: post.created_at.toISOString(),
     author: toAuthorResponse(post.author),
     teams: post.teams.map((team) => ({ id: team.id, ...toTeamResponse(team) })),
-    images: post.images.map(imageUrl),
+    images: post.images,
     commentCount: post.comment_count,
     reactions: toReactionsResponse(post.reactions),
   };
@@ -71,7 +70,7 @@ export function toCommentResponse(comment: Comment) {
     content: comment.content,
     createdAt: comment.created_at.toISOString(),
     author: toAuthorResponse(comment.author),
-    images: comment.images.map(imageUrl),
+    images: comment.images,
     replyCount: comment.reply_count,
     reactions: toReactionsResponse(comment.reactions),
   };

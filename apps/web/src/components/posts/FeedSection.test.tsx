@@ -567,7 +567,11 @@ it("publishes an image-only post and uploads the attachment first", async () => 
   expect(fetch).toHaveBeenCalledWith(
     "http://localhost:4000/posts",
     expect.objectContaining({
-      body: JSON.stringify({ content: "", teamIds: [], images: ["one"] }),
+      body: JSON.stringify({
+        content: "",
+        teamIds: [],
+        images: ["https://res.cloudinary.com/demo/one"],
+      }),
     }),
   );
 

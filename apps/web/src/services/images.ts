@@ -41,7 +41,7 @@ export async function uploadImage(
 export function uploadAttachments(files: File[]): Promise<string[]> {
   return Promise.all(
     files.map((file) =>
-      uploadImage("attachment", file).then((image) => image.publicId),
+      uploadImage("attachment", file).then((image) => image.url),
     ),
   );
 }
