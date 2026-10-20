@@ -1,14 +1,16 @@
 import { useState } from "react";
+import { uploadAttachments } from "../services/images";
 import { createPost, type Post } from "../services/posts";
 import type { Team } from "../services/teams";
 
 export function usePostComposer(onPublish: (post: Post) => void) {
   const [content, setContent] = useState("");
   const [teams, setTeams] = useState<Team[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
 
-  const isEmpty = content.trim().length === 0;
+  const isEmpty = content.trim().length === 0 && files.length === 0;
 
   async function publish() {
     if (isEmpty || isPublishing) return;
@@ -19,9 +21,11 @@ export function usePostComposer(onPublish: (post: Post) => void) {
       const post = await createPost({
         content: content.trim(),
         teamIds: teams.map((team) => team.id),
+        images: await uploadAttachments(files),
       });
       setContent("");
       setTeams([]);
+      setFiles([]);
       onPublish(post);
     } catch (cause) {
       setError(
@@ -39,6 +43,8 @@ export function usePostComposer(onPublish: (post: Post) => void) {
     setContent,
     teams,
     setTeams,
+    files,
+    setFiles,
     error,
     isEmpty,
     isPublishing,

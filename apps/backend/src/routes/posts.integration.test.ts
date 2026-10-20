@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, expect, it } from "@jest/globals";
+import { stubCloudinary } from "../test/cloudinary.js";
 import { createTestDatabase } from "../test/database.js";
 import { startTestServer } from "../test/server.js";
 
@@ -9,6 +11,8 @@ let otherId: number;
 let cookieHeader: string;
 let arsenalId: number;
 let chelseaId: number;
+
+const cloudinary = stubCloudinary();
 
 const viewer = { email: "viewer@example.com", password: "password" };
 const other = { email: "other@example.com", password: "password" };
@@ -23,6 +27,11 @@ function post(path: string, body: unknown, cookie = cookieHeader) {
 
 function get(path: string, cookie = cookieHeader) {
   return fetch(`${server.baseUrl}${path}`, { headers: { Cookie: cookie } });
+}
+
+function attachment(userId: number) {
+  const publicId = `90plus/attachments/${userId}/${randomUUID()}`;
+  return { publicId, url: cloudinary.url(publicId) };
 }
 
 async function register(credentials: typeof viewer, username: string) {
@@ -93,6 +102,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  cloudinary.restore();
   try {
     await server?.close();
   } finally {
@@ -136,6 +146,7 @@ it("creates a post with its tagged teams and serves it on the global feed", asyn
         crestUrl: null,
       },
     ],
+    images: [],
     commentCount: 0,
     reactions: { counts: { like: 0, dislike: 0 }, viewerReaction: null },
   });
@@ -226,3 +237,28 @@ it.each(["/posts", "/feed/global", "/feed/team"])(
     expect(response.status).toBe(401);
   },
 );
+
+it("attaches your own uploaded images to a post and refuses anyone else's", async () => {
+  const mine = [1, 2].map(() => attachment(viewerId).url);
+  const theirs = attachment(otherId).url;
+
+  const created = await post("/posts", { content: "Matchday", images: mine });
+  expect(created.status).toBe(201);
+  expect((await created.json()).post.images).toEqual(mine);
+
+  const imagesOnly = await post("/posts", { content: "", images: [mine[0]] });
+  expect(imagesOnly.status).toBe(201);
+  expect((await post("/posts", { content: "" })).status).toBe(400);
+
+  const refused = await post("/posts", { content: "Nope", images: [theirs] });
+  expect(refused.status).toBe(400);
+  expect(await refused.json()).toEqual({
+    error: "Images must be ones you uploaded",
+  });
+
+  const tooMany = await post("/posts", {
+    content: "Nope",
+    images: Array.from({ length: 5 }, () => mine[0]),
+  });
+  expect(tooMany.status).toBe(400);
+});

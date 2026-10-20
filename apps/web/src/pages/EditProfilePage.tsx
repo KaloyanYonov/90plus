@@ -2,20 +2,27 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
 import Button from "../components/Button";
 import FavoriteTeamField from "../components/profile/FavoriteTeamField";
+import ImageField, {
+  type ImageSelection,
+} from "../components/profile/ImageField";
 import TextField from "../components/TextField";
 import {
   fetchCurrentUser,
   fetchUserProfile,
   updateMyProfile,
+  uploadProfileImage,
+  type ProfileImage,
   type ProfileTeam,
   type UserProfile,
 } from "../services/users";
+import { profileDisplayName } from "../utils/profile";
 
 interface ProfileForm {
   firstName: string;
   lastName: string;
   bio: string;
-  profilePictureUrl: string;
+  avatar: ImageSelection;
+  cover: ImageSelection;
   favoriteTeam: ProfileTeam | null;
 }
 
@@ -37,7 +44,8 @@ function EditProfilePage() {
           firstName: profile.firstName ?? "",
           lastName: profile.lastName ?? "",
           bio: profile.bio ?? "",
-          profilePictureUrl: profile.profilePictureUrl ?? "",
+          avatar: { url: profile.profilePictureUrl, file: null },
+          cover: { url: profile.coverPictureUrl, file: null },
           favoriteTeam: profile.favoriteTeam,
         });
       })
@@ -46,17 +54,26 @@ function EditProfilePage() {
       });
   }, []);
 
-  function updateForm(
-    field: keyof Omit<ProfileForm, "favoriteTeam">,
-    value: string,
-  ) {
+  function updateForm(field: "firstName" | "lastName" | "bio", value: string) {
     setForm((current) => (current ? { ...current, [field]: value } : current));
+  }
+
+  function selectImage(image: ProfileImage, selection: ImageSelection) {
+    setForm((current) =>
+      current ? { ...current, [image]: selection } : current,
+    );
   }
 
   function selectTeam(team: ProfileTeam | null) {
     setForm((current) =>
       current ? { ...current, favoriteTeam: team } : current,
     );
+  }
+
+  function saveImage(image: ProfileImage, selection: ImageSelection) {
+    return selection.file
+      ? uploadProfileImage(image, selection.file)
+      : Promise.resolve(selection.url);
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -70,7 +87,8 @@ function EditProfilePage() {
         firstName: form.firstName.trim() || null,
         lastName: form.lastName.trim() || null,
         bio: form.bio.trim() || null,
-        profilePictureUrl: form.profilePictureUrl.trim() || null,
+        profilePictureUrl: await saveImage("avatar", form.avatar),
+        coverPictureUrl: await saveImage("cover", form.cover),
         favoriteTeamId: form.favoriteTeam?.id ?? null,
       });
       navigate(`/profile/${profile.id}`, { replace: true });
@@ -96,6 +114,8 @@ function EditProfilePage() {
   if (!profile || !form) {
     return <p role="status">Loading your profile...</p>;
   }
+
+  const displayName = profileDisplayName({ ...profile, ...form });
 
   return (
     <>
@@ -129,14 +149,20 @@ function EditProfilePage() {
           rows={5}
         />
 
-        <TextField
-          type="url"
-          label="Profile picture URL"
-          name="profilePictureUrl"
-          value={form.profilePictureUrl}
-          onChange={(event) =>
-            updateForm("profilePictureUrl", event.target.value)
-          }
+        <ImageField
+          label="Profile picture"
+          image="avatar"
+          name={displayName}
+          value={form.avatar}
+          onChange={(selection) => selectImage("avatar", selection)}
+        />
+
+        <ImageField
+          label="Cover picture"
+          image="cover"
+          name={displayName}
+          value={form.cover}
+          onChange={(selection) => selectImage("cover", selection)}
         />
 
         <FavoriteTeamField selected={form.favoriteTeam} onSelect={selectTeam} />

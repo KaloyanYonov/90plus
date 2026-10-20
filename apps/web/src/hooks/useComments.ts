@@ -6,6 +6,7 @@ import {
   fetchReplies,
   type Comment,
 } from "../services/comments";
+import { uploadAttachments } from "../services/images";
 
 export interface Thread {
   replies: Comment[];
@@ -207,26 +208,28 @@ export function useComments(postId: number | null) {
   );
 
   const publish = useCallback(
-    (content: string, parentId: number | null) =>
-      createComment(postId ?? 0, content, parentId).then((comment) => {
-        setState((prev) => {
-          const parent = comment.parentId;
-          if (parent === null) {
-            return { ...prev, comments: [comment, ...prev.comments] };
-          }
-          const next = bumpReplyCount(prev, parent, 1);
-          const thread = next.threads[parent];
-          if (!thread) return next;
-          return {
-            ...next,
-            threads: {
-              ...next.threads,
-              [parent]: { ...thread, replies: [...thread.replies, comment] },
-            },
-          };
-        });
-        return comment;
-      }),
+    (content: string, parentId: number | null, files: File[]) =>
+      uploadAttachments(files)
+        .then((images) => createComment(postId ?? 0, content, parentId, images))
+        .then((comment) => {
+          setState((prev) => {
+            const parent = comment.parentId;
+            if (parent === null) {
+              return { ...prev, comments: [comment, ...prev.comments] };
+            }
+            const next = bumpReplyCount(prev, parent, 1);
+            const thread = next.threads[parent];
+            if (!thread) return next;
+            return {
+              ...next,
+              threads: {
+                ...next.threads,
+                [parent]: { ...thread, replies: [...thread.replies, comment] },
+              },
+            };
+          });
+          return comment;
+        }),
     [postId],
   );
 

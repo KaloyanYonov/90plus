@@ -4,7 +4,8 @@ import type { ZodType } from "zod";
 import { requireAuth } from "../middleware/requireAuth.js";
 import {
   createComment,
-  deleteComment,
+  deleteCommentById,
+  findDeletableComment,
   listReplies,
   listTopLevelComments,
   type CommentPage,
@@ -16,6 +17,7 @@ import {
 } from "../schemas/commentSchemas.js";
 import { encodeCursor } from "../schemas/cursor.js";
 import { idParamSchema } from "../schemas/params.js";
+import { discardImages, ownsImages } from "./images.js";
 import { toCommentResponse } from "./serializers.js";
 
 export const commentsRouter = new Router();
@@ -89,11 +91,14 @@ commentsRouter.post("/posts/:postId/comments", requireAuth, async (ctx) => {
     return;
   }
 
+  if (!ownsImages(ctx, parsed.data.images)) return;
+
   const comment = await createComment({
     postId,
     userId: ctx.state.userId,
     parentId: parsed.data.parentId,
     content: parsed.data.content,
+    images: parsed.data.images,
   });
 
   if (comment === "post-not-found") {
@@ -115,7 +120,7 @@ commentsRouter.delete("/comments/:commentId", requireAuth, async (ctx) => {
   const commentId = parseId(ctx, "commentId", "Comment not found");
   if (commentId === null) return;
 
-  const result = await deleteComment(commentId, ctx.state.userId);
+  const result = await findDeletableComment(commentId, ctx.state.userId);
   if (result === "not-found") {
     ctx.status = 404;
     ctx.body = { error: "Comment not found" };
@@ -126,6 +131,9 @@ commentsRouter.delete("/comments/:commentId", requireAuth, async (ctx) => {
     ctx.body = { error: "You cannot delete this comment" };
     return;
   }
+
+  if (!(await discardImages(ctx, result.images))) return;
+  await deleteCommentById(commentId);
 
   ctx.body = { removed: result.removed };
 });

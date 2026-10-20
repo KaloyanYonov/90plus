@@ -1,6 +1,7 @@
 import Avatar from "../Avatar";
 import Button from "../Button";
 import CommentAuthorInfo from "./CommentAuthorInfo";
+import ImageGrid from "../ImageGrid";
 import ReactionBar from "../reactions/ReactionBar";
 import type { Comment } from "../../services/comments";
 import type { Reactions } from "../../services/reactions";
@@ -42,9 +43,13 @@ function CommentItem({
           createdAt={comment.createdAt}
         />
 
-        <p className="mt-1 break-words whitespace-pre-line">
-          {comment.content}
-        </p>
+        {comment.content && (
+          <p className="mt-1 break-words whitespace-pre-line">
+            {comment.content}
+          </p>
+        )}
+
+        <ImageGrid images={comment.images} label={`Images by ${displayName}`} />
 
         <div className="mt-1 -ml-2 flex items-center gap-1 text-xs font-semibold">
           <ReactionBar

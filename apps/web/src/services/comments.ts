@@ -12,6 +12,7 @@ export interface Comment {
   content: string;
   createdAt: string;
   author: PostAuthor;
+  images: string[];
   replyCount: number;
   reactions: Reactions;
 }
@@ -54,12 +55,13 @@ export async function createComment(
   postId: number,
   content: string,
   parentId: number | null,
+  images: string[],
 ): Promise<Comment> {
   const response = await fetch(`${API_URL}/posts/${postId}/comments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
-    body: JSON.stringify({ content, parentId }),
+    body: JSON.stringify({ content, parentId, images }),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));

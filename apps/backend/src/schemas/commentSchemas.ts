@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { MAX_ATTACHMENTS } from "../constants/images.js";
 import { cursorSchema, limitSchema } from "./cursor.js";
+import { attachmentsSchema } from "./images.js";
 
 export const COMMENT_MAX_LENGTH = 500;
 export const COMMENTS_DEFAULT_LIMIT = 20;
@@ -12,7 +14,6 @@ export const createCommentSchema = z
     content: z
       .string("Comment content is required")
       .trim()
-      .min(1, "Comment content is required")
       .max(
         COMMENT_MAX_LENGTH,
         `Comment must be at most ${COMMENT_MAX_LENGTH} characters`,
@@ -23,8 +24,15 @@ export const createCommentSchema = z
       .positive("Parent id must be a positive integer")
       .nullable()
       .default(null),
+    images: attachmentsSchema(
+      `A comment can have at most ${MAX_ATTACHMENTS} images`,
+    ),
   })
-  .strict();
+  .strict()
+  .refine(
+    (comment) => comment.content.length > 0 || comment.images.length > 0,
+    { message: "Comment content is required" },
+  );
 
 export const commentsQuerySchema = z
   .object({

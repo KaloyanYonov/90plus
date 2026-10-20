@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { MAX_ATTACHMENTS } from "../constants/images.js";
 import { cursorSchema, limitSchema } from "./cursor.js";
+import { attachmentsSchema } from "./images.js";
 
 export const POST_MAX_LENGTH = 500;
 export const POST_MAX_TEAM_TAGS = 5;
@@ -11,7 +13,6 @@ export const createPostSchema = z
     content: z
       .string("Post content is required")
       .trim()
-      .min(1, "Post content is required")
       .max(
         POST_MAX_LENGTH,
         `Post must be at most ${POST_MAX_LENGTH} characters`,
@@ -27,8 +28,14 @@ export const createPostSchema = z
       )
       .transform((teamIds) => [...new Set(teamIds)])
       .default([]),
+    images: attachmentsSchema(
+      `A post can have at most ${MAX_ATTACHMENTS} images`,
+    ),
   })
-  .strict();
+  .strict()
+  .refine((post) => post.content.length > 0 || post.images.length > 0, {
+    message: "Post content is required",
+  });
 
 export const feedQuerySchema = z
   .object({

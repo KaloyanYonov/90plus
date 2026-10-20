@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode, type SubmitEvent } from "react";
 import Button from "./Button";
+import ImagesField from "./ImagesField";
 import Modal from "./Modal";
 import TextField from "./TextField";
 
@@ -14,7 +15,7 @@ interface ComposerModalProps {
   compact?: boolean;
   children?: ReactNode;
   onClose: () => void;
-  onSubmit: (content: string) => Promise<unknown>;
+  onSubmit: (content: string, files: File[]) => Promise<unknown>;
 }
 
 function ComposerModal({
@@ -32,10 +33,11 @@ function ComposerModal({
 }: ComposerModalProps) {
   const formId = useId();
   const [content, setContent] = useState(initialValue);
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
 
-  const isEmpty = content.trim().length === 0;
+  const isEmpty = content.trim().length === 0 && files.length === 0;
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +46,7 @@ function ComposerModal({
     setError("");
     setIsPublishing(true);
     try {
-      await onSubmit(content.trim());
+      await onSubmit(content.trim(), files);
       onClose();
     } catch (cause) {
       setError(
@@ -88,7 +90,6 @@ function ComposerModal({
       >
         <TextField
           multiline
-          showCount
           autoFocus
           label={label}
           name="content"
@@ -98,6 +99,12 @@ function ComposerModal({
           rows={rows}
           placeholder={placeholder}
         />
+
+        <ImagesField files={files} onChange={setFiles}>
+          <span className="text-xs text-ink-soft">
+            {content.length}/{maxLength}
+          </span>
+        </ImagesField>
 
         {children}
 

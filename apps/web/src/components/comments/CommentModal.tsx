@@ -4,7 +4,7 @@ import { COMMENT_MAX_LENGTH } from "../../services/comments";
 interface CommentModalProps {
   replyingTo: string | null;
   onClose: () => void;
-  onPublish: (content: string) => Promise<unknown>;
+  onPublish: (content: string, files: File[]) => Promise<unknown>;
 }
 
 function CommentModal({ replyingTo, onClose, onPublish }: CommentModalProps) {

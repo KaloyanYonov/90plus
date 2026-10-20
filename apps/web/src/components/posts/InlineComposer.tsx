@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import Avatar from "../Avatar";
 import Button from "../Button";
+import ImagesField from "../ImagesField";
 import PostTeamsField from "./PostTeamsField";
 import { usePostComposer } from "../../hooks/usePostComposer";
 import { useViewer } from "../../hooks/useViewer";
@@ -19,6 +20,8 @@ function InlineComposer({ onPublish }: InlineComposerProps) {
     setContent,
     teams,
     setTeams,
+    files,
+    setFiles,
     error,
     isEmpty,
     isPublishing,
@@ -68,19 +71,23 @@ function InlineComposer({ onPublish }: InlineComposerProps) {
                 </p>
               )}
 
-              <div className="flex items-center justify-end gap-3 border-t border-line pt-3">
-                <span className="text-xs text-ink-soft">
-                  {content.length}/{POST_MAX_LENGTH}
-                </span>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  disabled={isEmpty || isPublishing}
-                  aria-busy={isPublishing}
-                >
-                  {isPublishing ? "Posting..." : "Post"}
-                </Button>
+              <div className="border-t border-line pt-2">
+                <ImagesField files={files} onChange={setFiles}>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-ink-soft">
+                      {content.length}/{POST_MAX_LENGTH}
+                    </span>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="lg"
+                      disabled={isEmpty || isPublishing}
+                      aria-busy={isPublishing}
+                    >
+                      {isPublishing ? "Posting..." : "Post"}
+                    </Button>
+                  </div>
+                </ImagesField>
               </div>
             </>
           )}

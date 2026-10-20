@@ -1,6 +1,7 @@
 import type { Server } from "node:http";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, beforeEach, expect, it } from "@jest/globals";
+import { stubCloudinary, png } from "../test/cloudinary.js";
 import { createTestDatabase } from "../test/database.js";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -33,9 +34,21 @@ function patch(path: string, body: unknown, cookie = cookieHeader) {
   });
 }
 
+function upload(path: string, body: BodyInit, cookie = cookieHeader) {
+  return fetch(`${baseUrl}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "image/png", Cookie: cookie },
+    body,
+  });
+}
+
+const cloudinary = stubCloudinary();
+const uploadedUrl = cloudinary.url;
+
 beforeAll(async () => {
   database = await createTestDatabase();
   const { app } = await import("../app.js");
+  app.on("error", () => {});
   server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve, reject) => {
     server.once("listening", resolve);
@@ -48,6 +61,7 @@ beforeAll(async () => {
 }, 30000);
 
 beforeEach(async () => {
+  cloudinary.reset();
   await database.db.deleteFrom("users").execute();
   await database.db.deleteFrom("teams").execute();
 
@@ -69,6 +83,7 @@ afterAll(async () => {
   try {
     if (server) await promisify(server.close.bind(server))();
   } finally {
+    cloudinary.restore();
     await database?.cleanup();
   }
 });
@@ -108,6 +123,7 @@ it("serves a fully set up profile with its favourite team", async () => {
       lastName: "Smith",
       bio: "Gooner since 2004.",
       profilePictureUrl: "https://example.com/alex.png",
+      coverPictureUrl: null,
       favoriteTeam: {
         id: arsenal.id,
         name: "Arsenal FC",
@@ -131,6 +147,7 @@ it("serves a profile that has not been set up yet without leaking the email", as
       lastName: null,
       bio: null,
       profilePictureUrl: null,
+      coverPictureUrl: null,
       favoriteTeam: null,
     },
   });
@@ -216,6 +233,108 @@ it("rejects invalid profile updates and unauthenticated requests", async () => {
     400,
   );
   expect((await patch("/me/profile", { bio: "No" }, "")).status).toBe(401);
+});
+
+it("uploads an image without touching the profile until it is saved", async () => {
+  const response = await upload("/images/avatar", png());
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({
+    url: uploadedUrl(`90plus/avatars/${viewerId}`),
+    publicId: `90plus/avatars/${viewerId}`,
+  });
+  expect(cloudinary.calls).toEqual([
+    { endpoint: "upload", publicId: `90plus/avatars/${viewerId}` },
+  ]);
+
+  const beforeSaving = await (await get(`/users/${viewerId}`)).json();
+  expect(beforeSaving.user.profilePictureUrl).toBeNull();
+
+  const saved = await patch("/me/profile", {
+    profilePictureUrl: uploadedUrl(`90plus/avatars/${viewerId}`),
+  });
+
+  expect(saved.status).toBe(204);
+  const profile = await (await get(`/users/${viewerId}`)).json();
+  expect(profile.user.profilePictureUrl).toBe(
+    uploadedUrl(`90plus/avatars/${viewerId}`),
+  );
+  expect(profile.user.coverPictureUrl).toBeNull();
+});
+
+it("clears a saved cover and deletes it from Cloudinary", async () => {
+  await upload("/images/cover", png());
+  await patch("/me/profile", {
+    coverPictureUrl: uploadedUrl(`90plus/covers/${viewerId}`),
+  });
+
+  const response = await patch("/me/profile", { coverPictureUrl: null });
+
+  expect(response.status).toBe(204);
+  expect(cloudinary.calls.at(-1)).toEqual({
+    endpoint: "destroy",
+    publicId: `90plus/covers/${viewerId}`,
+  });
+  const profile = await (await get(`/users/${viewerId}`)).json();
+  expect(profile.user.coverPictureUrl).toBeNull();
+});
+
+it("only saves image URLs the user uploaded", async () => {
+  const cases = [
+    uploadedUrl(`90plus/avatars/${otherId}`),
+    uploadedUrl(`90plus/covers/${viewerId}`),
+    `https://evil.example.com/90plus/avatars/${viewerId}.png`,
+    "https://res.cloudinary.com/other-cloud/image/upload/v1/90plus/avatars/1.png",
+  ];
+
+  for (const profilePictureUrl of cases) {
+    const response = await patch("/me/profile", { profilePictureUrl });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "Image must be one you uploaded",
+    });
+  }
+
+  const profile = await (await get(`/users/${viewerId}`)).json();
+  expect(profile.user.profilePictureUrl).toBeNull();
+});
+
+it("rejects uploads that are not an image, empty, or too large", async () => {
+  const notAnImage = await upload("/images/avatar", Buffer.from("<script>"));
+  expect(notAnImage.status).toBe(400);
+  expect(await notAnImage.json()).toEqual({
+    error: "Image must be a JPEG, PNG or WebP file",
+  });
+
+  const empty = await upload("/images/avatar", Buffer.alloc(0));
+  expect(empty.status).toBe(400);
+  expect(await empty.json()).toEqual({ error: "No image was uploaded" });
+
+  const tooLarge = await upload("/images/avatar", png(5 * 1024 * 1024));
+  expect(tooLarge.status).toBe(413);
+  expect(await tooLarge.json()).toEqual({
+    error: "Image must be smaller than 5MB",
+  });
+
+  expect(cloudinary.calls).toEqual([]);
+});
+
+it("reports a failed upload without saving anything", async () => {
+  cloudinary.status = 500;
+
+  const response = await upload("/images/avatar", png());
+
+  expect(response.status).toBe(502);
+  expect(await response.json()).toEqual({
+    error: "Could not store the image. Please try again.",
+  });
+  const profile = await (await get(`/users/${viewerId}`)).json();
+  expect(profile.user.profilePictureUrl).toBeNull();
+});
+
+it("rejects uploads without a session", async () => {
+  expect((await upload("/images/avatar", png(), "")).status).toBe(401);
+  expect(cloudinary.calls).toEqual([]);
 });
 
 it("rejects unknown ids, malformed ids, and unauthenticated requests", async () => {

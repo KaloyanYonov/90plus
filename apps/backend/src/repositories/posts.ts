@@ -21,6 +21,7 @@ export interface Post {
   created_at: Date;
   author: Author;
   teams: PostTeam[];
+  images: string[];
   comment_count: number;
   reactions: ReactionSummary;
 }
@@ -29,6 +30,7 @@ export interface CreatePostInput {
   userId: number;
   content: string;
   teamIds: number[];
+  images: string[];
 }
 
 export interface FeedOptions {
@@ -45,6 +47,7 @@ export interface FeedPage {
 const postColumns = [
   "posts.id as id",
   "posts.content as content",
+  "posts.images as images",
   "posts.created_at as created_at",
 ] as const;
 
@@ -81,7 +84,11 @@ export async function createPost(
 
     const post = await trx
       .insertInto("posts")
-      .values({ user_id: input.userId, content: input.content })
+      .values({
+        user_id: input.userId,
+        content: input.content,
+        images: input.images,
+      })
       .returning("id")
       .executeTakeFirstOrThrow();
 
@@ -188,6 +195,7 @@ async function hydratePosts(
     created_at: row.created_at,
     author: toAuthor(row),
     teams: teamsByPost.get(row.id) ?? [],
+    images: row.images,
     comment_count: commentCounts.get(row.id) ?? 0,
     reactions: reactions.get(row.id) ?? emptyReactionSummary(),
   }));

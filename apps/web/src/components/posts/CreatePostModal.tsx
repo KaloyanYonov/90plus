@@ -1,5 +1,6 @@
 import { useId, type SubmitEvent } from "react";
 import Button from "../Button";
+import ImagesField from "../ImagesField";
 import Modal from "../Modal";
 import PostTeamsField from "./PostTeamsField";
 import TextField from "../TextField";
@@ -18,6 +19,8 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
     setContent,
     teams,
     setTeams,
+    files,
+    setFiles,
     error,
     isEmpty,
     isPublishing,
@@ -60,7 +63,6 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
       >
         <TextField
           multiline
-          showCount
           autoFocus
           label="What's on your mind?"
           name="content"
@@ -71,7 +73,14 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
           placeholder="Share your take on the game"
         />
 
-        <PostTeamsField selected={teams} onChange={setTeams} />
+        <div className="flex flex-col gap-1">
+          <PostTeamsField selected={teams} onChange={setTeams} />
+          <ImagesField files={files} onChange={setFiles}>
+            <span className="text-xs text-ink-soft">
+              {content.length}/{POST_MAX_LENGTH}
+            </span>
+          </ImagesField>
+        </div>
 
         {error && (
           <p role="alert" className="text-sm text-red-400">

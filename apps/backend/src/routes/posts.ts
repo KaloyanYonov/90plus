@@ -10,6 +10,7 @@ import {
 } from "../repositories/posts.js";
 import { findFavoriteTeamId } from "../repositories/users.js";
 import { encodeCursor } from "../schemas/cursor.js";
+import { ownsImages } from "./images.js";
 import { idParamSchema } from "../schemas/params.js";
 import { createPostSchema, feedQuerySchema } from "../schemas/postSchemas.js";
 import { toPostResponse } from "./serializers.js";
@@ -41,10 +42,13 @@ postsRouter.post("/posts", requireAuth, async (ctx) => {
     return;
   }
 
+  if (!ownsImages(ctx, parsed.data.images)) return;
+
   const post = await createPost({
     userId: ctx.state.userId,
     content: parsed.data.content,
     teamIds: parsed.data.teamIds,
+    images: parsed.data.images,
   });
   if (post === "teams-not-found") {
     ctx.status = 400;

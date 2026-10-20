@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, expect, it } from "@jest/globals";
+import { stubCloudinary } from "../test/cloudinary.js";
 import { createTestDatabase } from "../test/database.js";
 import { startTestServer } from "../test/server.js";
 
@@ -9,6 +11,8 @@ let readerId: number;
 let authorCookie: string;
 let readerCookie: string;
 let postId: number;
+
+const cloudinary = stubCloudinary();
 
 const author = { email: "author@example.com", password: "password" };
 const reader = { email: "reader@example.com", password: "password" };
@@ -106,6 +110,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  cloudinary.restore();
   await server?.close();
   await database?.cleanup();
 });
@@ -131,6 +136,7 @@ it("creates a top-level comment carrying its author", async () => {
       profilePictureUrl: null,
       favoriteTeam: null,
     },
+    images: [],
     replyCount: 0,
     reactions: { counts: { like: 0, dislike: 0 }, viewerReaction: null },
   });
@@ -304,4 +310,53 @@ it("rejects an empty comment and one that is too long", async () => {
     (await post(`/posts/${postId}/comments`, { content: "x".repeat(501) }))
       .status,
   ).toBe(400);
+});
+
+it("keeps images with a comment and deletes them when the thread goes", async () => {
+  const publicId = `90plus/attachments/${authorId}/${randomUUID()}`;
+  const created = await post(`/posts/${postId}/comments`, {
+    content: "Look at this",
+    images: [cloudinary.url(publicId)],
+  });
+  const comment = (await created.json()).comment;
+  expect(comment.images).toEqual([cloudinary.url(publicId)]);
+
+  const reply = `90plus/attachments/${authorId}/${randomUUID()}`;
+  await post(`/posts/${postId}/comments`, {
+    content: "And this",
+    parentId: comment.id,
+    images: [cloudinary.url(reply)],
+  });
+
+  cloudinary.reset();
+  const removed = await del(`/comments/${comment.id}`);
+
+  expect(removed.status).toBe(200);
+  expect(await removed.json()).toEqual({ removed: 2 });
+  expect(cloudinary.calls).toEqual([
+    { endpoint: "destroy", publicId },
+    { endpoint: "destroy", publicId: reply },
+  ]);
+});
+
+it("keeps the comment when Cloudinary refuses to drop its images", async () => {
+  const publicId = `90plus/attachments/${authorId}/${randomUUID()}`;
+  const created = await post(`/posts/${postId}/comments`, {
+    content: "Look at this",
+    images: [cloudinary.url(publicId)],
+  });
+  const comment = (await created.json()).comment;
+
+  cloudinary.reset();
+  cloudinary.status = 500;
+  const removed = await del(`/comments/${comment.id}`);
+  cloudinary.status = 200;
+
+  expect(removed.status).toBe(502);
+  expect(await removed.json()).toEqual({
+    error: "Could not remove the images. Please try again.",
+  });
+
+  const page = await commentPage(`/posts/${postId}/comments`);
+  expect(page.comments).toHaveLength(1);
 });

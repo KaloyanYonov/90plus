@@ -12,6 +12,7 @@ export interface UsersTable {
   bio: string | null;
   favorite_team_id: number | null;
   profile_picture_url: string | null;
+  cover_picture_url: string | null;
   created_at: Generated<Date>;
 }
 
@@ -65,6 +66,7 @@ export interface PostsTable {
   id: Generated<number>;
   user_id: number;
   content: string;
+  images: Generated<string[]>;
   created_at: Generated<Date>;
 }
 
@@ -79,6 +81,7 @@ export interface CommentsTable {
   user_id: number;
   parent_id: number | null;
   content: string;
+  images: Generated<string[]>;
   created_at: Generated<Date>;
 }
 

@@ -73,6 +73,7 @@ describe("ProfilePage", () => {
       lastName: "Smith",
       bio: "Gooner since 2004.",
       profilePictureUrl: "https://example.com/alex.png",
+      coverPictureUrl: "https://example.com/cover.png",
       favoriteTeam: arsenal,
     });
     openProfile(VIEWER_ID);
@@ -86,6 +87,11 @@ describe("ProfilePage", () => {
         .getByRole("img", { name: "Alex Smith profile picture" })
         .getAttribute("src"),
     ).toBe("https://example.com/alex.png");
+    expect(
+      screen
+        .getByRole("img", { name: "Alex Smith cover picture" })
+        .getAttribute("src"),
+    ).toBe("https://example.com/cover.png");
     expect(screen.getByText("Gooner since 2004.")).toBeTruthy();
     expect(screen.getByText("Arsenal FC")).toBeTruthy();
     expect(
@@ -133,6 +139,7 @@ describe("ProfilePage", () => {
     ).toBeTruthy();
     expect(screen.getByText("@ivan")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit profile" })).toBeNull();
+    expect(screen.queryByAltText(/cover picture/)).toBeNull();
     expect(screen.getByText("Favourite team")).toBeTruthy();
     expect(screen.getByText("Neutral")).toBeTruthy();
     expect(screen.getByText("This user doesn't have a bio yet.")).toBeTruthy();

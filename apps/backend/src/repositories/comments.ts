@@ -13,6 +13,7 @@ export interface Comment {
   content: string;
   created_at: Date;
   author: Author;
+  images: string[];
   reply_count: number;
   reactions: ReactionSummary;
 }
@@ -22,6 +23,7 @@ export interface CreateCommentInput {
   userId: number;
   parentId: number | null;
   content: string;
+  images: string[];
 }
 
 export interface CommentPageOptions {
@@ -40,6 +42,7 @@ const commentColumns = [
   "comments.post_id as post_id",
   "comments.parent_id as parent_id",
   "comments.content as content",
+  "comments.images as images",
   "comments.created_at as created_at",
 ] as const;
 
@@ -90,8 +93,16 @@ export async function createComment(
         user_id: input.userId,
         parent_id: parentId,
         content: input.content,
+        images: input.images,
       })
-      .returning(["id", "post_id", "parent_id", "content", "created_at"])
+      .returning([
+        "id",
+        "post_id",
+        "parent_id",
+        "content",
+        "images",
+        "created_at",
+      ])
       .executeTakeFirstOrThrow();
 
     const author = await trx
@@ -176,51 +187,52 @@ export async function listReplies(
   };
 }
 
-export async function deleteComment(commentId: number, userId: number) {
-  return db.transaction().execute(async (trx) => {
-    const comment = await trx
-      .selectFrom("comments")
-      .innerJoin("posts", "posts.id", "comments.post_id")
-      .select([
-        "comments.id as id",
-        "comments.post_id as post_id",
-        "comments.user_id as author_id",
-        "posts.user_id as post_author_id",
-      ])
-      .where("comments.id", "=", commentId)
-      .executeTakeFirst();
+export async function findDeletableComment(commentId: number, userId: number) {
+  const comment = await db
+    .selectFrom("comments")
+    .innerJoin("posts", "posts.id", "comments.post_id")
+    .select([
+      "comments.post_id as post_id",
+      "comments.user_id as author_id",
+      "posts.user_id as post_author_id",
+    ])
+    .where("comments.id", "=", commentId)
+    .executeTakeFirst();
 
-    if (!comment) return "not-found" as const;
-    if (comment.author_id !== userId && comment.post_author_id !== userId) {
-      return "forbidden" as const;
-    }
+  if (!comment) return "not-found" as const;
+  if (comment.author_id !== userId && comment.post_author_id !== userId) {
+    return "forbidden" as const;
+  }
 
-    const removed = await trx
-      .selectFrom("comments")
-      .select((eb) => eb.fn.countAll<string>().as("count"))
-      .where((eb) =>
-        eb.or([
-          eb("id", "=", commentId),
-          eb("parent_id", "=", commentId),
-          eb(
-            "parent_id",
-            "in",
-            eb
-              .selectFrom("comments")
-              .select("id")
-              .where("parent_id", "=", commentId),
-          ),
-        ]),
-      )
-      .executeTakeFirstOrThrow();
+  const doomed = await db
+    .selectFrom("comments")
+    .select("images")
+    .where((eb) =>
+      eb.or([
+        eb("id", "=", commentId),
+        eb("parent_id", "=", commentId),
+        eb(
+          "parent_id",
+          "in",
+          eb
+            .selectFrom("comments")
+            .select("id")
+            .where("parent_id", "=", commentId),
+        ),
+      ]),
+    )
+    .orderBy("id")
+    .execute();
 
-    await trx.deleteFrom("comments").where("id", "=", commentId).execute();
+  return {
+    postId: comment.post_id,
+    removed: doomed.length,
+    images: doomed.flatMap((row) => row.images),
+  };
+}
 
-    return {
-      postId: comment.post_id,
-      removed: Number(removed.count),
-    };
-  });
+export async function deleteCommentById(commentId: number) {
+  await db.deleteFrom("comments").where("id", "=", commentId).execute();
 }
 
 export async function countCommentsByPostIds(postIds: number[]) {
@@ -255,6 +267,7 @@ async function hydrateComments(
     content: row.content,
     created_at: row.created_at,
     author: toAuthor(row),
+    images: row.images,
     reply_count: replyCounts.get(row.id) ?? 0,
     reactions: reactions.get(row.id) ?? emptyReactionSummary(),
   }));

@@ -45,6 +45,25 @@ it("opens as a modal dialog labelled by its title", () => {
   expect(document.body.style.overflow).toBe("hidden");
 });
 
+it("renders image previews without a background, header bar, or padding", () => {
+  render(
+    <Modal title="Image preview" variant="image" isOpen onClose={vi.fn()}>
+      <p>Image</p>
+    </Modal>,
+  );
+
+  const dialog = screen.getByRole("dialog", { name: "Image preview" });
+  expect(
+    within(dialog).getByRole("heading", { name: "Image preview" }).className,
+  ).toBe("sr-only");
+  expect(dialog.classList.contains("bg-transparent")).toBe(true);
+  expect(dialog.classList.contains("bg-raised")).toBe(false);
+  expect(
+    within(dialog).getByRole("banner").classList.contains("absolute"),
+  ).toBe(true);
+  expect(within(dialog).getByText("Image").parentElement?.className).toBe("");
+});
+
 it.each([
   ["the backdrop", () => fireEvent.mouseDown(screen.getByRole("dialog"))],
   ["Escape", () => fireEvent(screen.getByRole("dialog"), new Event("cancel"))],

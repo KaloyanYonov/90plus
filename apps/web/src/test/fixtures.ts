@@ -61,6 +61,7 @@ export const profile: UserProfile = {
   lastName: "Smith",
   bio: "Gooner since 2004.",
   profilePictureUrl: "https://example.com/alex.png",
+  coverPictureUrl: null,
   favoriteTeam: profileTeam(arsenal),
 };
 
@@ -83,6 +84,7 @@ export function buildPost(post: Partial<Post> & { id: number }): Post {
     createdAt: "2026-10-14T10:00:00.000Z",
     author: postAuthor,
     teams: [],
+    images: [],
     commentCount: 0,
     reactions: noReactions(),
     ...post,
@@ -97,10 +99,22 @@ export function buildComment(
     content: `Comment ${comment.id}`,
     createdAt: "2026-10-14T11:00:00.000Z",
     author: postAuthor,
+    images: [],
     replyCount: 0,
     reactions: noReactions(),
     ...comment,
   };
+}
+
+let objectUrls = 0;
+
+export function stubObjectUrls() {
+  URL.createObjectURL = () => `blob:preview-${(objectUrls += 1)}`;
+  URL.revokeObjectURL = () => {};
+}
+
+export function imageFile(name = "pitch.png") {
+  return new File(["binary"], name, { type: "image/png" });
 }
 
 export function okJson(body: unknown) {
