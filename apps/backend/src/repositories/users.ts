@@ -114,7 +114,6 @@ export function createUser(user: {
     .executeTakeFirstOrThrow();
 }
 
-
 const searchableUsername = sql<string>`lower(users.username)`;
 const searchableFullName = sql<string>`lower(trim(coalesce(users.first_name, '') || ' ' || coalesce(users.last_name, '')))`;
 

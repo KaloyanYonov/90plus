@@ -16,7 +16,6 @@ export const cursorSchema = z
   )
   .optional();
 
-
 export const textCursorSchema = z
   .string(INVALID_CURSOR)
   .regex(/^[A-Za-z0-9_-]+\.[1-9]\d*$/, INVALID_CURSOR)

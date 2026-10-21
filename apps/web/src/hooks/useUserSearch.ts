@@ -63,7 +63,6 @@ export function useUserSearch(query: string) {
     void loadPage(null);
   }, [loadPage, searchable]);
 
-
   const { users, nextCursor, isLoading, error } =
     state.query === query ? state : emptySearch(query, searchable);
 
