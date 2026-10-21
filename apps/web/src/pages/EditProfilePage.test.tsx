@@ -10,7 +10,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import EditProfilePage from "./EditProfilePage";
+import ProfileSummaryCard from "../components/profile/ProfileSummaryCard";
 import TeamsProvider from "../context/TeamsProvider";
+import ViewerProvider from "../context/ViewerProvider";
 import {
   catalogRoute,
   errJson,
@@ -63,10 +65,20 @@ function openEditProfile() {
   render(
     <MemoryRouter initialEntries={["/profile/edit"]}>
       <TeamsProvider>
-        <Routes>
-          <Route path="/profile/edit" element={<EditProfilePage />} />
-          <Route path="/profile/:id" element={<h1>Profile page</h1>} />
-        </Routes>
+        <ViewerProvider>
+          <Routes>
+            <Route path="/profile/edit" element={<EditProfilePage />} />
+            <Route
+              path="/profile/:id"
+              element={
+                <>
+                  <h1>Profile page</h1>
+                  <ProfileSummaryCard />
+                </>
+              }
+            />
+          </Routes>
+        </ViewerProvider>
       </TeamsProvider>
     </MemoryRouter>,
   );
@@ -122,6 +134,35 @@ describe("EditProfilePage", () => {
         }),
       );
     });
+  });
+
+  it("shows the saved changes in your profile card without a reload", async () => {
+    let saved = profile;
+    stubFetch(
+      viewerRoute,
+      (url) =>
+        url.pathname.endsWith(`/users/${profile.id}`)
+          ? okJson({ user: saved })
+          : null,
+      catalogRoute,
+      (url, init) => {
+        if (!url.pathname.endsWith("/me/profile") || init?.method !== "PATCH")
+          return null;
+        saved = { ...profile, firstName: "Alexander" };
+        return okJson({});
+      },
+    );
+    openEditProfile();
+
+    fireEvent.change(await screen.findByDisplayValue("Alex"), {
+      target: { value: "Alexander" },
+    });
+    save();
+
+    await screen.findByRole("heading", { name: "Profile page" });
+    expect(
+      await screen.findByRole("heading", { name: "Alexander Smith" }),
+    ).toBeTruthy();
   });
 
   it("shows no suggestions until something is typed", async () => {

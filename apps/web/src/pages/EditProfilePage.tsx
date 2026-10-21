@@ -6,6 +6,7 @@ import ImageField, {
   type ImageSelection,
 } from "../components/profile/ImageField";
 import TextField from "../components/TextField";
+import { useViewer } from "../hooks/useViewer";
 import {
   fetchCurrentUser,
   fetchUserProfile,
@@ -28,6 +29,7 @@ interface ProfileForm {
 
 function EditProfilePage() {
   const navigate = useNavigate();
+  const { refresh: refreshViewer } = useViewer();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [form, setForm] = useState<ProfileForm | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -91,6 +93,7 @@ function EditProfilePage() {
         coverPictureUrl: await saveImage("cover", form.cover),
         favoriteTeamId: form.favoriteTeam?.id ?? null,
       });
+      void refreshViewer();
       navigate(`/profile/${profile.id}`, { replace: true });
     } catch (error) {
       setSaveError(
@@ -118,10 +121,13 @@ function EditProfilePage() {
   const displayName = profileDisplayName({ ...profile, ...form });
 
   return (
-    <>
-      <h1 className="text-2xl font-bold">Edit profile</h1>
+    <div className="mx-auto max-w-3xl">
+      <h1 className="text-3xl font-bold">Edit profile</h1>
 
-      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
+      <form
+        onSubmit={handleSubmit}
+        className="mt-6 flex flex-col gap-6 rounded-2xl border border-line bg-raised p-5 sm:p-8"
+      >
         <TextField
           label="First name"
           name="firstName"
@@ -173,7 +179,7 @@ function EditProfilePage() {
           </p>
         )}
 
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-6">
           <Button
             type="submit"
             variant="primary"
@@ -188,7 +194,7 @@ function EditProfilePage() {
           </Button>
         </div>
       </form>
-    </>
+    </div>
   );
 }
 

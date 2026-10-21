@@ -97,7 +97,7 @@ function PostPage() {
   }
 
   return (
-    <>
+    <div className="mx-auto max-w-3xl">
       <PostCard
         post={post}
         linkToPost={false}
@@ -135,7 +135,7 @@ function PostPage() {
           onPublish={publish}
         />
       )}
-    </>
+    </div>
   );
 }
 

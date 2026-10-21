@@ -72,10 +72,10 @@ function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
       </div>
 
       <div
-        className={`flex items-center gap-3 rounded border p-3 ${
+        className={`flex items-center gap-3 rounded-xl border p-3 ${
           selected
-            ? "border-pitch-600 bg-midnight-soft"
-            : "border-line bg-raised"
+            ? "border-brand-500/50 bg-brand-500/10"
+            : "border-line bg-midnight"
         }`}
       >
         {selected ? (

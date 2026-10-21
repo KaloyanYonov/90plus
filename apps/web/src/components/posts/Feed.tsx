@@ -59,11 +59,15 @@ function Feed({
         </div>
       );
     }
-    return <p className="mt-6 text-ink-soft">{emptyMessage}</p>;
+    return (
+      <p className="mt-5 rounded-2xl border border-dashed border-line px-6 py-12 text-center text-ink-soft">
+        {emptyMessage}
+      </p>
+    );
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-4">
+    <div className="mt-1 flex flex-col gap-4 sm:mt-5">
       <ul aria-label="Posts" className="flex flex-col gap-4">
         {posts.map((post) => (
           <li key={post.id}>
@@ -96,7 +100,9 @@ function Feed({
       )}
 
       {!hasMore && !isLoading && !error && (
-        <p className="text-sm text-ink-soft">You are all caught up.</p>
+        <p className="py-6 text-center text-sm text-ink-faint">
+          You are all caught up.
+        </p>
       )}
     </div>
   );

@@ -149,19 +149,13 @@ it("shows an empty state when there are no posts yet", async () => {
   expect(screen.queryByRole("list", { name: "Posts" })).toBeNull();
 });
 
-it("keeps the inline composer collapsed until it is focused", async () => {
+it("shows the inline composer expanded with its toolbar", async () => {
   stubFetch(...sessionRoutes, catalogRoute, feedRoute());
   openFeed();
   await screen.findByRole("region", { name: "Create post" });
 
   expect(composer().getByLabelText("What's on your mind?")).toBeTruthy();
-  expect(composer().queryByRole("button", { name: "Post" })).toBeNull();
-  expect(composer().queryByRole("combobox", { name: "Tag teams" })).toBeNull();
-
-  fireEvent.focus(composer().getByLabelText("What's on your mind?"));
-
   expect(composer().getByRole("button", { name: "Post" })).toBeTruthy();
-  expect(composer().getByRole("combobox", { name: "Tag teams" })).toBeTruthy();
   expect(
     composer()
       .getByTitle("Add images")
@@ -174,12 +168,31 @@ it("keeps the inline composer collapsed until it is focused", async () => {
         composer().getByRole("button", { name: "Post" }),
       ),
   ).toBe(true);
+});
+
+it("reveals the team search from the tag teams icon", async () => {
+  stubFetch(...sessionRoutes, catalogRoute, feedRoute());
+  openFeed();
+  await screen.findByRole("region", { name: "Create post" });
+
+  const toggle = composer().getByRole("button", { name: "Tag teams" });
+  expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  expect(composer().queryByRole("combobox", { name: "Tag teams" })).toBeNull();
+
+  fireEvent.click(toggle);
+
+  expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  expect(composer().getByRole("combobox", { name: "Tag teams" })).toBeTruthy();
   expect(
     composer()
       .getByRole("combobox", { name: "Tag teams" })
       .compareDocumentPosition(composer().getByLabelText("Images")) &
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
+
+  fireEvent.click(toggle);
+
+  expect(composer().queryByRole("combobox", { name: "Tag teams" })).toBeNull();
 });
 
 it("shows the viewer's avatar in the inline composer", async () => {
@@ -205,10 +218,10 @@ it("publishes a post with its tagged teams from the inline composer and puts it 
   openFeed();
   await screen.findByText("Older post");
 
-  fireEvent.focus(composer().getByLabelText("What's on your mind?"));
   fireEvent.change(composer().getByLabelText("What's on your mind?"), {
     target: { value: "  Signed, sealed, delivered  " },
   });
+  fireEvent.click(composer().getByRole("button", { name: "Tag teams" }));
   fireEvent.change(composer().getByRole("combobox", { name: "Tag teams" }), {
     target: { value: "Arsenal" },
   });
@@ -216,7 +229,11 @@ it("publishes a post with its tagged teams from the inline composer and puts it 
   fireEvent.click(composer().getByRole("button", { name: "Post" }));
 
   expect(await screen.findByText("Signed, sealed, delivered")).toBeTruthy();
-  expect(composer().queryByRole("button", { name: "Post" })).toBeNull();
+  expect(
+    (composer().getByLabelText("What's on your mind?") as HTMLTextAreaElement)
+      .value,
+  ).toBe("");
+  expect(composer().queryByRole("combobox", { name: "Tag teams" })).toBeNull();
   expect(fetch).toHaveBeenCalledWith(
     "http://localhost:4000/posts",
     expect.objectContaining({
@@ -249,7 +266,6 @@ it("keeps the inline draft when publishing fails", async () => {
   openFeed();
   await screen.findByRole("region", { name: "Create post" });
 
-  fireEvent.focus(composer().getByLabelText("What's on your mind?"));
   fireEvent.change(composer().getByLabelText("What's on your mind?"), {
     target: { value: "Hello" },
   });
@@ -292,6 +308,7 @@ it("adds a post published from the navbar composer to the feed", async () => {
   expect(dialog.getByTitle("Add images").parentElement).toBe(
     dialog.getByText("0/500").parentElement,
   );
+  fireEvent.click(dialog.getByRole("button", { name: "Tag teams" }));
   expect(
     dialog
       .getByRole("combobox", { name: "Tag teams" })
@@ -540,7 +557,6 @@ it("publishes an image-only post and uploads the attachment first", async () => 
   openFeed();
   await screen.findByLabelText("What's on your mind?");
 
-  fireEvent.focus(composer().getByLabelText("What's on your mind?"));
   expect(composer().getByRole("button", { name: "Post" })).toHaveProperty(
     "disabled",
     true,

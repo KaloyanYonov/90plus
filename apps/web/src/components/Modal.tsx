@@ -47,10 +47,10 @@ function Modal({
       onMouseDown={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className={`m-auto overflow-visible border-0 p-0 text-ink backdrop:bg-black/70 ${
+      className={`m-auto overflow-visible border-0 p-0 text-ink backdrop:bg-black/75 backdrop:backdrop-blur-sm ${
         isImage
           ? "max-h-none w-fit max-w-[calc(100%-2rem)] bg-transparent"
-          : `w-full rounded-lg bg-raised shadow-lg ${
+          : `w-full rounded-2xl bg-raised shadow-2xl shadow-black/50 ring-1 ring-line ${
               compact
                 ? "max-w-[min(32rem,100%-2rem)]"
                 : "max-w-[min(40rem,100%-2rem)] min-h-[min(23rem,100%-2rem)]"
@@ -61,7 +61,7 @@ function Modal({
         className={
           isImage
             ? "absolute top-2 right-2 z-10"
-            : "flex items-center justify-between gap-4 border-b border-line px-5 py-4"
+            : "flex items-center justify-between gap-4 border-b border-line px-6 py-4"
         }
       >
         <h2 id={titleId} className={isImage ? "sr-only" : "text-lg font-bold"}>
@@ -69,7 +69,7 @@ function Modal({
         </h2>
         <div className="flex shrink-0 items-center gap-2">{actions}</div>
       </header>
-      <div className={isImage ? undefined : "px-5 py-4"}>{children}</div>
+      <div className={isImage ? undefined : "px-6 py-5"}>{children}</div>
     </dialog>
   );
 }

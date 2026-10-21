@@ -44,14 +44,14 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
         d="M6 128h248"
         strokeWidth="3"
         strokeLinecap="round"
-        className="stroke-pitch-800"
+        className="stroke-brand-800"
       />
       <path
         d="M74 128c14 12 98 12 112 0"
         fill="none"
         strokeWidth="2"
         opacity="0.7"
-        className="stroke-pitch-800"
+        className="stroke-brand-800"
       />
 
       <g className="gk-save-ball">
@@ -76,7 +76,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
             width="33"
             height="10"
             rx="4"
-            className="fill-pitch-700 stroke-pitch-900"
+            className="fill-brand-700 stroke-brand-900"
           />
           <rect
             x="-10"
@@ -85,7 +85,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
             height="12.5"
             rx="6.25"
             transform="rotate(-28 0 27)"
-            className="fill-pitch-400 stroke-pitch-900"
+            className="fill-brand-400 stroke-brand-900"
           />
           <rect
             x="4"
@@ -93,7 +93,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
             width="9"
             height="30"
             rx="4.5"
-            className="fill-pitch-400 stroke-pitch-900"
+            className="fill-brand-400 stroke-brand-900"
           />
           <rect
             x="14"
@@ -101,7 +101,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
             width="9"
             height="36"
             rx="4.5"
-            className="fill-pitch-400 stroke-pitch-900"
+            className="fill-brand-400 stroke-brand-900"
           />
           <rect
             x="24"
@@ -109,7 +109,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
             width="9"
             height="34"
             rx="4.5"
-            className="fill-pitch-400 stroke-pitch-900"
+            className="fill-brand-400 stroke-brand-900"
           />
           <rect
             x="34"
@@ -117,7 +117,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
             width="8.5"
             height="25"
             rx="4.25"
-            className="fill-pitch-400 stroke-pitch-900"
+            className="fill-brand-400 stroke-brand-900"
           />
           <rect
             x="2"
@@ -125,7 +125,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
             width="41"
             height="27"
             rx="10"
-            className="fill-pitch-400 stroke-pitch-900"
+            className="fill-brand-400 stroke-brand-900"
           />
           <rect
             x="8"
@@ -133,7 +133,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
             width="29"
             height="17"
             rx="8"
-            className="fill-pitch-100"
+            className="fill-brand-100"
           />
         </g>
       </g>
@@ -144,7 +144,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
         r="13"
         fill="none"
         strokeWidth="2.5"
-        className="gk-save-flash stroke-pitch-300"
+        className="gk-save-flash stroke-brand-300"
       />
     </svg>
   );

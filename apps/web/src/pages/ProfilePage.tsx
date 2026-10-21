@@ -54,11 +54,13 @@ function ProfilePage() {
   }
 
   return (
-    <>
+    <div className="mx-auto max-w-5xl">
       <ProfileHeader profile={profile} isOwnProfile={viewerId === profile.id} />
-      <ProfileBio profile={profile} />
-      <FavoriteTeam profile={profile} />
-    </>
+      <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_20rem]">
+        <ProfileBio profile={profile} />
+        <FavoriteTeam profile={profile} />
+      </div>
+    </div>
   );
 }
 

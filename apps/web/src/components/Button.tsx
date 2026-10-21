@@ -7,15 +7,15 @@ type ButtonVariant =
 type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch-400 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex cursor-pointer items-center justify-center gap-2 font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 disabled:cursor-not-allowed disabled:opacity-50";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "rounded-full bg-pitch-500 text-midnight not-disabled:hover:bg-pitch-400",
+    "rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/25 not-disabled:hover:bg-brand-500",
   secondary:
-    "rounded-full border border-line bg-raised text-ink not-disabled:hover:bg-midnight-soft aria-pressed:border-pitch-500 aria-pressed:bg-pitch-500 aria-pressed:text-midnight aria-pressed:not-disabled:hover:border-pitch-400 aria-pressed:not-disabled:hover:bg-pitch-400",
-  nav: "rounded-lg text-ink-soft not-disabled:hover:bg-midnight-soft not-disabled:hover:text-ink aria-[current=page]:bg-pitch-500 aria-[current=page]:text-midnight",
-  tab: "relative px-4 py-4 text-ink-soft not-disabled:hover:bg-midnight-soft aria-selected:font-bold aria-selected:text-ink after:absolute after:bottom-0 after:h-1 after:w-14 after:rounded-full after:content-[''] aria-selected:after:bg-pitch-500",
+    "rounded-full border border-line bg-midnight-soft/60 text-ink not-disabled:hover:border-brand-500/50 not-disabled:hover:bg-midnight-soft aria-pressed:border-brand-500 aria-pressed:bg-brand-600 aria-pressed:text-white aria-pressed:not-disabled:hover:bg-brand-500",
+  nav: "rounded-xl text-ink-soft not-disabled:hover:bg-midnight-soft not-disabled:hover:text-ink aria-[current=page]:bg-brand-500/15 aria-[current=page]:text-brand-200",
+  tab: "rounded-xl px-4 py-2.5 text-sm text-ink-soft not-disabled:hover:text-ink aria-selected:bg-midnight-soft aria-selected:text-ink aria-selected:shadow-sm aria-selected:ring-1 aria-selected:ring-line",
   ghost: "rounded-full text-ink-soft not-disabled:hover:bg-midnight-soft",
   danger: "rounded-full text-red-400 not-disabled:hover:bg-red-400/15",
 };

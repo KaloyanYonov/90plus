@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { ViewerContext } from "./ViewerContext";
 import {
   fetchCurrentUser,
@@ -31,7 +37,19 @@ function ViewerProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo(() => ({ id, profile }), [id, profile]);
+  const refresh = useCallback(() => {
+    if (id === null) return Promise.resolve();
+    return fetchUserProfile(id)
+      .then((loaded) => {
+        if (loaded) setProfile(loaded);
+      })
+      .catch(() => {});
+  }, [id]);
+
+  const value = useMemo(
+    () => ({ id, profile, refresh }),
+    [id, profile, refresh],
+  );
 
   return (
     <ViewerContext.Provider value={value}>{children}</ViewerContext.Provider>

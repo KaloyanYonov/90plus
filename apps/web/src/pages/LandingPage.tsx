@@ -22,8 +22,8 @@ function LandingPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center gap-10 px-5 py-12 md:grid md:grid-cols-2 md:items-center md:gap-16">
       <div>
-        <p className="text-6xl font-bold">
-          90<span className="text-pitch-400">+</span>
+        <p className="font-display text-6xl font-bold tracking-tight">
+          90<span className="text-brand-gradient">+</span>
         </p>
         <h1 className="mt-6 text-4xl leading-tight font-bold sm:text-5xl">
           Football talk that never stops at the whistle.

@@ -1,8 +1,10 @@
-import { useState, type SubmitEvent } from "react";
+import type { SubmitEvent } from "react";
 import Avatar from "../Avatar";
 import Button from "../Button";
 import ImagesField from "../ImagesField";
 import PostTeamsField from "./PostTeamsField";
+import TagTeamsButton from "./TagTeamsButton";
+import TextField from "../TextField";
 import { usePostComposer } from "../../hooks/usePostComposer";
 import { useViewer } from "../../hooks/useViewer";
 import { POST_MAX_LENGTH, type Post } from "../../services/posts";
@@ -14,7 +16,6 @@ interface InlineComposerProps {
 
 function InlineComposer({ onPublish }: InlineComposerProps) {
   const { profile } = useViewer();
-  const [isExpanded, setIsExpanded] = useState(false);
   const {
     content,
     setContent,
@@ -25,11 +26,10 @@ function InlineComposer({ onPublish }: InlineComposerProps) {
     error,
     isEmpty,
     isPublishing,
+    isTaggingTeams,
+    setIsTaggingTeams,
     publish,
-  } = usePostComposer((post) => {
-    setIsExpanded(false);
-    onPublish(post);
-  });
+  } = usePostComposer(onPublish);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,7 +39,7 @@ function InlineComposer({ onPublish }: InlineComposerProps) {
   return (
     <section
       aria-label="Create post"
-      className="border-b border-line px-1 py-3"
+      className="rounded-2xl border border-line bg-raised p-4 sm:p-5"
     >
       <form onSubmit={handleSubmit} className="flex gap-3">
         <Avatar
@@ -49,48 +49,58 @@ function InlineComposer({ onPublish }: InlineComposerProps) {
         />
 
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <textarea
-            aria-label="What's on your mind?"
+          <TextField
+            multiline
+            bare
+            hideLabel
+            label="What's on your mind?"
             placeholder="What's on your mind?"
             name="content"
             value={content}
-            rows={isExpanded ? 2 : 1}
+            rows={2}
             maxLength={POST_MAX_LENGTH}
-            onFocus={() => setIsExpanded(true)}
             onChange={(event) => setContent(event.target.value)}
-            className="w-full resize-none bg-transparent py-1 text-xl text-ink placeholder:text-ink-faint focus:outline-none"
           />
 
-          {isExpanded && (
-            <>
-              <PostTeamsField selected={teams} onChange={setTeams} />
+          <PostTeamsField
+            selected={teams}
+            onChange={setTeams}
+            isOpen={isTaggingTeams}
+          />
 
-              {error && (
-                <p role="alert" className="text-sm text-red-400">
-                  {error}
-                </p>
-              )}
-
-              <div className="border-t border-line pt-2">
-                <ImagesField files={files} onChange={setFiles}>
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs text-ink-soft">
-                      {content.length}/{POST_MAX_LENGTH}
-                    </span>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="lg"
-                      disabled={isEmpty || isPublishing}
-                      aria-busy={isPublishing}
-                    >
-                      {isPublishing ? "Posting..." : "Post"}
-                    </Button>
-                  </div>
-                </ImagesField>
-              </div>
-            </>
+          {error && (
+            <p role="alert" className="text-sm text-red-400">
+              {error}
+            </p>
           )}
+
+          <div className="border-t border-line pt-3">
+            <ImagesField
+              files={files}
+              onChange={setFiles}
+              leading={
+                <TagTeamsButton
+                  isActive={isTaggingTeams}
+                  onClick={() => setIsTaggingTeams(!isTaggingTeams)}
+                />
+              }
+            >
+              <div className="ml-auto flex items-center gap-3">
+                <span className="text-xs text-ink-soft">
+                  {content.length}/{POST_MAX_LENGTH}
+                </span>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  disabled={isEmpty || isPublishing}
+                  aria-busy={isPublishing}
+                >
+                  {isPublishing ? "Posting..." : "Post"}
+                </Button>
+              </div>
+            </ImagesField>
+          </div>
         </div>
       </form>
     </section>

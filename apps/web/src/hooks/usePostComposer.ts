@@ -9,6 +9,7 @@ export function usePostComposer(onPublish: (post: Post) => void) {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isTaggingTeams, setIsTaggingTeams] = useState(false);
 
   const isEmpty = content.trim().length === 0 && files.length === 0;
 
@@ -26,6 +27,7 @@ export function usePostComposer(onPublish: (post: Post) => void) {
       setContent("");
       setTeams([]);
       setFiles([]);
+      setIsTaggingTeams(false);
       onPublish(post);
     } catch (cause) {
       setError(
@@ -48,6 +50,8 @@ export function usePostComposer(onPublish: (post: Post) => void) {
     error,
     isEmpty,
     isPublishing,
+    isTaggingTeams,
+    setIsTaggingTeams,
     publish,
   };
 }
