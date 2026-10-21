@@ -97,7 +97,6 @@ function RegisterPage() {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Join the conversation around your club in under a minute."
       footer={
         <>
           Already have an account?{" "}

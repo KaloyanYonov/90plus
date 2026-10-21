@@ -3,24 +3,22 @@ import { Link } from "react-router";
 
 interface AuthLayoutProps {
   title: string;
-  subtitle: string;
   footer: ReactNode;
   children: ReactNode;
 }
 
-function AuthLayout({ title, subtitle, footer, children }: AuthLayoutProps) {
+function AuthLayout({ title, footer, children }: AuthLayoutProps) {
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-12 sm:px-8">
       <div className="w-full max-w-md">
         <Link
           to="/"
-          className="mb-10 inline-block font-display text-3xl font-bold tracking-tight"
+          className="mb-4 inline-block font-display text-5xl font-bold tracking-tight"
         >
-          90<span className="text-brand-gradient">+</span>
+          90<span className="text-brand-gradient text-4xl">+</span>
         </Link>
 
         <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-ink-soft">{subtitle}</p>
 
         <div className="mt-8 rounded-2xl border border-line bg-raised/80 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
           {children}

@@ -56,7 +56,6 @@ function LoginPage() {
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Log in to catch up on the latest takes."
       footer={
         <>
           New to 90+?{" "}

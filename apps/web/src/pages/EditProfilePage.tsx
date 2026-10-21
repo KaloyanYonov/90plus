@@ -6,6 +6,7 @@ import ImageField, {
   type ImageSelection,
 } from "../components/profile/ImageField";
 import TextField from "../components/TextField";
+import { useViewer } from "../hooks/useViewer";
 import {
   fetchCurrentUser,
   fetchUserProfile,
@@ -28,6 +29,7 @@ interface ProfileForm {
 
 function EditProfilePage() {
   const navigate = useNavigate();
+  const { refresh: refreshViewer } = useViewer();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [form, setForm] = useState<ProfileForm | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -91,6 +93,7 @@ function EditProfilePage() {
         coverPictureUrl: await saveImage("cover", form.cover),
         favoriteTeamId: form.favoriteTeam?.id ?? null,
       });
+      void refreshViewer();
       navigate(`/profile/${profile.id}`, { replace: true });
     } catch (error) {
       setSaveError(

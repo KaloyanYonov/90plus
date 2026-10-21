@@ -35,7 +35,7 @@ function ProfileSummaryCard() {
           size="md"
           name={displayName}
           pictureUrl={profile.profilePictureUrl}
-          className="-mt-8 ring-4 ring-raised"
+          className="relative -mt-8 ring-4 ring-raised"
         />
         <h2 className="mt-3 truncate text-lg font-bold">{displayName}</h2>
         <p className="truncate text-sm text-ink-soft">@{profile.username}</p>
