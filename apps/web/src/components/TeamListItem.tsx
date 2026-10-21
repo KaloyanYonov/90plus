@@ -24,7 +24,7 @@ function TeamListItem({ team, isSelected, onSelect }: TeamListItemProps) {
         aria-selected={isSelected}
         onClick={onSelect}
         className={`flex w-full items-center gap-4 px-3 py-3 text-left ${
-          isSelected ? "bg-pitch-600/25" : "hover:bg-midnight-soft"
+          isSelected ? "bg-brand-500/15" : "hover:bg-midnight-soft"
         }`}
       >
         <TeamCrest team={team} />

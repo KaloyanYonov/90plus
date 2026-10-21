@@ -5,7 +5,7 @@ import { profileBio } from "../../utils/profile";
 function ProfileBio({ profile }: { profile: UserProfile }) {
   return (
     <ProfileSection title="Bio">
-      <p className="mt-3 break-words whitespace-pre-line">
+      <p className="mt-4 leading-relaxed break-words whitespace-pre-line text-ink">
         {profileBio(profile)}
       </p>
     </ProfileSection>

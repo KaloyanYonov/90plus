@@ -36,7 +36,7 @@ function CommentReplies({
             onClick={onToggle}
             className="group flex w-4 justify-center pb-1"
           >
-            <span className="w-0.5 rounded-full bg-line transition-colors group-hover:bg-pitch-400" />
+            <span className="w-0.5 rounded-full bg-line transition-colors group-hover:bg-brand-400" />
           </button>
         )}
       </div>
@@ -45,7 +45,7 @@ function CommentReplies({
         <button
           type="button"
           onClick={onToggle}
-          className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-pitch-400 hover:bg-midnight-soft"
+          className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-brand-400 hover:bg-midnight-soft"
         >
           <ChevronIcon
             className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
@@ -76,7 +76,7 @@ function CommentReplies({
           <button
             type="button"
             onClick={onLoadMore}
-            className="mt-2 -ml-2 rounded-full px-2 py-1 text-xs font-semibold text-pitch-400 hover:bg-midnight-soft"
+            className="mt-2 -ml-2 rounded-full px-2 py-1 text-xs font-semibold text-brand-400 hover:bg-midnight-soft"
           >
             Load more replies
           </button>

@@ -3,6 +3,7 @@ import Button from "../Button";
 import ImagesField from "../ImagesField";
 import Modal from "../Modal";
 import PostTeamsField from "./PostTeamsField";
+import TagTeamsButton from "./TagTeamsButton";
 import TextField from "../TextField";
 import { usePostComposer } from "../../hooks/usePostComposer";
 import { POST_MAX_LENGTH, type Post } from "../../services/posts";
@@ -24,6 +25,8 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
     error,
     isEmpty,
     isPublishing,
+    isTaggingTeams,
+    setIsTaggingTeams,
     publish,
   } = usePostComposer(onPublish);
 
@@ -74,9 +77,22 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
         />
 
         <div className="flex flex-col gap-1">
-          <PostTeamsField selected={teams} onChange={setTeams} />
-          <ImagesField files={files} onChange={setFiles}>
-            <span className="text-xs text-ink-soft">
+          <PostTeamsField
+            selected={teams}
+            onChange={setTeams}
+            isOpen={isTaggingTeams}
+          />
+          <ImagesField
+            files={files}
+            onChange={setFiles}
+            leading={
+              <TagTeamsButton
+                isActive={isTaggingTeams}
+                onClick={() => setIsTaggingTeams(!isTaggingTeams)}
+              />
+            }
+          >
+            <span className="ml-auto text-xs text-ink-soft">
               {content.length}/{POST_MAX_LENGTH}
             </span>
           </ImagesField>

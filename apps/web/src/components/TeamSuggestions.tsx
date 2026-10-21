@@ -25,7 +25,7 @@ function TeamSuggestions({
   onRetry,
 }: TeamSuggestionsProps) {
   return (
-    <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded border border-line bg-raised shadow-lg">
+    <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-xl border border-line bg-raised shadow-2xl shadow-black/50">
       {isLoading ? (
         <LoadingStatus
           message="Loading teams..."

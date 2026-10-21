@@ -1,6 +1,9 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import Button from "../components/Button";
+import LoadingStatus from "../components/LoadingStatus";
+import TextField from "../components/TextField";
+import AuthLayout from "../components/layout/AuthLayout";
 import { useSession } from "../hooks/useSession";
 import { validateEmail } from "../utils/validation";
 
@@ -40,7 +43,8 @@ function LoginPage() {
     }
   }
 
-  if (session.loading) return <p className="p-6">Checking session...</p>;
+  if (session.loading)
+    return <LoadingStatus message="Checking session..." className="p-6" />;
   if (session.error)
     return (
       <p role="alert" className="p-6">
@@ -50,48 +54,59 @@ function LoginPage() {
   if (session.authenticated) return <Navigate to="/dashboard" replace />;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col m-20 p-10">
-      <h1 className="mb-4 text-2xl font-bold">Login</h1>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="rounded border border-line bg-raised px-3 py-2 text-ink"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          Password
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="rounded border border-line bg-raised px-3 py-2 text-ink"
-          />
-        </label>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Log in to catch up on the latest takes."
+      footer={
+        <>
+          New to 90+?{" "}
+          <Link
+            to="/register"
+            className="font-semibold text-brand-300 hover:text-brand-200"
+          >
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          placeholder="you@example.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          required
+          placeholder="Your password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p
+            role="alert"
+            className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+          >
             {error}
           </p>
         )}
         <Button
           type="submit"
           variant="primary"
+          size="lg"
           disabled={isLoading || !isFormValid}
+          className="mt-1 w-full"
         >
           {isLoading ? "Logging in..." : "Log in"}
         </Button>
       </form>
-      <Link to="/register" className="mt-4 block underline">
-        Register
-      </Link>
-    </main>
+    </AuthLayout>
   );
 }
 

@@ -60,7 +60,7 @@ function ReactionBar({
                   active
                     ? type === "dislike"
                       ? "fill-red-400"
-                      : "fill-pitch-400"
+                      : "fill-brand-400"
                     : ""
                 }`}
                 filled={active}
@@ -72,7 +72,7 @@ function ReactionBar({
               disabled={count === 0}
               onClick={() => setShowing(type)}
               className={`rounded-full px-1 py-1 enabled:hover:underline ${
-                active ? "text-pitch-400" : "text-ink-soft"
+                active ? "text-brand-400" : "text-ink-soft"
               }`}
             >
               {count}

@@ -32,13 +32,13 @@ function ImageGrid({ images, label }: ImageGridProps) {
                   alt: `${label} ${index + 1}`,
                 })
               }
-              className="relative z-10 block w-full cursor-zoom-in rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch-400"
+              className="relative z-10 block w-full cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
             >
               <img
                 src={image}
                 alt={`${label} ${index + 1}`}
                 loading="lazy"
-                className="max-h-80 w-full rounded border border-line object-cover"
+                className="max-h-96 w-full rounded-xl border border-line object-cover"
               />
             </button>
           </li>

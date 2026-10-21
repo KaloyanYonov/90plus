@@ -153,3 +153,72 @@ it("discards the navbar composer without posting", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Discard" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it("toggles the mobile navigation and closes it with Escape", async () => {
+  stubFetch(...sessionRoutes);
+  openLayout();
+  await screen.findByRole("link", { name: "My profile" });
+
+  const toggle = screen.getByRole("button", { name: "Open navigation menu" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(
+    document.getElementById(toggle.getAttribute("aria-controls")!)?.textContent,
+  ).toContain("Log out");
+
+  fireEvent.keyDown(toggle, { key: "Escape" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+  fireEvent.click(toggle);
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("closes the mobile navigation when following a link or clicking outside", async () => {
+  stubFetch(...sessionRoutes);
+  openLayout();
+  const profile = await screen.findByRole("link", { name: "My profile" });
+  const toggle = screen.getByRole("button", { name: "Open navigation menu" });
+
+  fireEvent.click(toggle);
+  fireEvent.click(profile);
+  expect(await screen.findByRole("heading", { name: "Profile" })).toBeTruthy();
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByTestId("nav-backdrop"));
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("opens the composer from the floating button and publishes a post", async () => {
+  const published = buildPost({
+    id: 99,
+    content: "Posted from the plus button",
+  });
+  stubFetch(
+    ...sessionRoutes,
+    catalogRoute,
+    route("/posts", () => okJson({ post: published })),
+  );
+  openLayout("/profile/7");
+  await screen.findByRole("link", { name: "My profile" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create post" }));
+  expect(
+    screen
+      .getByRole("button", { name: "Open navigation menu" })
+      .getAttribute("aria-expanded"),
+  ).toBe("false");
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("What's on your mind?"), {
+    target: { value: published.content },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Post" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "Post page" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

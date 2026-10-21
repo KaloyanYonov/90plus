@@ -118,10 +118,13 @@ function EditProfilePage() {
   const displayName = profileDisplayName({ ...profile, ...form });
 
   return (
-    <>
-      <h1 className="text-2xl font-bold">Edit profile</h1>
+    <div className="mx-auto max-w-3xl">
+      <h1 className="text-3xl font-bold">Edit profile</h1>
 
-      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
+      <form
+        onSubmit={handleSubmit}
+        className="mt-6 flex flex-col gap-6 rounded-2xl border border-line bg-raised p-5 sm:p-8"
+      >
         <TextField
           label="First name"
           name="firstName"
@@ -173,7 +176,7 @@ function EditProfilePage() {
           </p>
         )}
 
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-6">
           <Button
             type="submit"
             variant="primary"
@@ -188,7 +191,7 @@ function EditProfilePage() {
           </Button>
         </div>
       </form>
-    </>
+    </div>
   );
 }
 

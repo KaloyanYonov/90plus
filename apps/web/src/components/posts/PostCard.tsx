@@ -25,7 +25,11 @@ function PostCard({
     post.commentCount === 1 ? "1 comment" : `${post.commentCount} comments`;
 
   return (
-    <article className="relative isolate rounded border border-line bg-raised p-4">
+    <article
+      className={`relative isolate rounded-2xl border border-line bg-raised p-4 transition sm:p-5 ${
+        linkToPost ? "hover:border-brand-500/40 hover:bg-raised/80" : ""
+      }`}
+    >
       {linkToPost && (
         <Link to={`/posts/${post.id}`} className="absolute inset-0">
           <span className="sr-only">View post by {displayName}</span>
@@ -48,7 +52,9 @@ function PostCard({
       </header>
 
       {post.content && (
-        <p className="mt-3 break-words whitespace-pre-line">{post.content}</p>
+        <p className="mt-3 text-[15px] leading-relaxed break-words whitespace-pre-line">
+          {post.content}
+        </p>
       )}
 
       <ImageGrid images={post.images} label={`Images by ${displayName} #`} />
@@ -58,7 +64,7 @@ function PostCard({
           {post.teams.map((team) => (
             <li
               key={team.id}
-              className="rounded-full bg-midnight-soft px-3 py-1 text-xs font-semibold text-pitch-300"
+              className="rounded-full bg-brand-500/10 px-3 py-1 text-xs font-semibold text-brand-200 ring-1 ring-brand-500/25"
             >
               {team.shortName ?? team.name}
             </li>
@@ -66,7 +72,7 @@ function PostCard({
         </ul>
       )}
 
-      <footer className="relative z-10 mt-3 -ml-2 flex items-center gap-1 text-sm text-ink-soft">
+      <footer className="relative z-10 mt-4 flex items-center gap-1 border-t border-line pt-2 text-sm text-ink-soft">
         {linkToPost ? (
           <Link
             to={`/posts/${post.id}`}

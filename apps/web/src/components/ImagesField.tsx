@@ -17,10 +17,11 @@ import {
 interface ImagesFieldProps {
   files: File[];
   onChange: (files: File[]) => void;
+  leading?: ReactNode;
   children?: ReactNode;
 }
 
-function ImagesField({ files, onChange, children }: ImagesFieldProps) {
+function ImagesField({ files, onChange, leading, children }: ImagesFieldProps) {
   const inputId = useId();
   const [error, setError] = useState("");
   const previews = useMemo(
@@ -61,7 +62,7 @@ function ImagesField({ files, onChange, children }: ImagesFieldProps) {
               <img
                 src={preview}
                 alt={files[index]?.name ?? "Selected image"}
-                className="size-20 rounded border border-line object-cover"
+                className="size-20 rounded-lg border border-line object-cover"
               />
               <Button
                 variant="danger"
@@ -77,7 +78,7 @@ function ImagesField({ files, onChange, children }: ImagesFieldProps) {
         </ul>
       )}
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-1">
         <label
           htmlFor={inputId}
           title="Add images"
@@ -89,6 +90,7 @@ function ImagesField({ files, onChange, children }: ImagesFieldProps) {
         >
           <ImageIcon className="size-6" />
         </label>
+        {leading}
         {children}
       </div>
 

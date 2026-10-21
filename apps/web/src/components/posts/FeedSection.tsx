@@ -37,27 +37,31 @@ function FeedSection() {
   }
 
   return (
-    <section aria-label="Feed" className="-mt-8">
-      <div
-        role="tablist"
-        aria-label="Feed filter"
-        className="sticky top-0 z-10 -mx-5 flex border-b border-line bg-surface/85 px-5 backdrop-blur"
-      >
-        {SCOPES.map((entry) => (
-          <Button
-            key={entry.value}
-            variant="tab"
-            role="tab"
-            aria-selected={scope === entry.value}
-            onClick={() => setScope(entry.value)}
-            className="flex-1"
-          >
-            {entry.label}
-          </Button>
-        ))}
+    <section aria-label="Feed" className="min-w-0">
+      <div className="sticky top-16 z-10 -mx-4 -mt-6 bg-surface/80 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-2 lg:-mt-8 lg:px-2 lg:pt-8">
+        <div
+          role="tablist"
+          aria-label="Feed filter"
+          className="flex gap-1 rounded-2xl border border-line bg-raised p-1"
+        >
+          {SCOPES.map((entry) => (
+            <Button
+              key={entry.value}
+              variant="tab"
+              role="tab"
+              aria-selected={scope === entry.value}
+              onClick={() => setScope(entry.value)}
+              className="flex-1"
+            >
+              {entry.label}
+            </Button>
+          ))}
+        </div>
       </div>
 
-      <InlineComposer onPublish={handlePublish} />
+      <div className="mt-3 hidden sm:block">
+        <InlineComposer onPublish={handlePublish} />
+      </div>
 
       <Feed
         posts={feed.posts}

@@ -1,6 +1,9 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import Button from "../components/Button";
+import LoadingStatus from "../components/LoadingStatus";
+import TextField from "../components/TextField";
+import AuthLayout from "../components/layout/AuthLayout";
 import { useSession } from "../hooks/useSession";
 import {
   validateEmail,
@@ -80,7 +83,7 @@ function RegisterPage() {
   }
 
   if (session.loading) {
-    return <p className="p-6">Checking session...</p>;
+    return <LoadingStatus message="Checking session..." className="p-6" />;
   }
   if (session.error) {
     return (
@@ -92,121 +95,123 @@ function RegisterPage() {
   if (session.authenticated) return <Navigate to="/dashboard" replace />;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col m-20 p-10">
-      <h1 className="mb-4 text-2xl font-bold">Register</h1>
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
-          Email
-          <input
-            type="email"
-            name="email"
-            value={form.email}
-            onChange={(e) => {
-              const email = e.target.value;
-              setForm({ ...form, email });
-              setErrors({ ...errors, email: "" });
-            }}
-            onBlur={() => {
-              setErrors({ ...errors, email: validateEmail(form.email) });
-            }}
-            className="rounded border border-line bg-raised px-3 py-2 text-ink"
-          />
-          {errors.email && (
-            <span className="text-sm text-red-400">{errors.email}</span>
-          )}
-        </label>
+    <AuthLayout
+      title="Create your account"
+      subtitle="Join the conversation around your club in under a minute."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="font-semibold text-brand-300 hover:text-brand-200"
+          >
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        <TextField
+          label="Email"
+          type="email"
+          name="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={form.email}
+          error={errors.email}
+          onChange={(e) => {
+            const email = e.target.value;
+            setForm({ ...form, email });
+            setErrors({ ...errors, email: "" });
+          }}
+          onBlur={() => {
+            setErrors({ ...errors, email: validateEmail(form.email) });
+          }}
+        />
 
-        <label className="flex flex-col gap-1">
-          Username
-          <input
-            type="text"
-            name="username"
-            value={form.username}
-            onChange={(e) => {
-              const username = e.target.value;
-              setForm({ ...form, username });
-              setErrors({ ...errors, username: "" });
-            }}
-            onBlur={() => {
-              setErrors({
-                ...errors,
-                username: validateUsername(form.username),
-              });
-            }}
-            className="rounded border border-line bg-raised px-3 py-2 text-ink"
-          />
-          {errors.username && (
-            <span className="text-sm text-red-400">{errors.username}</span>
-          )}
-        </label>
+        <TextField
+          label="Username"
+          type="text"
+          name="username"
+          autoComplete="username"
+          placeholder="3-20 characters"
+          value={form.username}
+          error={errors.username}
+          onChange={(e) => {
+            const username = e.target.value;
+            setForm({ ...form, username });
+            setErrors({ ...errors, username: "" });
+          }}
+          onBlur={() => {
+            setErrors({
+              ...errors,
+              username: validateUsername(form.username),
+            });
+          }}
+        />
 
-        <label className="flex flex-col gap-1">
-          Password
-          <input
-            type="password"
-            name="password"
-            value={form.password}
-            onChange={(e) => {
-              const password = e.target.value;
-              setForm({ ...form, password });
-              setErrors({ ...errors, password: "", confirmPassword: "" });
-            }}
-            onBlur={() => {
-              setErrors({
-                ...errors,
-                password: validatePassword(form.password),
-                confirmPassword:
-                  form.confirmPassword || errors.confirmPassword
-                    ? validateConfirmPassword(
-                        form.confirmPassword,
-                        form.password,
-                      )
-                    : "",
-              });
-            }}
-            className="rounded border border-line bg-raised px-3 py-2 text-ink"
-          />
-          {errors.password && (
-            <span className="text-sm text-red-400">{errors.password}</span>
-          )}
-        </label>
+        <TextField
+          label="Password"
+          type="password"
+          name="password"
+          autoComplete="new-password"
+          placeholder="At least 6 characters"
+          value={form.password}
+          error={errors.password}
+          onChange={(e) => {
+            const password = e.target.value;
+            setForm({ ...form, password });
+            setErrors({ ...errors, password: "", confirmPassword: "" });
+          }}
+          onBlur={() => {
+            setErrors({
+              ...errors,
+              password: validatePassword(form.password),
+              confirmPassword:
+                form.confirmPassword || errors.confirmPassword
+                  ? validateConfirmPassword(form.confirmPassword, form.password)
+                  : "",
+            });
+          }}
+        />
 
-        <label className="flex flex-col gap-1">
-          Confirm password
-          <input
-            type="password"
-            name="confirmPassword"
-            value={form.confirmPassword}
-            onChange={(e) => {
-              const confirmPassword = e.target.value;
-              setForm({ ...form, confirmPassword });
-              setErrors({ ...errors, confirmPassword: "" });
-            }}
-            onBlur={() => {
-              setErrors({
-                ...errors,
-                confirmPassword: validateConfirmPassword(
-                  form.confirmPassword,
-                  form.password,
-                ),
-              });
-            }}
-            className="rounded border border-line bg-raised px-3 py-2 text-ink"
-          />
-          {errors.confirmPassword && (
-            <span className="text-sm text-red-400">
-              {errors.confirmPassword}
-            </span>
-          )}
-        </label>
+        <TextField
+          label="Confirm password"
+          type="password"
+          name="confirmPassword"
+          autoComplete="new-password"
+          placeholder="Repeat your password"
+          value={form.confirmPassword}
+          error={errors.confirmPassword}
+          onChange={(e) => {
+            const confirmPassword = e.target.value;
+            setForm({ ...form, confirmPassword });
+            setErrors({ ...errors, confirmPassword: "" });
+          }}
+          onBlur={() => {
+            setErrors({
+              ...errors,
+              confirmPassword: validateConfirmPassword(
+                form.confirmPassword,
+                form.password,
+              ),
+            });
+          }}
+        />
 
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && (
+          <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </p>
+        )}
 
         <Button
           type="submit"
           variant="primary"
+          size="lg"
           disabled={!isFormValid || isLoading}
           aria-busy={isLoading}
+          className="mt-1 w-full"
         >
           {isLoading && (
             <span
@@ -217,14 +222,7 @@ function RegisterPage() {
           {isLoading ? "Registering..." : "Register"}
         </Button>
       </form>
-
-      <p className="mt-4 text-sm">
-        Already have an account?{" "}
-        <Link to="/login" className="underline">
-          Log in
-        </Link>
-      </p>
-    </main>
+    </AuthLayout>
   );
 }
 

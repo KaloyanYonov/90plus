@@ -45,14 +45,14 @@ function CommentsSection({
   return (
     <section
       aria-label="Comments"
-      className="mt-4 rounded border border-line bg-raised p-4"
+      className="mt-4 rounded-2xl border border-line bg-raised p-4 sm:p-5"
     >
-      <h2 className="text-base font-semibold">Comments</h2>
+      <h2 className="text-lg font-semibold">Comments</h2>
 
       <button
         type="button"
         onClick={onAddComment}
-        className="mt-3 w-full rounded-full border border-line px-4 py-2 text-left text-sm text-ink-soft hover:border-pitch-500 hover:bg-midnight-soft"
+        className="mt-3 w-full cursor-pointer rounded-xl border border-line bg-midnight px-4 py-3 text-left text-sm text-ink-faint transition hover:border-brand-500/60 hover:text-ink-soft"
       >
         Add comment
       </button>
