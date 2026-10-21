@@ -159,6 +159,22 @@ Each user has one fixed public id per profile image, `90plus/avatars/<user id>` 
 piling up copies. Saving the profile with a picture set to `null` clears the
 column and deletes the file from Cloudinary.
 
+## Searching for people
+
+The Search entry in the navbar opens `/search`. Typing waits 300ms after you
+stop before it asks the API, so a quick search costs one request instead of one
+per keystroke, and answers from a query you have already replaced are thrown
+away instead of flashing on screen. Searching starts at two characters, and the
+query is kept in the address bar (`/search?q=kalo`) so the page can be reloaded
+or shared.
+
+The backend serves it from `GET /users?q=...`, which needs a signed in user. It
+matches part of the username or of the first and last name together, ignoring
+case, so "alex s" finds "Alex Smith". `%` and `_` typed into the box are matched
+literally rather than as wildcards. Results come back in alphabetical order by
+username, a page at a time through `nextCursor`, the same way the feed paginates.
+
+
 ## Database migrations
 
 Knex creates and changes the tables (the migration files are in `apps/backend/migrations`). Kysely is used for the queries in the app. Postgres must be running, and `POSTGRES_HOST` in `.env` must be `localhost` when you run these from your own machine.

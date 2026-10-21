@@ -6,6 +6,7 @@ import LogOutIcon from "../icons/LogOutIcon";
 import NewPostIcon from "../icons/NewPostIcon";
 import ProfileIcon from "../icons/ProfileIcon";
 import PlusIcon from "../icons/PlusIcon";
+import SearchIcon from "../icons/SearchIcon";
 import { useComposer } from "../../hooks/useComposer";
 import { useViewer } from "../../hooks/useViewer";
 
@@ -76,36 +77,54 @@ function AppNav() {
           90<span className="text-brand-gradient">+</span>
         </Link>
 
-        <Button
-          variant="nav"
-          aria-label={
-            isMenuOpen ? "Close navigation menu" : "Open navigation menu"
-          }
-          aria-expanded={isMenuOpen}
-          aria-controls={MENU_ID}
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="ml-auto h-11 w-11 sm:hidden"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="h-6 w-6"
+        <div className="ml-auto flex items-center sm:contents">
+          {profilePath && (
+            <Button
+              variant="nav"
+              to={profilePath}
+              onClick={closeMenu}
+              aria-current={pathname === profilePath ? "page" : undefined}
+              className={`max-sm:h-11 max-sm:w-11 max-sm:px-0 sm:order-1 ${itemClass}`}
+            >
+              <ProfileIcon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+              <span className={`${labelClass} max-sm:sr-only`}>My profile</span>
+            </Button>
+          )}
+
+          <Button
+            variant="nav"
+            aria-label={
+              isMenuOpen ? "Close navigation menu" : "Open navigation menu"
+            }
+            aria-expanded={isMenuOpen}
+            aria-controls={MENU_ID}
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className="h-13 w-13 sm:hidden"
           >
-            <path
-              strokeLinecap="round"
-              d={
-                isMenuOpen ? "m6 6 12 12M6 18 18 6" : "M4 6h16M4 12h16M4 18h16"
-              }
-            />
-          </svg>
-        </Button>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="h-6 w-6"
+              shrink-0
+            >
+              <path
+                strokeLinecap="round"
+                d={
+                  isMenuOpen
+                    ? "m6 6 12 12M6 18 18 6"
+                    : "M4 6h16M4 12h16M4 18h16"
+                }
+              />
+            </svg>
+          </Button>
+        </div>
 
         <div
           id={MENU_ID}
-          className={`${isMenuOpen ? "flex" : "hidden"} absolute top-full right-4 left-4 mt-2 flex-col gap-1 rounded-2xl border border-line bg-raised p-2 shadow-2xl shadow-black/50 sm:contents`}
+          className={`${isMenuOpen ? "flex" : "hidden"} absolute top-full right-0 left-0 pt-6 flex-col gap-1 border border-line bg-raised p-2 shadow-2xl shadow-black/50 sm:contents`}
         >
           <Button
             variant="nav"
@@ -118,24 +137,22 @@ function AppNav() {
             <span className={labelClass}>Feed</span>
           </Button>
 
-          {profilePath && (
-            <Button
-              variant="nav"
-              to={profilePath}
-              onClick={closeMenu}
-              aria-current={pathname === profilePath ? "page" : undefined}
-              className={`justify-start sm:justify-center ${itemClass}`}
-            >
-              <ProfileIcon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
-              <span className={labelClass}>My profile</span>
-            </Button>
-          )}
+          <Button
+            variant="nav"
+            to="/search"
+            onClick={closeMenu}
+            aria-current={pathname === "/search" ? "page" : undefined}
+            className={`justify-start sm:justify-center ${itemClass}`}
+          >
+            <SearchIcon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+            <span className={labelClass}>Search</span>
+          </Button>
 
           <Button
             variant="primary"
             turf={false}
             onClick={handleCompose}
-            className={`mt-1 sm:mt-0 sm:ml-auto lg:mt-4 lg:ml-0 ${itemClass}`}
+            className={`mt-1 sm:order-2 sm:mt-0 sm:ml-auto lg:mt-4 lg:ml-0 ${itemClass}`}
           >
             <NewPostIcon className="h-5 w-5 shrink-0" />
             <span className={labelClass}>New post</span>
@@ -145,7 +162,7 @@ function AppNav() {
             variant="nav"
             disabled={isLoggingOut}
             onClick={handleLogout}
-            className={`justify-start sm:justify-center lg:mt-auto ${itemClass}`}
+            className={`justify-start sm:order-3 sm:justify-center lg:mt-auto ${itemClass}`}
           >
             <LogOutIcon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
             <span className={labelClass}>
@@ -156,7 +173,7 @@ function AppNav() {
           {error && (
             <p
               role="alert"
-              className="w-full px-2 text-xs text-red-300 sm:w-auto lg:w-full"
+              className="w-full px-2 text-xs text-red-300 sm:order-4 sm:w-auto lg:w-full"
             >
               {error}
             </p>

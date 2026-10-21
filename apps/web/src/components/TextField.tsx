@@ -1,4 +1,4 @@
-import { useId, type ComponentProps } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 
 type TextFieldProps = {
   label: string;
@@ -6,6 +6,7 @@ type TextFieldProps = {
   showCount?: boolean;
   hideLabel?: boolean;
   bare?: boolean;
+  icon?: ReactNode;
 } & (
   | ({ multiline?: false } & Omit<ComponentProps<"input">, "id" | "className">)
   | ({ multiline: true } & Omit<ComponentProps<"textarea">, "id" | "className">)
@@ -17,6 +18,7 @@ function TextField({
   showCount,
   hideLabel,
   bare,
+  icon,
   multiline,
   ...controlProps
 }: TextFieldProps) {
@@ -29,6 +31,8 @@ function TextField({
     className: bare
       ? "bg-transparent py-1 text-xl text-ink placeholder:text-ink-faint focus:outline-none"
       : `rounded-xl border bg-midnight px-4 py-2.5 text-ink transition placeholder:text-ink-faint focus:ring-4 focus:outline-none disabled:opacity-60 ${
+          icon ? "pl-11" : ""
+        } ${
           error
             ? "border-red-500/70 focus:border-red-400 focus:ring-red-500/15"
             : "border-line hover:border-ink-faint/60 focus:border-brand-500 focus:ring-brand-500/20"
@@ -39,6 +43,17 @@ function TextField({
       ? `${String(controlProps.value ?? "").length}/${controlProps.maxLength}`
       : null;
 
+  const control = multiline ? (
+    <textarea
+      rows={4}
+      {...(controlProps as ComponentProps<"textarea">)}
+      {...sharedProps}
+      className={`${sharedProps.className} ${bare ? "resize-none" : "resize-y"}`}
+    />
+  ) : (
+    <input {...(controlProps as ComponentProps<"input">)} {...sharedProps} />
+  );
+
   return (
     <div className="flex flex-col gap-1.5">
       <label
@@ -47,18 +62,18 @@ function TextField({
       >
         {label}
       </label>
-      {multiline ? (
-        <textarea
-          rows={4}
-          {...(controlProps as ComponentProps<"textarea">)}
-          {...sharedProps}
-          className={`${sharedProps.className} ${bare ? "resize-none" : "resize-y"}`}
-        />
+      {icon ? (
+        <div className="relative flex flex-col">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint"
+          >
+            {icon}
+          </span>
+          {control}
+        </div>
       ) : (
-        <input
-          {...(controlProps as ComponentProps<"input">)}
-          {...sharedProps}
-        />
+        control
       )}
       {(error || count) && (
         <div className="flex justify-between gap-3 text-xs">

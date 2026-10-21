@@ -16,6 +16,20 @@ export const cursorSchema = z
   )
   .optional();
 
+
+export const textCursorSchema = z
+  .string(INVALID_CURSOR)
+  .regex(/^[A-Za-z0-9_-]+\.[1-9]\d*$/, INVALID_CURSOR)
+  .transform((cursor) => {
+    const [text, id] = cursor.split(".");
+    return {
+      text: Buffer.from(text!, "base64url").toString("utf8"),
+      id: Number(id),
+    };
+  })
+  .refine(({ id }) => Number.isSafeInteger(id), INVALID_CURSOR)
+  .optional();
+
 export function limitSchema(max: number, fallback: number) {
   const message = `Limit must be between 1 and ${max}`;
   return z.coerce
@@ -28,4 +42,8 @@ export function limitSchema(max: number, fallback: number) {
 
 export function encodeCursor(row: { created_at: Date; id: number }) {
   return `${row.created_at.getTime()}_${row.id}`;
+}
+
+export function encodeTextCursor(text: string, id: number) {
+  return `${Buffer.from(text, "utf8").toString("base64url")}.${id}`;
 }

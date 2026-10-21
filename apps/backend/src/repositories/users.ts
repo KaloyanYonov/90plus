@@ -1,4 +1,4 @@
-import type { Updateable } from "kysely";
+import { sql, type Updateable } from "kysely";
 import { db } from "../db.js";
 import type { UsersTable } from "../db.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
@@ -112,4 +112,76 @@ export function createUser(user: {
     })
     .returning(["id", "email", "username"])
     .executeTakeFirstOrThrow();
+}
+
+
+const searchableUsername = sql<string>`lower(users.username)`;
+const searchableFullName = sql<string>`lower(trim(coalesce(users.first_name, '') || ' ' || coalesce(users.last_name, '')))`;
+
+export interface UserSearchOptions {
+  query: string;
+  limit: number;
+  cursor?: { text: string; id: number } | undefined;
+}
+
+export interface UserSearchPage {
+  users: Array<Author & { sort_key: string }>;
+  hasMore: boolean;
+}
+
+function containsPattern(query: string) {
+  const escaped = query
+    .toLowerCase()
+    .replaceAll("\\", "\\\\")
+    .replaceAll("%", "\\%")
+    .replaceAll("_", "\\_");
+  return `%${escaped}%`;
+}
+
+export async function searchUsers({
+  query,
+  limit,
+  cursor,
+}: UserSearchOptions): Promise<UserSearchPage> {
+  const pattern = containsPattern(query);
+
+  let search = db
+    .selectFrom("users")
+    .leftJoin(
+      "teams as favorite_teams",
+      "favorite_teams.id",
+      "users.favorite_team_id",
+    )
+    .select([...authorColumns, searchableUsername.as("sort_key")])
+    .where((eb) =>
+      eb.or([
+        eb(searchableUsername, "like", pattern),
+        eb(searchableFullName, "like", pattern),
+      ]),
+    );
+
+  if (cursor) {
+    search = search.where((eb) =>
+      eb.or([
+        eb(searchableUsername, ">", cursor.text),
+        eb.and([
+          eb(searchableUsername, "=", cursor.text),
+          eb("users.id", ">", cursor.id),
+        ]),
+      ]),
+    );
+  }
+
+  const rows = await search
+    .orderBy(searchableUsername)
+    .orderBy("users.id")
+    .limit(limit + 1)
+    .execute();
+
+  return {
+    users: rows
+      .slice(0, limit)
+      .map((row) => ({ ...toAuthor(row), sort_key: row.sort_key })),
+    hasMore: rows.length > limit,
+  };
 }

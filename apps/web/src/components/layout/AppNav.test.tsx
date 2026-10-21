@@ -36,6 +36,7 @@ function openLayout(initialPath = "/dashboard") {
         <Routes>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<h1>Feed</h1>} />
+            <Route path="/search" element={<h1>Search</h1>} />
             <Route path="/posts/:id" element={<h1>Post page</h1>} />
             <Route path="/profile/:id" element={<h1>Profile</h1>} />
           </Route>
@@ -69,6 +70,21 @@ it("marks the current page", async () => {
   expect(
     screen.getByRole("link", { name: "Feed" }).getAttribute("aria-current"),
   ).toBeNull();
+});
+
+it("opens the search page from the navbar", async () => {
+  stubFetch(...sessionRoutes);
+  openLayout();
+
+  const search = await screen.findByRole("link", { name: "Search" });
+  expect(search.getAttribute("href")).toBe("/search");
+  expect(search.getAttribute("aria-current")).toBeNull();
+
+  fireEvent.click(search);
+  expect(await screen.findByRole("heading", { name: "Search" })).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "Search" }).getAttribute("aria-current"),
+  ).toBe("page");
 });
 
 it("hides the profile link when your id cannot be loaded", async () => {
@@ -173,6 +189,20 @@ it("toggles the mobile navigation and closes it with Escape", async () => {
   fireEvent.click(toggle);
   fireEvent.click(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("keeps the profile link in the bar instead of the burger menu", async () => {
+  stubFetch(...sessionRoutes);
+  openLayout();
+
+  const profile = await screen.findByRole("link", { name: "My profile" });
+  const toggle = screen.getByRole("button", { name: "Open navigation menu" });
+  const menu = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+
+  expect(menu.contains(profile)).toBe(false);
+  expect(menu.textContent).not.toContain("My profile");
+  expect(menu.textContent).toContain("Feed");
+  expect(menu.textContent).toContain("Search");
 });
 
 it("closes the mobile navigation when following a link or clicking outside", async () => {
