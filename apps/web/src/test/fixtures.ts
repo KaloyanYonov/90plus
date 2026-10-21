@@ -3,7 +3,12 @@ import type { Comment } from "../services/comments";
 import type { Post, PostAuthor } from "../services/posts";
 import type { Reactions } from "../services/reactions";
 import type { League, Team } from "../services/teams";
-import type { CurrentUser, ProfileTeam, UserProfile } from "../services/users";
+import type {
+  CurrentUser,
+  ProfileTeam,
+  UserProfile,
+  UserSearchResult,
+} from "../services/users";
 
 export const premierLeague: League = {
   id: 1,
@@ -173,6 +178,38 @@ export const viewerProfileRoute: FetchRoute = (url) =>
     : null;
 
 export const sessionRoutes: FetchRoute[] = [viewerRoute, viewerProfileRoute];
+
+export function buildUserResult(
+  user: Partial<UserSearchResult> & { id: number },
+): UserSearchResult {
+  return {
+    username: `user${user.id}`,
+    firstName: null,
+    lastName: null,
+    profilePictureUrl: null,
+    favoriteTeam: null,
+    ...user,
+  };
+}
+
+interface UserSearchPageBody {
+  users: UserSearchResult[];
+  nextCursor: string | null;
+}
+
+export function userSearchRoute(
+  pages: Record<string, UserSearchResult[] | UserSearchPageBody> = {},
+): FetchRoute {
+  return (url) => {
+    if (!url.pathname.endsWith("/users")) return null;
+    const query = url.searchParams.get("q") ?? "";
+    const cursor = url.searchParams.get("cursor");
+    const page = pages[cursor ? `${query}:${cursor}` : query] ?? [];
+    return okJson(
+      Array.isArray(page) ? { users: page, nextCursor: null } : page,
+    );
+  };
+}
 
 interface CommentPageBody {
   comments: Comment[];

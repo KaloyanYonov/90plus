@@ -1,5 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import { updateProfileSchema, userIdParamsSchema } from "./userSchemas.js";
+import {
+  updateProfileSchema,
+  userIdParamsSchema,
+  USER_SEARCH_DEFAULT_LIMIT,
+  USER_SEARCH_MAX_LENGTH,
+  userSearchQuerySchema,
+} from "./userSchemas.js";
 
 describe("userIdParamsSchema", () => {
   it("parses a digit string into a number", () => {
@@ -42,5 +48,47 @@ describe("updateProfileSchema", () => {
     { favoriteTeamId: 0 },
   ])("rejects invalid profile update %j", (input) => {
     expect(updateProfileSchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe("userSearchQuerySchema", () => {
+  it("trims the query, defaults the limit and leaves the cursor unset", () => {
+    expect(userSearchQuerySchema.parse({ q: "  kalo  " })).toEqual({
+      q: "kalo",
+      limit: USER_SEARCH_DEFAULT_LIMIT,
+    });
+  });
+
+  it("decodes a cursor into its keyset parts", () => {
+    expect(
+      userSearchQuerySchema.parse({ q: "kalo", cursor: "a2Fsbw.42" }),
+    ).toEqual({
+      q: "kalo",
+      cursor: { text: "kalo", id: 42 },
+      limit: USER_SEARCH_DEFAULT_LIMIT,
+    });
+  });
+
+  it("keeps a query that only wildcards would match", () => {
+    expect(userSearchQuerySchema.parse({ q: "100%" }).q).toBe("100%");
+  });
+
+  it.each([
+    {},
+    { q: "" },
+    { q: " a " },
+    { q: "x".repeat(USER_SEARCH_MAX_LENGTH + 1) },
+    { q: ["kalo"] },
+    { q: "kalo", cursor: "kalo" },
+    { q: "kalo", cursor: "a2Fsbw" },
+    { q: "kalo", cursor: "a2Fsbw.0" },
+    { q: "kalo", cursor: "a2Fsbw.1.2" },
+    { q: "kalo", cursor: "a2Fsbw.99999999999999999999" },
+    { q: "kalo", limit: "0" },
+    { q: "kalo", limit: "51" },
+    { q: "kalo", limit: "1.5" },
+    { q: "kalo", limit: "many" },
+  ])("rejects invalid search query %j", (input) => {
+    expect(userSearchQuerySchema.safeParse(input).success).toBe(false);
   });
 });

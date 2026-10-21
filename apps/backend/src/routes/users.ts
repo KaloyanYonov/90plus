@@ -5,15 +5,43 @@ import {
   profileImagePublicId,
 } from "../constants/images.js";
 import { requireAuth } from "../middleware/requireAuth.js";
-import { findProfileById, updateProfileById } from "../repositories/users.js";
+import {
+  findProfileById,
+  searchUsers,
+  updateProfileById,
+} from "../repositories/users.js";
+import { encodeTextCursor } from "../schemas/cursor.js";
 import {
   updateProfileSchema,
   userIdParamsSchema,
+  userSearchQuerySchema,
 } from "../schemas/userSchemas.js";
 import { deleteImage } from "../services/cloudinary.js";
-import { toProfileResponse } from "./serializers.js";
+import { toAuthorResponse, toProfileResponse } from "./serializers.js";
 
 export const usersRouter = new Router();
+
+usersRouter.get("/users", requireAuth, async (ctx) => {
+  const parsed = userSearchQuerySchema.safeParse(ctx.query);
+  if (!parsed.success) {
+    ctx.status = 400;
+    ctx.body = { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+    return;
+  }
+
+  const page = await searchUsers({
+    query: parsed.data.q,
+    limit: parsed.data.limit,
+    cursor: parsed.data.cursor,
+  });
+  const last = page.users.at(-1);
+
+  ctx.body = {
+    users: page.users.map(toAuthorResponse),
+    nextCursor:
+      page.hasMore && last ? encodeTextCursor(last.sort_key, last.id) : null,
+  };
+});
 
 usersRouter.get("/users/:id", requireAuth, async (ctx) => {
   const parsed = userIdParamsSchema.safeParse(ctx.params);
