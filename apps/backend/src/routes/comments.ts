@@ -2,6 +2,7 @@ import Router from "@koa/router";
 import type { Context } from "koa";
 import type { ZodType } from "zod";
 import { requireAuth } from "../middleware/requireAuth.js";
+import { requireGroupParticipation } from "../middleware/requireGroupParticipation.js";
 import {
   createComment,
   deleteCommentById,
@@ -80,41 +81,46 @@ commentsRouter.get("/comments/:commentId/replies", requireAuth, async (ctx) => {
   );
 });
 
-commentsRouter.post("/posts/:postId/comments", requireAuth, async (ctx) => {
-  const postId = parseId(ctx, "postId", "Post not found");
-  if (postId === null) return;
+commentsRouter.post(
+  "/posts/:postId/comments",
+  requireAuth,
+  requireGroupParticipation,
+  async (ctx) => {
+    const postId = parseId(ctx, "postId", "Post not found");
+    if (postId === null) return;
 
-  const parsed = createCommentSchema.safeParse(ctx.request.body);
-  if (!parsed.success) {
-    ctx.status = 400;
-    ctx.body = { error: parsed.error.issues[0]?.message ?? "Invalid input" };
-    return;
-  }
+    const parsed = createCommentSchema.safeParse(ctx.request.body);
+    if (!parsed.success) {
+      ctx.status = 400;
+      ctx.body = { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+      return;
+    }
 
-  if (!ownsImages(ctx, parsed.data.images)) return;
+    if (!ownsImages(ctx, parsed.data.images)) return;
 
-  const comment = await createComment({
-    postId,
-    userId: ctx.state.userId,
-    parentId: parsed.data.parentId,
-    content: parsed.data.content,
-    images: parsed.data.images,
-  });
+    const comment = await createComment({
+      postId,
+      userId: ctx.state.userId,
+      parentId: parsed.data.parentId,
+      content: parsed.data.content,
+      images: parsed.data.images,
+    });
 
-  if (comment === "post-not-found") {
-    ctx.status = 404;
-    ctx.body = { error: "Post not found" };
-    return;
-  }
-  if (comment === "parent-not-found") {
-    ctx.status = 400;
-    ctx.body = { error: "The comment you replied to no longer exists" };
-    return;
-  }
+    if (comment === "post-not-found") {
+      ctx.status = 404;
+      ctx.body = { error: "Post not found" };
+      return;
+    }
+    if (comment === "parent-not-found") {
+      ctx.status = 400;
+      ctx.body = { error: "The comment you replied to no longer exists" };
+      return;
+    }
 
-  ctx.status = 201;
-  ctx.body = { comment: toCommentResponse(comment) };
-});
+    ctx.status = 201;
+    ctx.body = { comment: toCommentResponse(comment) };
+  },
+);
 
 commentsRouter.delete("/comments/:commentId", requireAuth, async (ctx) => {
   const commentId = parseId(ctx, "commentId", "Comment not found");

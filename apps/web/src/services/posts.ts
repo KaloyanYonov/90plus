@@ -1,4 +1,5 @@
 import type { Reactions } from "./reactions";
+import { fetchGroupFeed } from "./groups";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
@@ -33,6 +34,7 @@ export interface PostAuthor {
 
 export interface Post {
   id: number;
+  groupId?: number;
   content: string;
   createdAt: string;
   author: PostAuthor;
@@ -54,9 +56,10 @@ export interface NewPost {
 }
 
 export async function fetchFeed(
-  scope: FeedScope,
+  scope: FeedScope | number,
   cursor: string | null,
 ): Promise<FeedPage> {
+  if (typeof scope === "number") return fetchGroupFeed(scope, cursor);
   const url = new URL(`${API_URL}/feed/${scope}`);
   if (cursor) url.searchParams.set("cursor", cursor);
 
@@ -65,8 +68,15 @@ export async function fetchFeed(
   return await response.json();
 }
 
-export async function fetchPost(postId: number): Promise<Post | null> {
-  const response = await fetch(`${API_URL}/posts/${postId}`, {
+export async function fetchPost(
+  postId: number,
+  groupId?: number,
+): Promise<Post | null> {
+  const path =
+    groupId === undefined
+      ? `/posts/${postId}`
+      : `/groups/${groupId}/posts/${postId}`;
+  const response = await fetch(`${API_URL}${path}`, {
     credentials: "include",
   });
   if (response.status === 404) return null;

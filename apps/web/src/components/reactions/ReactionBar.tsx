@@ -9,6 +9,7 @@ import {
 } from "../../services/reactions";
 
 interface ReactionBarProps {
+  disabled?: boolean;
   target: ReactionTarget;
   id: number;
   reactions: Reactions;
@@ -27,6 +28,7 @@ const COUNT_LABELS: Record<ReactionType, string> = {
 };
 
 function ReactionBar({
+  disabled = false,
   target,
   id,
   reactions,
@@ -46,6 +48,7 @@ function ReactionBar({
           <span key={type} className="flex items-center">
             <button
               type="button"
+              disabled={disabled}
               aria-pressed={active}
               aria-label={active ? LABELS[type].on : LABELS[type].off}
               onClick={() => void toggle(type)}

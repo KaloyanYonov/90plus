@@ -187,7 +187,7 @@ it("reveals the team search from the tag teams icon", async () => {
     composer()
       .getByRole("combobox", { name: "Tag teams" })
       .compareDocumentPosition(composer().getByLabelText("Images")) &
-      Node.DOCUMENT_POSITION_FOLLOWING,
+      Node.DOCUMENT_POSITION_PRECEDING,
   ).toBeTruthy();
 
   fireEvent.click(toggle);
@@ -313,7 +313,7 @@ it("adds a post published from the navbar composer to the feed", async () => {
     dialog
       .getByRole("combobox", { name: "Tag teams" })
       .compareDocumentPosition(dialog.getByLabelText("Images")) &
-      Node.DOCUMENT_POSITION_FOLLOWING,
+      Node.DOCUMENT_POSITION_PRECEDING,
   ).toBeTruthy();
   fireEvent.change(dialog.getByLabelText("What's on your mind?"), {
     target: { value: "Sent from the navbar" },

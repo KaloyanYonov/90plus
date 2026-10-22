@@ -37,6 +37,7 @@ function openLayout(initialPath = "/dashboard") {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<h1>Feed</h1>} />
             <Route path="/search" element={<h1>Search</h1>} />
+            <Route path="/groups" element={<h1>Groups</h1>} />
             <Route path="/posts/:id" element={<h1>Post page</h1>} />
             <Route path="/profile/:id" element={<h1>Profile</h1>} />
           </Route>
@@ -84,6 +85,16 @@ it("opens the search page from the navbar", async () => {
   expect(await screen.findByRole("heading", { name: "Search" })).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "Search" }).getAttribute("aria-current"),
+  ).toBe("page");
+});
+
+it("opens groups from the navbar and marks it active", async () => {
+  stubFetch(...sessionRoutes);
+  openLayout();
+  fireEvent.click(await screen.findByRole("link", { name: "Groups" }));
+  expect(await screen.findByRole("heading", { name: "Groups" })).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "Groups" }).getAttribute("aria-current"),
   ).toBe("page");
 });
 

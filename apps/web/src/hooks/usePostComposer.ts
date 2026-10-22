@@ -2,8 +2,12 @@ import { useState } from "react";
 import { uploadAttachments } from "../services/images";
 import { createPost, type Post } from "../services/posts";
 import type { Team } from "../services/teams";
+import { createGroupPost } from "../services/groups";
 
-export function usePostComposer(onPublish: (post: Post) => void) {
+export function usePostComposer(
+  onPublish: (post: Post) => void,
+  groupId?: number,
+) {
   const [content, setContent] = useState("");
   const [teams, setTeams] = useState<Team[]>([]);
   const [files, setFiles] = useState<File[]>([]);
@@ -19,11 +23,14 @@ export function usePostComposer(onPublish: (post: Post) => void) {
     setError("");
     setIsPublishing(true);
     try {
-      const post = await createPost({
+      const input = {
         content: content.trim(),
         teamIds: teams.map((team) => team.id),
         images: await uploadAttachments(files),
-      });
+      };
+      const post = await (groupId === undefined
+        ? createPost(input)
+        : createGroupPost(groupId, input));
       setContent("");
       setTeams([]);
       setFiles([]);

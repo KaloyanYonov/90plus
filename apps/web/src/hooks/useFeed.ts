@@ -2,18 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchFeed, type FeedScope, type Post } from "../services/posts";
 
 interface FeedState {
-  scope: FeedScope;
+  scope: FeedScope | number;
   posts: Post[];
   nextCursor: string | null;
   isLoading: boolean;
   error: string;
 }
 
-function emptyFeed(scope: FeedScope): FeedState {
+function emptyFeed(scope: FeedScope | number): FeedState {
   return { scope, posts: [], nextCursor: null, isLoading: true, error: "" };
 }
 
-export function useFeed(scope: FeedScope) {
+export function useFeed(scope: FeedScope | number) {
   const [state, setState] = useState(() => emptyFeed(scope));
   const latestRequest = useRef(0);
 

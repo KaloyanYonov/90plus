@@ -9,17 +9,23 @@ import type { Reactions } from "../../services/reactions";
 import { profileDisplayName } from "../../utils/profile";
 
 interface PostCardProps {
+  canParticipate?: boolean;
   post: Post;
   linkToPost?: boolean;
   onReactionsChange: (postId: number, reactions: Reactions) => void;
 }
 
 function PostCard({
+  canParticipate = true,
   post,
   linkToPost = true,
   onReactionsChange,
 }: PostCardProps) {
   const displayName = profileDisplayName(post.author);
+  const postPath =
+    post.groupId === undefined
+      ? `/posts/${post.id}`
+      : `/groups/${post.groupId}/${post.id}`;
   const publishedAt = new Date(post.createdAt);
   const commentLabel =
     post.commentCount === 1 ? "1 comment" : `${post.commentCount} comments`;
@@ -31,7 +37,7 @@ function PostCard({
       }`}
     >
       {linkToPost && (
-        <Link to={`/posts/${post.id}`} className="absolute inset-0">
+        <Link to={postPath} className="absolute inset-0">
           <span className="sr-only">View post by {displayName}</span>
         </Link>
       )}
@@ -75,7 +81,7 @@ function PostCard({
       <footer className="relative z-10 mt-4 flex items-center gap-1 border-t border-line pt-2 text-sm text-ink-soft">
         {linkToPost ? (
           <Link
-            to={`/posts/${post.id}`}
+            to={postPath}
             className="flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-midnight-soft"
           >
             <CommentIcon />
@@ -91,6 +97,7 @@ function PostCard({
         )}
 
         <ReactionBar
+          disabled={!canParticipate}
           target="posts"
           id={post.id}
           reactions={post.reactions}

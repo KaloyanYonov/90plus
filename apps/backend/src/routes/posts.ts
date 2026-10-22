@@ -17,7 +17,7 @@ import { toPostResponse } from "./serializers.js";
 
 export const postsRouter = new Router();
 
-function toFeedResponse(page: FeedPage) {
+export function toFeedResponse(page: FeedPage) {
   const last = page.posts.at(-1);
   return {
     posts: page.posts.map(toPostResponse),
@@ -65,7 +65,7 @@ postsRouter.get("/posts/:postId", requireAuth, async (ctx) => {
   const post = postId.success
     ? await findPostById(postId.data, ctx.state.userId)
     : undefined;
-  if (!post) {
+  if (!post || post.group_id !== null) {
     ctx.status = 404;
     ctx.body = { error: "Post not found" };
     return;

@@ -175,6 +175,30 @@ literally rather than as wildcards. Results come back in alphabetical order by
 username, a page at a time through `nextCursor`, the same way the feed paginates.
 
 
+## Groups
+
+The Groups navigation link opens `/groups`, where signed-in users can browse,
+create, and join public groups. Members can leave; the creator cannot leave or be removed.
+Removal is not a ban: a removed user can join again (for now).
+
+Every group stores its owner as `groups.creator_id`, and `group_members` is the
+join table between users and groups (primary key `(group_id, user_id)`).
+Only the creator can add or remove members (`POST`/`DELETE
+/groups/:groupId/members`), rename the group (`PUT /groups/:groupId`), or delete
+it (`DELETE /groups/:groupId`). Deleting a group cascades to its memberships,
+posts, comments, and reactions, and discards the uploaded images they used.
+
+`/groups/:groupId` shows a group's feed.
+`/groups/:groupId/:postId` opens a group post using its existing post ID (not
+per-group numbering). All signed-in users can read group posts, comments,
+replies, and reactions; only members can publish, comment, or react.
+
+Group posts never appear in the global or favorite-team feed, even when they
+tag a team. The existing public `/posts/:postId` endpoint does not serve group
+posts; group posts are retrieved through
+`GET /groups/:groupId/posts/:postId`. Comments and reactions reuse their
+existing endpoints, with group membership checked for participation.
+
 ## Database migrations
 
 Knex creates and changes the tables (the migration files are in `apps/backend/migrations`). Kysely is used for the queries in the app. Postgres must be running, and `POSTGRES_HOST` in `.env` must be `localhost` when you run these from your own machine.

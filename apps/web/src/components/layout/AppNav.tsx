@@ -7,6 +7,7 @@ import NewPostIcon from "../icons/NewPostIcon";
 import ProfileIcon from "../icons/ProfileIcon";
 import PlusIcon from "../icons/PlusIcon";
 import SearchIcon from "../icons/SearchIcon";
+import GroupsIcon from "../icons/GroupsIcon";
 import { useComposer } from "../../hooks/useComposer";
 import { useViewer } from "../../hooks/useViewer";
 
@@ -52,7 +53,7 @@ function AppNav() {
   const profilePath = profileId === null ? null : `/profile/${profileId}`;
   const itemClass =
     "py-2.5 lg:w-full lg:px-0 lg:py-3 2xl:justify-start 2xl:px-4";
-  const labelClass = "lg:sr-only 2xl:not-sr-only";
+  const labelClass = "sm:sr-only md:not-sr-only lg:sr-only 2xl:not-sr-only";
 
   return (
     <>
@@ -146,6 +147,21 @@ function AppNav() {
           >
             <SearchIcon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
             <span className={labelClass}>Search</span>
+          </Button>
+
+          <Button
+            variant="nav"
+            to="/groups"
+            onClick={closeMenu}
+            aria-current={
+              pathname === "/groups" || pathname.startsWith("/groups/")
+                ? "page"
+                : undefined
+            }
+            className={`justify-start sm:justify-center ${itemClass}`}
+          >
+            <GroupsIcon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+            <span className={labelClass}>Groups</span>
           </Button>
 
           <Button

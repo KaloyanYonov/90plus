@@ -10,6 +10,7 @@ import { postsRouter } from "./routes/posts.js";
 import { reactionsRouter } from "./routes/reactions.js";
 import { teamsRouter } from "./routes/teams.js";
 import { usersRouter } from "./routes/users.js";
+import { groupsRouter } from "./routes/groups.js";
 
 export const app = new Koa();
 const router = new Router();
@@ -27,5 +28,6 @@ router.use(imagesRouter.routes());
 router.use(postsRouter.routes());
 router.use(commentsRouter.routes());
 router.use(reactionsRouter.routes());
+router.use(groupsRouter.routes());
 
 app.use(router.routes()).use(router.allowedMethods());
