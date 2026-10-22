@@ -89,6 +89,7 @@ usersRouter.patch("/me/profile", requireAuth, async (ctx) => {
     profile_picture_url: images.avatar,
     cover_picture_url: images.cover,
     favorite_team_id: parsed.data.favoriteTeamId,
+    onboarding_completed: parsed.data.onboardingCompleted,
   });
 
   if (result === "team-not-found") {

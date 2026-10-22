@@ -57,6 +57,7 @@ export const viewer: CurrentUser = {
   id: 7,
   email: "viewer@example.com",
   username: "kalo",
+  onboardingCompleted: true,
 };
 
 export const profile: UserProfile = {

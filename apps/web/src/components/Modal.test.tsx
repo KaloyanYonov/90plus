@@ -100,6 +100,18 @@ it("stays open when the content inside it is clicked", () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+it("supports scrolling tall modal content within the viewport", () => {
+  render(
+    <Modal title="Welcome" isOpen scrollable onClose={vi.fn()}>
+      <p>Long content</p>
+    </Modal>,
+  );
+
+  const dialog = screen.getByRole("dialog");
+  expect(dialog.classList.contains("overflow-y-auto")).toBe(true);
+  expect(dialog.classList.contains("max-h-[calc(100dvh-2rem)]")).toBe(true);
+});
+
 it("unlocks the page once it closes", () => {
   const { rerender } = render(modal(true));
   expect(document.body.style.overflow).toBe("hidden");

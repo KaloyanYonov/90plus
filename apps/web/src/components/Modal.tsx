@@ -7,6 +7,7 @@ interface ModalProps {
   onClose: () => void;
   actions?: ReactNode;
   compact?: boolean;
+  scrollable?: boolean;
   children: ReactNode;
 }
 
@@ -17,6 +18,7 @@ function Modal({
   onClose,
   actions,
   compact,
+  scrollable = false,
   children,
 }: ModalProps) {
   const titleId = useId();
@@ -43,11 +45,18 @@ function Modal({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onMouseDown={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className={`m-auto overflow-visible border-0 p-0 text-ink backdrop:bg-black/75 backdrop:backdrop-blur-sm ${
+      className={`m-auto border-0 p-0 text-ink backdrop:bg-black/75 backdrop:backdrop-blur-sm ${
+        scrollable
+          ? "max-h-[calc(100dvh-2rem)] overflow-y-auto"
+          : "overflow-visible"
+      } ${
         isImage
           ? "max-h-none w-fit max-w-[calc(100%-2rem)] bg-transparent"
           : `w-full rounded-2xl bg-raised shadow-2xl shadow-black/50 ring-1 ring-line ${

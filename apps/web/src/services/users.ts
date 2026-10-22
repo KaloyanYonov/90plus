@@ -6,6 +6,7 @@ export interface CurrentUser {
   id: number;
   email: string;
   username: string;
+  onboardingCompleted: boolean;
 }
 
 export interface ProfileTeam {
@@ -28,12 +29,13 @@ export interface UserProfile {
 }
 
 export interface ProfileUpdate {
-  firstName: string | null;
-  lastName: string | null;
-  bio: string | null;
-  profilePictureUrl: string | null;
-  coverPictureUrl: string | null;
-  favoriteTeamId: number | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  bio?: string | null;
+  profilePictureUrl?: string | null;
+  coverPictureUrl?: string | null;
+  favoriteTeamId?: number | null;
+  onboardingCompleted?: true;
 }
 
 export type ProfileImage = "avatar" | "cover";

@@ -128,6 +128,17 @@ in the root `.env`, run the sync inside the container:
 docker compose exec backend npm run sync:teams
 ```
 
+## New-user onboarding
+
+After a newly registered user first logs in, a welcome modal offers optional
+first name, last name, and favorite team fields. Only saving or choosing "Skip
+for now" completes onboarding. Users can change these details later in Edit profile.
+
+Onboarding reuses `PATCH /me/profile`, with `onboardingCompleted: true` alongside
+the selected profile fields (or alone when skipping). The completion flag is
+stored on the user and returned by `GET /me`, so the modal does not reappear on
+later logins or other devices.
+
 ## Profile images
 
 Profile pictures and covers are stored in Cloudinary. Create an account at

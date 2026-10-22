@@ -218,6 +218,82 @@ it("updates only the authenticated user's profile fields", async () => {
   });
 });
 
+it("completes onboarding and saves optional fields through the profile endpoint", async () => {
+  expect((await (await get("/me")).json()).user.onboardingCompleted).toBe(
+    false,
+  );
+  const response = await patch("/me/profile", {
+    onboardingCompleted: true,
+    firstName: " Alex ",
+    lastName: null,
+    favoriteTeamId: null,
+  });
+
+  expect(response.status).toBe(204);
+  expect((await (await get("/me")).json()).user.onboardingCompleted).toBe(true);
+  expect((await (await get(`/users/${viewerId}`)).json()).user).toMatchObject({
+    firstName: "Alex",
+    lastName: null,
+    favoriteTeam: null,
+  });
+  const otherUser = await database.db
+    .selectFrom("users")
+    .select("onboarding_completed")
+    .where("id", "=", otherId)
+    .executeTakeFirstOrThrow();
+  expect(otherUser.onboarding_completed).toBe(false);
+
+  const login = await post("/login", viewer);
+  const newCookies = login.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";")[0])
+    .join("; ");
+  expect(
+    (await (await get("/me", newCookies)).json()).user.onboardingCompleted,
+  ).toBe(true);
+});
+
+it("persists skipping onboarding without modifying other profile fields", async () => {
+  await database.db
+    .updateTable("users")
+    .set({ first_name: "Alex", bio: "Existing bio" })
+    .where("id", "=", viewerId)
+    .execute();
+
+  expect(
+    (await patch("/me/profile", { onboardingCompleted: true })).status,
+  ).toBe(204);
+  expect((await (await get("/me")).json()).user.onboardingCompleted).toBe(true);
+  expect((await (await get(`/users/${viewerId}`)).json()).user).toMatchObject({
+    firstName: "Alex",
+    bio: "Existing bio",
+  });
+  expect(cloudinary.calls).toEqual([]);
+
+  expect((await patch("/me/profile", { firstName: null })).status).toBe(204);
+  expect((await (await get("/me")).json()).user.onboardingCompleted).toBe(true);
+  expect(
+    (await patch("/me/profile", { onboardingCompleted: false })).status,
+  ).toBe(400);
+});
+
+it("does not complete onboarding when profile validation fails", async () => {
+  expect(
+    (
+      await patch("/me/profile", {
+        onboardingCompleted: true,
+        favoriteTeamId: 999999,
+      })
+    ).status,
+  ).toBe(400);
+  expect((await (await get("/me")).json()).user.onboardingCompleted).toBe(
+    false,
+  );
+  expect(
+    (await patch("/me/profile", { onboardingCompleted: true }, "")).status,
+  ).toBe(401);
+});
+
 it("rejects invalid profile updates and unauthenticated requests", async () => {
   expect((await patch("/me/profile", { bio: "x".repeat(501) })).status).toBe(
     400,
