@@ -194,10 +194,7 @@ per-group numbering). All signed-in users can read group posts, comments,
 replies, and reactions; only members can publish, comment, or react.
 
 Group posts never appear in the global or favorite-team feed, even when they
-tag a team. The existing public `/posts/:postId` endpoint does not serve group
-posts; group posts are retrieved through
-`GET /groups/:groupId/posts/:postId`. Comments and reactions reuse their
-existing endpoints, with group membership checked for participation.
+tag a team.
 
 ## Database migrations
 
