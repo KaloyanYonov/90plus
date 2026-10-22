@@ -3,7 +3,7 @@ import { Link, type LinkProps } from "react-router";
 import GloveIcon from "./icons/GloveIcon";
 
 type ButtonVariant =
-  "primary" | "secondary" | "nav" | "tab" | "ghost" | "danger";
+  "primary" | "secondary" | "nav" | "tab" | "ghost" | "danger" | "destructive";
 type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 const BASE =
@@ -18,6 +18,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   tab: "rounded-xl px-4 py-2.5 text-sm text-ink-soft not-disabled:hover:text-ink aria-selected:bg-midnight-soft aria-selected:text-ink aria-selected:shadow-sm aria-selected:ring-1 aria-selected:ring-line",
   ghost: "rounded-full text-ink-soft not-disabled:hover:bg-midnight-soft",
   danger: "rounded-full text-red-400 not-disabled:hover:bg-red-400/15",
+  destructive:
+    "rounded-full bg-red-500 text-white shadow-lg shadow-red-600/25 not-disabled:hover:bg-red-500 focus-visible:outline-red-400",
 };
 
 const SIZES: Record<ButtonSize, string> = {

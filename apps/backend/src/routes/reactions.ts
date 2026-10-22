@@ -1,6 +1,7 @@
 import Router from "@koa/router";
 import type { Context } from "koa";
 import { requireAuth } from "../middleware/requireAuth.js";
+import { requireGroupParticipation } from "../middleware/requireGroupParticipation.js";
 import {
   clearCommentReaction,
   clearPostReaction,
@@ -93,34 +94,45 @@ reactionsRouter.get(
   },
 );
 
-reactionsRouter.put("/posts/:postId/reactions", requireAuth, async (ctx) => {
-  const postId = parseId(ctx, "postId", "Post not found");
-  if (postId === null) return;
+reactionsRouter.put(
+  "/posts/:postId/reactions",
+  requireAuth,
+  requireGroupParticipation,
+  async (ctx) => {
+    const postId = parseId(ctx, "postId", "Post not found");
+    if (postId === null) return;
 
-  const type = parseType(ctx);
-  if (type === null) return;
+    const type = parseType(ctx);
+    if (type === null) return;
 
-  const reactions = await setPostReaction(postId, ctx.state.userId, type);
-  if (reactions === "post-not-found") {
-    ctx.status = 404;
-    ctx.body = { error: "Post not found" };
-    return;
-  }
+    const reactions = await setPostReaction(postId, ctx.state.userId, type);
+    if (reactions === "post-not-found") {
+      ctx.status = 404;
+      ctx.body = { error: "Post not found" };
+      return;
+    }
 
-  ctx.body = { reactions: toReactionsResponse(reactions) };
-});
+    ctx.body = { reactions: toReactionsResponse(reactions) };
+  },
+);
 
-reactionsRouter.delete("/posts/:postId/reactions", requireAuth, async (ctx) => {
-  const postId = parseId(ctx, "postId", "Post not found");
-  if (postId === null) return;
+reactionsRouter.delete(
+  "/posts/:postId/reactions",
+  requireAuth,
+  requireGroupParticipation,
+  async (ctx) => {
+    const postId = parseId(ctx, "postId", "Post not found");
+    if (postId === null) return;
 
-  const reactions = await clearPostReaction(postId, ctx.state.userId);
-  ctx.body = { reactions: toReactionsResponse(reactions) };
-});
+    const reactions = await clearPostReaction(postId, ctx.state.userId);
+    ctx.body = { reactions: toReactionsResponse(reactions) };
+  },
+);
 
 reactionsRouter.put(
   "/comments/:commentId/reactions",
   requireAuth,
+  requireGroupParticipation,
   async (ctx) => {
     const commentId = parseId(ctx, "commentId", "Comment not found");
     if (commentId === null) return;
@@ -146,6 +158,7 @@ reactionsRouter.put(
 reactionsRouter.delete(
   "/comments/:commentId/reactions",
   requireAuth,
+  requireGroupParticipation,
   async (ctx) => {
     const commentId = parseId(ctx, "commentId", "Comment not found");
     if (commentId === null) return;

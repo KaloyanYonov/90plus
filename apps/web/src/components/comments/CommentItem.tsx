@@ -8,6 +8,7 @@ import type { Reactions } from "../../services/reactions";
 import { profileDisplayName } from "../../utils/profile";
 
 interface CommentItemProps {
+  canParticipate?: boolean;
   comment: Comment;
   canDelete: boolean;
   isDeleting: boolean;
@@ -18,6 +19,7 @@ interface CommentItemProps {
 }
 
 function CommentItem({
+  canParticipate = true,
   comment,
   canDelete,
   isDeleting,
@@ -53,13 +55,19 @@ function CommentItem({
 
         <div className="mt-1 -ml-2 flex items-center gap-1 text-xs font-semibold">
           <ReactionBar
+            disabled={!canParticipate}
             target="comments"
             id={comment.id}
             reactions={comment.reactions}
             size="sm"
             onChange={onReactionsChange}
           />
-          <Button variant="ghost" size="xs" onClick={onReply}>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={onReply}
+            disabled={!canParticipate}
+          >
             Reply
           </Button>
           {canDelete && (

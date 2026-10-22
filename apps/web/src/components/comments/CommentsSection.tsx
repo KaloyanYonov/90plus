@@ -6,6 +6,7 @@ import type { Comment } from "../../services/comments";
 import type { Reactions } from "../../services/reactions";
 
 interface CommentsSectionProps {
+  canParticipate?: boolean;
   comments: Comment[];
   threads: Record<number, Thread>;
   isLoading: boolean;
@@ -25,6 +26,7 @@ interface CommentsSectionProps {
 }
 
 function CommentsSection({
+  canParticipate = true,
   comments,
   threads,
   isLoading,
@@ -51,6 +53,7 @@ function CommentsSection({
 
       <button
         type="button"
+        disabled={!canParticipate}
         onClick={onAddComment}
         className="mt-3 w-full cursor-pointer rounded-xl border border-line bg-midnight px-4 py-3 text-left text-sm text-ink-faint transition hover:border-brand-500/60 hover:text-ink-soft"
       >
@@ -78,6 +81,7 @@ function CommentsSection({
           {comments.map((comment) => (
             <li key={comment.id}>
               <CommentThread
+                canParticipate={canParticipate}
                 comment={comment}
                 threads={threads}
                 deletingId={deletingId}

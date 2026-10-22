@@ -6,9 +6,10 @@ import type { UserSearchResult } from "../../services/users";
 
 interface UserResultCardProps {
   user: UserSearchResult;
+  note?: string;
 }
 
-function UserResultCard({ user }: UserResultCardProps) {
+function UserResultCard({ user, note }: UserResultCardProps) {
   const displayName = profileDisplayName(user);
 
   return (
@@ -22,7 +23,14 @@ function UserResultCard({ user }: UserResultCardProps) {
         pictureUrl={user.profilePictureUrl}
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{displayName}</p>
+        <p className="flex items-baseline gap-2">
+          <span className="truncate font-semibold">{displayName}</span>
+          {note && (
+            <span className="shrink-0 text-xs font-medium text-ink-faint">
+              {note}
+            </span>
+          )}
+        </p>
         <p className="truncate text-sm text-ink-soft">@{user.username}</p>
       </div>
       {user.favoriteTeam && (

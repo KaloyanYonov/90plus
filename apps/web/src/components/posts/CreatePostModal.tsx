@@ -9,11 +9,16 @@ import { usePostComposer } from "../../hooks/usePostComposer";
 import { POST_MAX_LENGTH, type Post } from "../../services/posts";
 
 interface CreatePostModalProps {
+  groupId?: number;
   onClose: () => void;
   onPublish: (post: Post) => void;
 }
 
-function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
+function CreatePostModal({
+  onClose,
+  onPublish,
+  groupId,
+}: CreatePostModalProps) {
   const formId = useId();
   const {
     content,
@@ -28,7 +33,7 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
     isTaggingTeams,
     setIsTaggingTeams,
     publish,
-  } = usePostComposer(onPublish);
+  } = usePostComposer(onPublish, groupId);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,26 +81,30 @@ function CreatePostModal({ onClose, onPublish }: CreatePostModalProps) {
           placeholder="Share your take on the game"
         />
 
-        <div className="flex flex-col gap-1">
-          <PostTeamsField
-            selected={teams}
-            onChange={setTeams}
-            isOpen={isTaggingTeams}
-          />
+        <div className="flex flex-col gap-3">
           <ImagesField
             files={files}
             onChange={setFiles}
             leading={
-              <TagTeamsButton
-                isActive={isTaggingTeams}
-                onClick={() => setIsTaggingTeams(!isTaggingTeams)}
-              />
+              groupId === undefined && (
+                <TagTeamsButton
+                  isActive={isTaggingTeams}
+                  onClick={() => setIsTaggingTeams(!isTaggingTeams)}
+                />
+              )
             }
           >
             <span className="ml-auto text-xs text-ink-soft">
               {content.length}/{POST_MAX_LENGTH}
             </span>
           </ImagesField>
+          {groupId === undefined && (
+            <PostTeamsField
+              selected={teams}
+              onChange={setTeams}
+              isOpen={isTaggingTeams}
+            />
+          )}
         </div>
 
         {error && (

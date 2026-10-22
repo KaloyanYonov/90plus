@@ -27,6 +27,21 @@ export interface Database {
   comments: CommentsTable;
   post_reactions: PostReactionsTable;
   comment_reactions: CommentReactionsTable;
+  groups: GroupsTable;
+  group_members: GroupMembersTable;
+}
+
+export interface GroupsTable {
+  id: Generated<number>;
+  name: string;
+  description: Generated<string>;
+  creator_id: number;
+  created_at: Generated<Date>;
+}
+
+export interface GroupMembersTable {
+  group_id: number;
+  user_id: number;
 }
 
 export interface LeaguesTable {
@@ -64,6 +79,7 @@ export interface RefreshTokensTable {
 
 export interface PostsTable {
   id: Generated<number>;
+  group_id: Generated<number | null>;
   user_id: number;
   content: string;
   images: Generated<string[]>;

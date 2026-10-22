@@ -62,19 +62,13 @@ function InlineComposer({ onPublish }: InlineComposerProps) {
             onChange={(event) => setContent(event.target.value)}
           />
 
-          <PostTeamsField
-            selected={teams}
-            onChange={setTeams}
-            isOpen={isTaggingTeams}
-          />
-
           {error && (
             <p role="alert" className="text-sm text-red-400">
               {error}
             </p>
           )}
 
-          <div className="border-t border-line pt-3">
+          <div className="flex flex-col gap-3 border-t border-line pt-3">
             <ImagesField
               files={files}
               onChange={setFiles}
@@ -100,6 +94,11 @@ function InlineComposer({ onPublish }: InlineComposerProps) {
                 </Button>
               </div>
             </ImagesField>
+            <PostTeamsField
+              selected={teams}
+              onChange={setTeams}
+              isOpen={isTaggingTeams}
+            />
           </div>
         </div>
       </form>

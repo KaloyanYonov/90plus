@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import CommentModal from "../components/comments/CommentModal";
 import CommentsSection from "../components/comments/CommentsSection";
 import LoadingStatus from "../components/LoadingStatus";
@@ -9,15 +9,22 @@ import type { Comment } from "../services/comments";
 import { fetchPost, type Post } from "../services/posts";
 import type { Reactions } from "../services/reactions";
 import { fetchCurrentUser } from "../services/users";
+import { fetchGroup, type Group } from "../services/groups";
 
 interface Composer {
   parentId: number | null;
   replyingTo: string | null;
 }
 
-function PostPage() {
-  const { id } = useParams();
+function PostContent({
+  id,
+  groupId,
+}: {
+  id: string | undefined;
+  groupId: string | undefined;
+}) {
   const postId = /^[1-9]\d*$/.test(id ?? "") ? Number(id) : null;
+  const [group, setGroup] = useState<Group | null>(null);
 
   const [post, setPost] = useState<Post | null>(null);
   const [viewerId, setViewerId] = useState<number | null>(null);
@@ -30,9 +37,16 @@ function PostPage() {
 
   useEffect(() => {
     if (postId === null) return;
-    Promise.all([fetchPost(postId), fetchCurrentUser()])
-      .then(([loaded, user]) => {
+    Promise.all([
+      fetchPost(postId, groupId === undefined ? undefined : Number(groupId)),
+      fetchCurrentUser(),
+      groupId === undefined
+        ? Promise.resolve(null)
+        : fetchGroup(Number(groupId)),
+    ])
+      .then(([loaded, user, loadedGroup]) => {
         setPost(loaded);
+        setGroup(loadedGroup);
         setViewerId(user.id);
         setIsLoadingPost(false);
       })
@@ -40,7 +54,7 @@ function PostPage() {
         setPostError("Could not load this post. Please reload to try again.");
         setIsLoadingPost(false);
       });
-  }, [postId]);
+  }, [postId, groupId]);
 
   function changeCommentCount(delta: number) {
     setPost(
@@ -98,13 +112,26 @@ function PostPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
+      {group && (
+        <p className="mb-4 text-sm text-ink-soft">
+          <Link
+            to={`/groups/${group.id}`}
+            className="text-brand-400 hover:underline"
+          >
+            {group.name}
+          </Link>
+          {!group.isMember && " - Join the group to comment and react."}
+        </p>
+      )}
       <PostCard
+        canParticipate={groupId === undefined || group?.isMember === true}
         post={post}
         linkToPost={false}
         onReactionsChange={changePostReactions}
       />
 
       <CommentsSection
+        canParticipate={groupId === undefined || group?.isMember === true}
         comments={comments.comments}
         threads={comments.threads}
         isLoading={comments.isLoading}
@@ -136,6 +163,13 @@ function PostPage() {
         />
       )}
     </div>
+  );
+}
+
+function PostPage() {
+  const { postId, groupId } = useParams();
+  return (
+    <PostContent key={`${groupId}:${postId}`} id={postId} groupId={groupId} />
   );
 }
 

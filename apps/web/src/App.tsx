@@ -7,6 +7,8 @@ import PostPage from "./pages/PostPage";
 import ProfilePage from "./pages/ProfilePage";
 import EditProfilePage from "./pages/EditProfilePage";
 import SearchPage from "./pages/SearchPage";
+import GroupsPage from "./pages/GroupsPage";
+import GroupPage from "./pages/GroupPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./components/layout/AppLayout";
 import TeamsProvider from "./context/TeamsProvider";
@@ -27,7 +29,10 @@ function App() {
         >
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/search" element={<SearchPage />} />
-          <Route path="/posts/:id" element={<PostPage />} />
+          <Route path="/groups" element={<GroupsPage />} />
+          <Route path="/groups/:groupId" element={<GroupPage />} />
+          <Route path="/groups/:groupId/posts/:postId" element={<PostPage />} />
+          <Route path="/posts/:postId" element={<PostPage />} />
           <Route path="/profile/edit" element={<EditProfilePage />} />
           <Route path="/profile/:id" element={<ProfilePage />} />
         </Route>

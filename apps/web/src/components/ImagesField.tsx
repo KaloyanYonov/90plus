@@ -55,29 +55,6 @@ function ImagesField({ files, onChange, leading, children }: ImagesFieldProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      {previews.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {previews.map((preview, index) => (
-            <li key={preview} className="relative">
-              <img
-                src={preview}
-                alt={files[index]?.name ?? "Selected image"}
-                className="size-20 rounded-lg border border-line object-cover"
-              />
-              <Button
-                variant="danger"
-                size="xs"
-                aria-label={`Remove ${files[index]?.name ?? "image"}`}
-                onClick={() => onChange(files.filter((_, at) => at !== index))}
-                className="absolute top-1 right-1 bg-midnight/80"
-              >
-                X
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-
       <div className="flex items-center gap-1">
         <label
           htmlFor={inputId}
@@ -103,6 +80,29 @@ function ImagesField({ files, onChange, leading, children }: ImagesFieldProps) {
         onChange={handleSelect}
         className="sr-only"
       />
+
+      {previews.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {previews.map((preview, index) => (
+            <li key={preview} className="relative">
+              <img
+                src={preview}
+                alt={files[index]?.name ?? "Selected image"}
+                className="size-20 rounded-lg border border-line object-cover"
+              />
+              <Button
+                variant="danger"
+                size="xs"
+                aria-label={`Remove ${files[index]?.name ?? "image"}`}
+                onClick={() => onChange(files.filter((_, at) => at !== index))}
+                className="absolute top-1 right-1 bg-midnight/80"
+              >
+                X
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {error && (
         <p role="alert" className="text-xs text-red-400">

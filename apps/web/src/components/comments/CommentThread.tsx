@@ -8,6 +8,7 @@ import type { Reactions } from "../../services/reactions";
 const MAX_DEPTH = 2;
 
 interface CommentThreadProps {
+  canParticipate?: boolean;
   comment: Comment;
   threads: Record<number, Thread>;
   depth?: number;
@@ -21,6 +22,7 @@ interface CommentThreadProps {
 }
 
 function CommentThread({
+  canParticipate = true,
   comment,
   threads,
   depth = 0,
@@ -38,6 +40,7 @@ function CommentThread({
   return (
     <div className="flex flex-col">
       <CommentItem
+        canParticipate={canParticipate}
         comment={comment}
         isReply={!isRoot}
         canDelete={canDelete(comment)}
@@ -60,6 +63,7 @@ function CommentThread({
           {thread?.replies.map((reply) => (
             <li key={reply.id}>
               <CommentThread
+                canParticipate={canParticipate}
                 comment={reply}
                 threads={threads}
                 depth={depth + 1}

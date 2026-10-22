@@ -40,7 +40,7 @@ function openPost(id = 5) {
   render(
     <MemoryRouter initialEntries={[`/posts/${id}`]}>
       <Routes>
-        <Route path="/posts/:id" element={<PostPage />} />
+        <Route path="/posts/:postId" element={<PostPage />} />
       </Routes>
     </MemoryRouter>,
   );

@@ -52,6 +52,7 @@ export function toReactionsResponse(reactions: ReactionSummary) {
 export function toPostResponse(post: Post) {
   return {
     id: post.id,
+    ...(post.group_id !== null ? { groupId: post.group_id } : {}),
     content: post.content,
     createdAt: post.created_at.toISOString(),
     author: toAuthorResponse(post.author),

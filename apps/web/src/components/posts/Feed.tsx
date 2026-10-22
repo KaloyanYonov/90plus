@@ -5,6 +5,7 @@ import type { Post } from "../../services/posts";
 import type { Reactions } from "../../services/reactions";
 
 interface FeedProps {
+  canParticipate?: boolean;
   posts: Post[];
   isLoading: boolean;
   error: string;
@@ -16,6 +17,7 @@ interface FeedProps {
 }
 
 function Feed({
+  canParticipate = true,
   posts,
   isLoading,
   error,
@@ -71,7 +73,11 @@ function Feed({
       <ul aria-label="Posts" className="flex flex-col gap-4">
         {posts.map((post) => (
           <li key={post.id}>
-            <PostCard post={post} onReactionsChange={onReactionsChange} />
+            <PostCard
+              post={post}
+              canParticipate={canParticipate}
+              onReactionsChange={onReactionsChange}
+            />
           </li>
         ))}
       </ul>

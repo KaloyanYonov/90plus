@@ -17,6 +17,7 @@ export interface PostTeam {
 
 export interface Post {
   id: number;
+  group_id: number | null;
   content: string;
   created_at: Date;
   author: Author;
@@ -28,6 +29,7 @@ export interface Post {
 
 export interface CreatePostInput {
   userId: number;
+  groupId?: number;
   content: string;
   teamIds: number[];
   images: string[];
@@ -46,6 +48,7 @@ export interface FeedPage {
 
 const postColumns = [
   "posts.id as id",
+  "posts.group_id as group_id",
   "posts.content as content",
   "posts.images as images",
   "posts.created_at as created_at",
@@ -86,6 +89,7 @@ export async function createPost(
       .insertInto("posts")
       .values({
         user_id: input.userId,
+        group_id: input.groupId ?? null,
         content: input.content,
         images: input.images,
       })
@@ -128,11 +132,19 @@ export function listTeamFeed(teamId: number, options: FeedOptions) {
   return listFeed(teamId, options);
 }
 
+export function listGroupFeed(groupId: number, options: FeedOptions) {
+  return listFeed(undefined, options, groupId);
+}
+
 async function listFeed(
   teamId: number | undefined,
   { viewerId, limit, cursor }: FeedOptions,
+  groupId?: number,
 ): Promise<FeedPage> {
-  let query = selectPosts();
+  let query =
+    groupId === undefined
+      ? selectPosts().where("posts.group_id", "is", null)
+      : selectPosts().where("posts.group_id", "=", groupId);
 
   if (teamId !== undefined) {
     query = query.where((eb) =>
@@ -191,6 +203,7 @@ async function hydratePosts(
 
   return rows.map((row) => ({
     id: row.id,
+    group_id: row.group_id,
     content: row.content,
     created_at: row.created_at,
     author: toAuthor(row),
