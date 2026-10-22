@@ -25,7 +25,7 @@ function PostCard({
   const postPath =
     post.groupId === undefined
       ? `/posts/${post.id}`
-      : `/groups/${post.groupId}/${post.id}`;
+      : `/groups/${post.groupId}/posts/${post.id}`;
   const publishedAt = new Date(post.createdAt);
   const commentLabel =
     post.commentCount === 1 ? "1 comment" : `${post.commentCount} comments`;

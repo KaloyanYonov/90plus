@@ -167,8 +167,10 @@ function PostContent({
 }
 
 function PostPage() {
-  const { id, groupId } = useParams();
-  return <PostContent key={`${groupId}:${id}`} id={id} groupId={groupId} />;
+  const { postId, groupId } = useParams();
+  return (
+    <PostContent key={`${groupId}:${postId}`} id={postId} groupId={groupId} />
+  );
 }
 
 export default PostPage;

@@ -31,8 +31,8 @@ function App() {
           <Route path="/search" element={<SearchPage />} />
           <Route path="/groups" element={<GroupsPage />} />
           <Route path="/groups/:groupId" element={<GroupPage />} />
-          <Route path="/groups/:groupId/:id" element={<PostPage />} />
-          <Route path="/posts/:id" element={<PostPage />} />
+          <Route path="/groups/:groupId/posts/:postId" element={<PostPage />} />
+          <Route path="/posts/:postId" element={<PostPage />} />
           <Route path="/profile/edit" element={<EditProfilePage />} />
           <Route path="/profile/:id" element={<ProfilePage />} />
         </Route>

@@ -69,7 +69,7 @@ function openGroup(path = "/groups/4") {
         <Routes>
           <Route path="/groups" element={<h1>All groups</h1>} />
           <Route path="/groups/:groupId" element={<GroupPage />} />
-          <Route path="/groups/:groupId/:id" element={<PostPage />} />
+          <Route path="/groups/:groupId/posts/:postId" element={<PostPage />} />
         </Routes>
       </TeamsProvider>
     </MemoryRouter>,
@@ -84,7 +84,7 @@ it("lets nonmembers read and links posts to group URLs with reactions disabled",
     screen
       .getByRole("link", { name: "View post by Alex Smith" })
       .getAttribute("href"),
-  ).toBe("/groups/4/9");
+  ).toBe("/groups/4/posts/9");
   expect(
     screen.getByRole("button", { name: "Like" }).hasAttribute("disabled"),
   ).toBe(true);
@@ -255,7 +255,7 @@ it("opens a group post with comments in read-only mode for nonmembers", async ()
       ],
     }),
   );
-  openGroup("/groups/4/9");
+  openGroup("/groups/4/posts/9");
   expect(await screen.findByText("Group comment")).toBeTruthy();
   expect(
     screen

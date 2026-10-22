@@ -86,21 +86,25 @@ function CreatePostModal({
             files={files}
             onChange={setFiles}
             leading={
-              <TagTeamsButton
-                isActive={isTaggingTeams}
-                onClick={() => setIsTaggingTeams(!isTaggingTeams)}
-              />
+              groupId === undefined && (
+                <TagTeamsButton
+                  isActive={isTaggingTeams}
+                  onClick={() => setIsTaggingTeams(!isTaggingTeams)}
+                />
+              )
             }
           >
             <span className="ml-auto text-xs text-ink-soft">
               {content.length}/{POST_MAX_LENGTH}
             </span>
           </ImagesField>
-          <PostTeamsField
-            selected={teams}
-            onChange={setTeams}
-            isOpen={isTaggingTeams}
-          />
+          {groupId === undefined && (
+            <PostTeamsField
+              selected={teams}
+              onChange={setTeams}
+              isOpen={isTaggingTeams}
+            />
+          )}
         </div>
 
         {error && (

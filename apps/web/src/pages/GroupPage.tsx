@@ -90,7 +90,7 @@ function GroupContent({ id }: { id: number }) {
       <Link to="/groups" className="text-sm text-brand-400 hover:underline">
         All groups
       </Link>
-      <header className="mt-4 rounded-2xl border border-line bg-raised p-5">
+      <header className="my-4 rounded-2xl border border-line bg-raised p-5">
         <h1 className="text-2xl font-bold">{group.name}</h1>
         <p className="mt-2 break-words whitespace-pre-line text-ink-soft">
           {group.description}
