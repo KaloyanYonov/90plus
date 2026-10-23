@@ -25,6 +25,7 @@ services:
       context: apps/backend
     environment:
       NODE_ENV: production
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_USER: ${POSTGRES_USER}

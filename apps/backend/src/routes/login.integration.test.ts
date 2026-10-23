@@ -1,8 +1,13 @@
 import type { Server } from "node:http";
 import { promisify } from "node:util";
+import jwt from "jsonwebtoken";
 import { afterAll, beforeAll, beforeEach, expect, it } from "@jest/globals";
 import { createTestDatabase } from "../test/database.js";
-import { hashToken } from "../utils/jwt.js";
+import {
+  ACCESS_TOKEN_EXPIRES_IN_SECONDS,
+  hashToken,
+  verifyAccessToken,
+} from "../utils/jwt.js";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let server: Server;
@@ -157,3 +162,88 @@ it("allows logout without a token, with an unknown token, or repeatedly", async 
     expect(response.status).toBe(204);
   }
 });
+
+it.each([false, true])(
+  "renews access using the refresh cookie (expired access present: %s)",
+  async (includeExpiredAccess) => {
+    const login = await post("/login", credentials);
+    expect(login.status).toBe(200);
+    const { user } = await login.json();
+    const refreshCookie = login.headers
+      .getSetCookie()
+      .find((cookie) => cookie.startsWith("refreshToken="))!
+      .split(";")[0]!;
+    const before = await database.db
+      .selectFrom("refresh_tokens")
+      .selectAll()
+      .executeTakeFirstOrThrow();
+    const expired = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {
+      algorithm: "HS256",
+      expiresIn: -1,
+    });
+    const cookie = includeExpiredAccess
+      ? `${refreshCookie}; accessToken=${expired}`
+      : refreshCookie;
+    const response = await fetch(`${baseUrl}/me`, {
+      headers: { Cookie: cookie },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      user: { ...user, onboardingCompleted: false },
+    });
+    const renewedCookies = response.headers.getSetCookie();
+    expect(renewedCookies).toHaveLength(1);
+    expect(renewedCookies[0]).toMatch(/^accessToken=.+;.*httponly/i);
+    const renewed = renewedCookies[0]!
+      .split(";")[0]!
+      .slice("accessToken=".length);
+    expect(verifyAccessToken(renewed)).toBe(user.id);
+    const payload = jwt.decode(renewed);
+    if (!payload || typeof payload === "string") throw new Error("Invalid JWT");
+    expect(payload.exp! - payload.iat!).toBe(ACCESS_TOKEN_EXPIRES_IN_SECONDS);
+    expect(
+      await database.db.selectFrom("refresh_tokens").selectAll().execute(),
+    ).toEqual([before]);
+    const next = await fetch(`${baseUrl}/me`, {
+      headers: { Cookie: renewedCookies[0]!.split(";")[0]! },
+    });
+    expect(next.status).toBe(200);
+    expect(next.headers.getSetCookie()).toEqual([]);
+  },
+);
+
+it.each(["expired", "revoked", "unknown", "deleted user"])(
+  "rejects a refresh token that is %s",
+  async (state) => {
+    const login = await post("/login", credentials);
+    expect(login.status).toBe(200);
+    let refreshCookie = login.headers
+      .getSetCookie()
+      .find((cookie) => cookie.startsWith("refreshToken="))!
+      .split(";")[0]!;
+    if (state === "expired") {
+      await database.db
+        .updateTable("refresh_tokens")
+        .set({ valid_until: new Date(Date.now() - 1000) })
+        .execute();
+    } else if (state === "revoked") {
+      const logout = await fetch(`${baseUrl}/logout`, {
+        method: "POST",
+        headers: { Cookie: refreshCookie },
+      });
+      expect(logout.status).toBe(204);
+    } else if (state === "deleted user") {
+      await database.db.deleteFrom("users").execute();
+    } else {
+      refreshCookie = "refreshToken=unknown";
+    }
+    const response = await fetch(`${baseUrl}/me`, {
+      headers: { Cookie: refreshCookie },
+    });
+    expect(response.status).toBe(401);
+    expect(response.headers.getSetCookie()).toEqual([
+      expect.stringMatching(/^accessToken=;/),
+      expect.stringMatching(/^refreshToken=;/),
+    ]);
+  },
+);

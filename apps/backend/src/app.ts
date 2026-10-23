@@ -11,8 +11,10 @@ import { reactionsRouter } from "./routes/reactions.js";
 import { teamsRouter } from "./routes/teams.js";
 import { usersRouter } from "./routes/users.js";
 import { groupsRouter } from "./routes/groups.js";
+import { cookiesAreSecure } from "./utils/cookies.js";
 
 export const app = new Koa();
+app.proxy = cookiesAreSecure();
 const router = new Router();
 
 router.get("/health", (ctx) => {
