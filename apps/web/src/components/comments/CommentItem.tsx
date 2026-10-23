@@ -53,7 +53,7 @@ function CommentItem({
 
         <ImageGrid images={comment.images} label={`Images by ${displayName}`} />
 
-        <div className="mt-1 -ml-2 flex items-center gap-1 text-xs font-semibold">
+        <div className="mt-1 -ml-3 flex items-center gap-0 text-xs font-semibold sm:-ml-2 sm:gap-1">
           <ReactionBar
             disabled={!canParticipate}
             target="comments"
