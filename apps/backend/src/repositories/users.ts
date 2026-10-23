@@ -3,6 +3,7 @@ import { db } from "../db.js";
 import type { UsersTable } from "../db.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
 import { findTeamById } from "./teams.js";
+import { summarizeFollows, type FollowSummary } from "./follows.js";
 
 type ProfileUpdate = Updateable<
   Pick<
@@ -38,13 +39,14 @@ export function findFavoriteTeamId(id: number) {
     .executeTakeFirst();
 }
 
-export interface Profile extends Author {
+export interface Profile extends Author, FollowSummary {
   bio: string | null;
   cover_picture_url: string | null;
 }
 
 export async function findProfileById(
   id: number,
+  viewerId: number,
 ): Promise<Profile | undefined> {
   const row = await db
     .selectFrom("users")
@@ -66,6 +68,7 @@ export async function findProfileById(
       ...toAuthor(row),
       bio: row.bio,
       cover_picture_url: row.cover_picture_url,
+      ...(await summarizeFollows(id, viewerId)),
     }
   );
 }

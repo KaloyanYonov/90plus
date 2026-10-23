@@ -1,14 +1,23 @@
 import Avatar from "../Avatar";
 import Button from "../Button";
+import FollowButton from "./FollowButton";
+import type { FollowDirection, FollowSummary } from "../../services/follows";
 import type { UserProfile } from "../../services/users";
 import { profileDisplayName } from "../../utils/profile";
 
 interface ProfileHeaderProps {
   profile: UserProfile;
   isOwnProfile: boolean;
+  onFollowChange: (summary: FollowSummary) => void;
+  onOpenFollowList: (direction: FollowDirection) => void;
 }
 
-function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
+function ProfileHeader({
+  profile,
+  isOwnProfile,
+  onFollowChange,
+  onOpenFollowList,
+}: ProfileHeaderProps) {
   const displayName = profileDisplayName(profile);
 
   return (
@@ -41,8 +50,32 @@ function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
             {displayName}
           </h1>
           <p className="mt-1 truncate text-ink-soft">@{profile.username}</p>
+          <div className="mt-3 flex gap-4 text-sm text-ink-soft">
+            <button
+              type="button"
+              className="cursor-pointer hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-400"
+              aria-haspopup="dialog"
+              onClick={() => onOpenFollowList("followers")}
+            >
+              <span className="font-semibold text-ink">
+                {profile.followerCount}
+              </span>{" "}
+              {profile.followerCount === 1 ? "follower" : "followers"}
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-400"
+              aria-haspopup="dialog"
+              onClick={() => onOpenFollowList("following")}
+            >
+              <span className="font-semibold text-ink">
+                {profile.followingCount}
+              </span>{" "}
+              following
+            </button>
+          </div>
         </div>
-        {isOwnProfile && (
+        {isOwnProfile ? (
           <Button
             to="/profile/edit"
             size="lg"
@@ -50,6 +83,13 @@ function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
           >
             Edit profile
           </Button>
+        ) : (
+          <FollowButton
+            key={profile.id}
+            userId={profile.id}
+            isFollowing={profile.isFollowing}
+            onChange={onFollowChange}
+          />
         )}
       </div>
     </header>

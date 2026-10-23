@@ -37,6 +37,9 @@ export function toProfileResponse(profile: Profile) {
   return {
     ...toAuthorResponse(profile),
     bio: profile.bio,
+    followerCount: profile.followerCount,
+    followingCount: profile.followingCount,
+    isFollowing: profile.isFollowing,
     coverPictureUrl: profile.cover_picture_url,
     favoriteTeam: team && { id: team.id, ...toTeamResponse(team) },
   };

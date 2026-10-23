@@ -31,7 +31,6 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
         width="208"
         height="106"
         fill="url(#gk-net)"
-        opacity="0.6"
       />
       <path
         d="M26 128V22h208v106"

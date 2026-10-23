@@ -119,6 +119,9 @@ it("serves a fully set up profile with its favourite team", async () => {
     user: {
       id: otherId,
       username: "other",
+      followerCount: 0,
+      followingCount: 0,
+      isFollowing: false,
       firstName: "Alex",
       lastName: "Smith",
       bio: "Gooner since 2004.",
@@ -143,6 +146,9 @@ it("serves a profile that has not been set up yet without leaking the email", as
     user: {
       id: viewerId,
       username: "viewer",
+      followerCount: 0,
+      followingCount: 0,
+      isFollowing: false,
       firstName: null,
       lastName: null,
       bio: null,

@@ -186,6 +186,25 @@ literally rather than as wildcards. Results come back in alphabetical order by
 username, a page at a time through `nextCursor`, the same way the feed paginates.
 
 
+## Follow
+
+Click a profile's follower or following count to open its paginated people list.
+Both lists are visible to any signed-in user and link to each person's profile.
+The modal is read-only; follow or unfollow someone from their profile.
+You cannot follow yourself.
+
+`PUT /users/:id/follow` follows a user and `DELETE /users/:id/follow` unfollows
+them. Both require authentication and are idempotent. Each returns the target
+profile's `followerCount`, `followingCount`, and viewer-specific `isFollowing`;
+`GET /users/:id` includes those same fields.
+
+`GET /users/:id/followers` and `GET /users/:id/following` require authentication
+and return `{ users, nextCursor }`. Results are ordered by ascending user ID;
+pass the returned `nextCursor` as `cursor` to load the next page. `limit` defaults
+to 20 and accepts values from 1 to 50. Unknown profiles return 404.
+
+
+
 ## Groups
 
 The Groups navigation link opens `/groups`, where signed-in users can browse,

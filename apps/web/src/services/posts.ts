@@ -6,7 +6,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 export const POST_MAX_LENGTH = 500;
 export const POST_MAX_TEAM_TAGS = 5;
 
-export type FeedScope = "team" | "global";
+export type FeedScope = "team" | "global" | "following";
 
 export interface PostTeam {
   id: number;

@@ -11,6 +11,7 @@ import { reactionsRouter } from "./routes/reactions.js";
 import { teamsRouter } from "./routes/teams.js";
 import { usersRouter } from "./routes/users.js";
 import { groupsRouter } from "./routes/groups.js";
+import { followsRouter } from "./routes/follows.js";
 import { cookiesAreSecure } from "./utils/cookies.js";
 
 export const app = new Koa();
@@ -31,5 +32,6 @@ router.use(postsRouter.routes());
 router.use(commentsRouter.routes());
 router.use(reactionsRouter.routes());
 router.use(groupsRouter.routes());
+router.use(followsRouter.routes());
 
 app.use(router.routes()).use(router.allowedMethods());

@@ -30,6 +30,12 @@ export interface Database {
   comment_reactions: CommentReactionsTable;
   groups: GroupsTable;
   group_members: GroupMembersTable;
+  follows: FollowsTable;
+}
+
+export interface FollowsTable {
+  follower_id: number;
+  following_id: number;
 }
 
 export interface GroupsTable {
