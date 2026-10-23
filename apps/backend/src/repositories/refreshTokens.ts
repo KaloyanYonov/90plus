@@ -1,5 +1,15 @@
 import { db } from "../db.js";
 
+export function findValidRefreshToken(tokenHash: string) {
+  return db
+    .selectFrom("refresh_tokens")
+    .select("user_id")
+    .where("token_hash", "=", tokenHash)
+    .where("revoked", "=", false)
+    .where("valid_until", ">", new Date())
+    .executeTakeFirst();
+}
+
 export function saveRefreshToken(
   userId: number,
   tokenHash: string,
