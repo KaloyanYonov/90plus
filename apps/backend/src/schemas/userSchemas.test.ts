@@ -32,6 +32,25 @@ describe("userIdParamsSchema", () => {
 });
 
 describe("updateProfileSchema", () => {
+  it("accepts completing onboarding with or without profile fields", () => {
+    expect(updateProfileSchema.parse({ onboardingCompleted: true })).toEqual({
+      onboardingCompleted: true,
+    });
+    expect(
+      updateProfileSchema.parse({
+        onboardingCompleted: true,
+        firstName: " Alex ",
+        lastName: null,
+        favoriteTeamId: 12,
+      }),
+    ).toEqual({
+      onboardingCompleted: true,
+      firstName: "Alex",
+      lastName: null,
+      favoriteTeamId: 12,
+    });
+  });
+
   it("accepts partial profile updates and explicit null clears", () => {
     expect(
       updateProfileSchema.parse({ bio: null, favoriteTeamId: 12 }),
@@ -46,6 +65,9 @@ describe("updateProfileSchema", () => {
     { profilePictureUrl: "javascript:alert(1)" },
     { profilePictureUrl: "://invalid" },
     { favoriteTeamId: 0 },
+    { onboardingCompleted: false },
+    { onboardingCompleted: "true" },
+    { onboardingCompleted: null },
   ])("rejects invalid profile update %j", (input) => {
     expect(updateProfileSchema.safeParse(input).success).toBe(false);
   });

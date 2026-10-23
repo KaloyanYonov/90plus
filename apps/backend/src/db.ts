@@ -13,6 +13,7 @@ export interface UsersTable {
   favorite_team_id: number | null;
   profile_picture_url: string | null;
   cover_picture_url: string | null;
+  onboarding_completed: Generated<boolean>;
   created_at: Generated<Date>;
 }
 

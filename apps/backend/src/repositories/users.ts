@@ -13,13 +13,19 @@ type ProfileUpdate = Updateable<
     | "profile_picture_url"
     | "cover_picture_url"
     | "favorite_team_id"
+    | "onboarding_completed"
   >
 >;
 
 export function findUserById(id: number) {
   return db
     .selectFrom("users")
-    .select(["id", "email", "username"])
+    .select([
+      "id",
+      "email",
+      "username",
+      "onboarding_completed as onboardingCompleted",
+    ])
     .where("id", "=", id)
     .executeTakeFirst();
 }

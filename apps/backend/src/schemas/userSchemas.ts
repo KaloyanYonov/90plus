@@ -53,6 +53,7 @@ export const updateProfileSchema = z
     profilePictureUrl: uploadedImageUrl,
     coverPictureUrl: uploadedImageUrl,
     favoriteTeamId: z.number().int().positive().nullable().optional(),
+    onboardingCompleted: z.literal(true).optional(),
   })
   .strict()
   .refine((profile) => Object.keys(profile).length > 0, {

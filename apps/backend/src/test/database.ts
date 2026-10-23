@@ -65,7 +65,7 @@ export async function createTestDatabase() {
 
     process.env.POSTGRES_DB = databaseName;
     db = (await import("../db.js")).db;
-    return { db, cleanup };
+    return { db, migrations, cleanup };
   } catch (error) {
     await cleanup();
     throw error;

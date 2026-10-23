@@ -34,6 +34,7 @@ const storedUser: User = {
   favorite_team_id: null,
   profile_picture_url: null,
   cover_picture_url: null,
+  onboarding_completed: false,
   created_at: new Date("2026-10-08T00:00:00Z"),
 };
 
@@ -153,7 +154,12 @@ describe("findUserById", () => {
     executeTakeFirst.mockResolvedValue(storedUser);
     expect(await findUserById(1)).toBe(storedUser);
     expect(selectFrom).toHaveBeenCalledWith("users");
-    expect(select).toHaveBeenCalledWith(["id", "email", "username"]);
+    expect(select).toHaveBeenCalledWith([
+      "id",
+      "email",
+      "username",
+      "onboarding_completed as onboardingCompleted",
+    ]);
     expect(where).toHaveBeenCalledWith("id", "=", 1);
   });
 

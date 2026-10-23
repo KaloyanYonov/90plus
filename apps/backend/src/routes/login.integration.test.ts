@@ -82,7 +82,9 @@ it("logs in, stores a hashed refresh token, and authenticates with cookies", asy
     },
   });
   expect(protectedResponse.status).toBe(200);
-  expect(await protectedResponse.json()).toEqual(body);
+  expect(await protectedResponse.json()).toEqual({
+    user: { ...body.user, onboardingCompleted: false },
+  });
   expect(protectedResponse.headers.getSetCookie()).toEqual([]);
   expect(
     await database.db.selectFrom("refresh_tokens").selectAll().execute(),

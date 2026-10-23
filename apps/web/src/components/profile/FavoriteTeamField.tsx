@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import Button from "../Button";
 import TeamCrest from "../TeamCrest";
 import TeamSuggestions from "../TeamSuggestions";
@@ -13,6 +13,7 @@ interface FavoriteTeamFieldProps {
 }
 
 function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
+  const suggestionsId = useId();
   const { teams, isLoading, error, reload } = useTeams();
   const [search, setSearch] = useState("");
   const [isDismissed, setIsDismissed] = useState(false);
@@ -41,7 +42,7 @@ function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
           role="combobox"
           autoComplete="off"
           aria-expanded={isOpen}
-          aria-controls="favorite-team-suggestions"
+          aria-controls={suggestionsId}
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
@@ -50,7 +51,11 @@ function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
           onFocus={() => setIsDismissed(false)}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.preventDefault();
-            if (event.key === "Escape") setIsDismissed(true);
+            if (event.key === "Escape" && isOpen) {
+              event.preventDefault();
+              event.stopPropagation();
+              setIsDismissed(true);
+            }
           }}
           placeholder={
             selected ? "Search for a different team" : "Search for a team"
@@ -59,7 +64,7 @@ function FavoriteTeamField({ selected, onSelect }: FavoriteTeamFieldProps) {
 
         {isOpen && (
           <TeamSuggestions
-            id="favorite-team-suggestions"
+            id={suggestionsId}
             suggestions={suggestions}
             search={search}
             isLoading={isLoading}
