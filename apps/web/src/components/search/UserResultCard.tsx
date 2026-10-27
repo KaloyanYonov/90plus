@@ -7,14 +7,16 @@ import type { UserSearchResult } from "../../services/users";
 interface UserResultCardProps {
   user: UserSearchResult;
   note?: string;
+  onClick?: () => void;
 }
 
-function UserResultCard({ user, note }: UserResultCardProps) {
+function UserResultCard({ user, note, onClick }: UserResultCardProps) {
   const displayName = profileDisplayName(user);
 
   return (
     <Link
       to={`/profile/${user.id}`}
+      onClick={onClick}
       className="flex items-center gap-4 rounded-2xl border border-line bg-raised px-4 py-3 transition hover:border-brand-500/50 hover:bg-midnight-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
     >
       <Avatar

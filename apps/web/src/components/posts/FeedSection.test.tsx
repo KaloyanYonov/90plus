@@ -44,6 +44,7 @@ function openFeed() {
       <TeamsProvider>
         <ViewerProvider>
           <ComposerProvider>
+            <NavComposerButton />
             <FeedSection />
           </ComposerProvider>
         </ViewerProvider>
@@ -113,13 +114,14 @@ it("shows the team feed first and renders each post with its tagged teams", asyn
   expect(screen.getByText("You are all caught up.")).toBeTruthy();
 });
 
-it("switches between the team and global feeds", async () => {
+it("switches between the team, global and following feeds", async () => {
   const fetch = stubFetch(
     ...sessionRoutes,
     catalogRoute,
     feedRoute({
       team: [buildPost({ id: 1, content: "Team post" })],
       global: [buildPost({ id: 2, content: "Global post" })],
+      following: [buildPost({ id: 3, content: "Followed author post" })],
     }),
   );
   openFeed();
@@ -135,7 +137,58 @@ it("switches between the team and global feeds", async () => {
   expect(fetch).toHaveBeenCalledWith("http://localhost:4000/feed/global", {
     credentials: "include",
   });
+  fireEvent.click(screen.getByRole("tab", { name: "Following" }));
+  expect(await screen.findByText("Followed author post")).toBeTruthy();
+  expect(screen.queryByText("Global post")).toBeNull();
+  expect(
+    screen
+      .getByRole("tab", { name: "Following" })
+      .getAttribute("aria-selected"),
+  ).toBe("true");
+  expect(fetch).toHaveBeenCalledWith("http://localhost:4000/feed/following", {
+    credentials: "include",
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "My team" }));
+  expect(await screen.findByText("Team post")).toBeTruthy();
+  expect(screen.queryByText("Followed author post")).toBeNull();
 });
+
+it.each(["inline", "navbar"])(
+  "keeps your own published post out of Following (%s composer)",
+  async (source) => {
+    stubFetch(
+      ...sessionRoutes,
+      catalogRoute,
+      feedRoute(),
+      route("/posts", () =>
+        okJson({ post: buildPost({ id: 99, content: "My own post" }) }),
+      ),
+    );
+    openFeed();
+    fireEvent.click(screen.getByRole("tab", { name: "Following" }));
+    const empty =
+      "No posts yet from people you follow. Find people to follow in Search.";
+    await screen.findByText(empty);
+    if (source === "navbar")
+      fireEvent.click(screen.getByRole("button", { name: "New post" }));
+    const form =
+      source === "navbar" ? within(screen.getByRole("dialog")) : composer();
+    fireEvent.change(form.getByLabelText("What's on your mind?"), {
+      target: { value: "My own post" },
+    });
+    fireEvent.click(form.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      if (source === "navbar") expect(screen.queryByRole("dialog")).toBeNull();
+      else
+        expect(
+          (form.getByLabelText("What's on your mind?") as HTMLTextAreaElement)
+            .value,
+        ).toBe("");
+    });
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.getByText(empty)).toBeTruthy();
+  },
+);
 
 it("shows an empty state when there are no posts yet", async () => {
   stubFetch(...sessionRoutes, catalogRoute, feedRoute());
@@ -346,6 +399,7 @@ it("appends the next page when the sentinel scrolls into view", async () => {
   );
   openFeed();
   await screen.findByText("Newest");
+  await waitFor(() => expect(observers.length).toBeGreaterThan(0));
 
   await act(async () => {
     observers.at(-1)!(

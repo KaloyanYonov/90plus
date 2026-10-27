@@ -136,15 +136,32 @@ export function listGroupFeed(groupId: number, options: FeedOptions) {
   return listFeed(undefined, options, groupId);
 }
 
+export function listFollowingFeed(options: FeedOptions) {
+  return listFeed(undefined, options, undefined, true);
+}
+
 async function listFeed(
   teamId: number | undefined,
   { viewerId, limit, cursor }: FeedOptions,
   groupId?: number,
+  followingOnly = false,
 ): Promise<FeedPage> {
   let query =
     groupId === undefined
       ? selectPosts().where("posts.group_id", "is", null)
       : selectPosts().where("posts.group_id", "=", groupId);
+
+  if (followingOnly) {
+    query = query.where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom("follows")
+          .select("following_id")
+          .where("follower_id", "=", viewerId)
+          .whereRef("following_id", "=", "posts.user_id"),
+      ),
+    );
+  }
 
   if (teamId !== undefined) {
     query = query.where((eb) =>

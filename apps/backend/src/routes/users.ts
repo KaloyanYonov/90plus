@@ -51,7 +51,7 @@ usersRouter.get("/users/:id", requireAuth, async (ctx) => {
     return;
   }
 
-  const profile = await findProfileById(parsed.data.id);
+  const profile = await findProfileById(parsed.data.id, ctx.state.userId);
   if (!profile) {
     ctx.status = 404;
     ctx.body = { error: "User not found" };

@@ -69,6 +69,9 @@ export const profile: UserProfile = {
   profilePictureUrl: "https://example.com/alex.png",
   coverPictureUrl: null,
   favoriteTeam: profileTeam(arsenal),
+  followerCount: 0,
+  followingCount: 0,
+  isFollowing: false,
 };
 
 export const postAuthor: PostAuthor = {
@@ -158,7 +161,7 @@ export function feedRoute(
   pages: Record<string, Post[] | FeedPageBody> = {},
 ): FetchRoute {
   return (url) => {
-    const scope = /\/feed\/(team|global)$/.exec(url.pathname)?.[1];
+    const scope = /\/feed\/(team|global|following)$/.exec(url.pathname)?.[1];
     if (!scope) return null;
     const cursor = url.searchParams.get("cursor");
     const page = pages[cursor ? `${scope}:${cursor}` : scope] ?? [];

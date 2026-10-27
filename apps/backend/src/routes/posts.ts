@@ -5,6 +5,7 @@ import {
   createPost,
   findPostById,
   listGlobalFeed,
+  listFollowingFeed,
   listTeamFeed,
   type FeedPage,
 } from "../repositories/posts.js";
@@ -80,6 +81,15 @@ postsRouter.get("/feed/global", requireAuth, async (ctx) => {
 
   ctx.body = toFeedResponse(
     await listGlobalFeed({ ...options, viewerId: ctx.state.userId }),
+  );
+});
+
+postsRouter.get("/feed/following", requireAuth, async (ctx) => {
+  const options = parseFeedQuery(ctx);
+  if (!options) return;
+
+  ctx.body = toFeedResponse(
+    await listFollowingFeed({ ...options, viewerId: ctx.state.userId }),
   );
 });
 

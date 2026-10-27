@@ -14,6 +14,12 @@ const SCOPES: { value: FeedScope; label: string; empty: string }[] = [
     empty: "No posts about your team yet. Be the first to post.",
   },
   {
+    value: "following",
+    label: "Following",
+    empty:
+      "No posts yet from people you follow. Find people to follow in Search.",
+  },
+  {
     value: "global",
     label: "Everyone",
     empty: "No posts yet. Be the first to post.",
@@ -26,10 +32,13 @@ function FeedSection() {
   const { onPublish } = useComposer();
   const emptyMessage = SCOPES.find((entry) => entry.value === scope)!.empty;
 
-  useEffect(() => onPublish(feed.addPost), [onPublish, feed.addPost]);
+  useEffect(() => {
+    if (scope === "following") return;
+    return onPublish(feed.addPost);
+  }, [onPublish, feed.addPost, scope]);
 
   function handlePublish(post: Post) {
-    feed.addPost(post);
+    if (scope !== "following") feed.addPost(post);
   }
 
   function handleReactionsChange(postId: number, reactions: Reactions) {
