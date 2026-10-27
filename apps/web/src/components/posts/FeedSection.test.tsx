@@ -399,6 +399,7 @@ it("appends the next page when the sentinel scrolls into view", async () => {
   );
   openFeed();
   await screen.findByText("Newest");
+  await waitFor(() => expect(observers.length).toBeGreaterThan(0));
 
   await act(async () => {
     observers.at(-1)!(
