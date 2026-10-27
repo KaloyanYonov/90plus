@@ -4,6 +4,22 @@ import { SUPPORTED_COMPETITION_CODES } from "../constants/football.js";
 
 type Executor = Kysely<Database> | Transaction<Database>;
 
+export function findFavoriteTeam(userId: number) {
+  return db
+    .selectFrom("users")
+    .innerJoin("teams", "teams.id", "users.favorite_team_id")
+    .select([
+      "teams.id",
+      "teams.external_id",
+      "teams.name",
+      "teams.short_name",
+      "teams.tla",
+      "teams.crest_url",
+    ])
+    .where("users.id", "=", userId)
+    .executeTakeFirst();
+}
+
 export interface LeagueInput {
   external_id: number;
   name: string;

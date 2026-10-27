@@ -119,6 +119,22 @@ Run it again when you want to refresh the catalog. After syncing, the app reads
 teams from Postgres; browsing does not require an API key or make provider API
 requests. Keep the key on the backend and do not put it in frontend code.
 
+### My team
+
+The authenticated **My team** page (`/my-team`) uses the favorite team selected
+in Edit profile. Users without a favorite team see a prompt linking to Edit
+profile. `GET /me/team` returns that user's team, next scheduled league fixture,
+and up to 10 finished league matches, newest first. Only the five supported
+domestic leagues are included; European competitions and cups are excluded.
+
+The backend requires `FOOTBALL_DATA_API_KEY` for match data. It queries the
+provider for the past and next 365 days, so results can span seasons and fewer
+than 10 may be available. Missing fixtures/results have explicit empty states;
+provider errors show a retry option rather than an empty match list. Times are
+displayed in the browser's local timezone, with unconfirmed kick-off times
+labelled accordingly.
+
+
 For Docker development, you can run the migration and sync commands on your
 host after `docker compose up -d postgres redis`; the database port must be
 available on localhost. Or, with the backend container running and the key set

@@ -1,7 +1,42 @@
 import Router from "@koa/router";
-import { listLeagues, listTeams } from "../repositories/teams.js";
+import {
+  findFavoriteTeam,
+  listLeagues,
+  listTeams,
+} from "../repositories/teams.js";
+import { requireAuth } from "../middleware/requireAuth.js";
+import { fetchTeamMatches } from "../services/teamMatches.js";
 
 export const teamsRouter = new Router();
+
+teamsRouter.get("/me/team", requireAuth, async (ctx) => {
+  const team = await findFavoriteTeam(ctx.state.userId);
+  if (!team) {
+    ctx.body = { team: null, nextFixture: null, results: [] };
+    return;
+  }
+
+  try {
+    const matches = await fetchTeamMatches(team.external_id);
+    ctx.body = {
+      team: {
+        id: team.id,
+        externalId: team.external_id,
+        name: team.name,
+        shortName: team.short_name,
+        tla: team.tla,
+        crestUrl: team.crest_url,
+      },
+      ...matches,
+    };
+  } catch (error) {
+    ctx.app.emit("error", error, ctx);
+    ctx.status = 503;
+    ctx.body = {
+      error: "Could not load your team's matches. Please try again later.",
+    };
+  }
+});
 
 teamsRouter.get("/leagues", async (ctx) => {
   const leagues = await listLeagues();
