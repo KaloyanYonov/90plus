@@ -25,13 +25,7 @@ function GoalkeeperSave({ className = "" }: GoalkeeperSaveProps) {
         </pattern>
       </defs>
 
-      <rect
-        x="26"
-        y="22"
-        width="208"
-        height="106"
-        fill="url(#gk-net)"
-      />
+      <rect x="26" y="22" width="208" height="106" fill="url(#gk-net)" />
       <path
         d="M26 128V22h208v106"
         fill="none"

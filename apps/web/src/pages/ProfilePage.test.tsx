@@ -251,8 +251,8 @@ describe("ProfilePage", () => {
     const follow = await screen.findByRole("button", { name: "Follow" });
     expect(follow.getAttribute("title")).toBe("Follow");
     expect(follow.textContent).toBe("Follow");
-    expect(follow.classList.contains("h-11")).toBe(true);
-    expect(follow.classList.contains("w-36")).toBe(true);
+    expect(follow.classList.contains("h-10")).toBe(true);
+    expect(follow.classList.contains("w-32")).toBe(true);
     expect(follow.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
@@ -287,8 +287,8 @@ describe("ProfilePage", () => {
     expect(unfollow.getAttribute("aria-pressed")).toBe("true");
     expect(unfollow.getAttribute("title")).toBe("Unfollow");
     expect(unfollow.textContent).toBe("Unfollow");
-    expect(unfollow.classList.contains("h-11")).toBe(true);
-    expect(unfollow.classList.contains("w-36")).toBe(true);
+    expect(unfollow.classList.contains("h-10")).toBe(true);
+    expect(unfollow.classList.contains("w-32")).toBe(true);
     expect(unfollow.classList.contains("bg-red-500")).toBe(true);
     expect(unfollow.querySelector("svg")?.innerHTML).not.toBe(followGlyph);
     expect(profileCount("5 followers")).toBeTruthy();
