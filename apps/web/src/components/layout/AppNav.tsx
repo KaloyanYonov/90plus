@@ -8,6 +8,7 @@ import ProfileIcon from "../icons/ProfileIcon";
 import PlusIcon from "../icons/PlusIcon";
 import SearchIcon from "../icons/SearchIcon";
 import GroupsIcon from "../icons/GroupsIcon";
+import ShieldIcon from "../icons/ShieldIcon";
 import { useComposer } from "../../hooks/useComposer";
 import { useViewer } from "../../hooks/useViewer";
 
@@ -53,7 +54,7 @@ function AppNav() {
   const profilePath = profileId === null ? null : `/profile/${profileId}`;
   const itemClass =
     "py-2.5 lg:w-full lg:px-0 lg:py-3 2xl:justify-start 2xl:px-4";
-  const labelClass = "sm:sr-only md:not-sr-only lg:sr-only 2xl:not-sr-only";
+  const labelClass = "sm:sr-only 2xl:not-sr-only";
 
   return (
     <>
@@ -136,6 +137,17 @@ function AppNav() {
           >
             <FeedIcon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
             <span className={labelClass}>Feed</span>
+          </Button>
+
+          <Button
+            variant="nav"
+            to="/my-team"
+            onClick={closeMenu}
+            aria-current={pathname === "/my-team" ? "page" : undefined}
+            className={`justify-start sm:justify-center ${itemClass}`}
+          >
+            <ShieldIcon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+            <span className={labelClass}>My team</span>
           </Button>
 
           <Button
