@@ -62,13 +62,7 @@ function OnboardingModal({ profile, onComplete }: OnboardingModalProps) {
   }
 
   return (
-    <Modal
-      title="Welcome to 90plus!"
-      isOpen
-      compact
-      scrollable
-      onClose={() => {}}
-    >
+    <Modal title="Welcome to 90plus!" isOpen compact onClose={() => {}}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <p className="text-sm text-ink-soft">
           Make yourself at home. Add your name and favorite team so other fans

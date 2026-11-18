@@ -14,11 +14,13 @@ function ImageGrid({ images, label }: ImageGridProps) {
 
   if (images.length === 0) return null;
 
+  const isSingle = images.length === 1;
+
   return (
     <>
       <ul
         aria-label={label}
-        className={`mt-3 grid gap-2 ${images.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
+        className={`mt-3 grid gap-2 ${isSingle ? "grid-cols-1" : "grid-cols-2"}`}
       >
         {images.map((image, index) => (
           <li key={image}>
@@ -32,13 +34,13 @@ function ImageGrid({ images, label }: ImageGridProps) {
                   alt: `${label} ${index + 1}`,
                 })
               }
-              className="relative z-10 block w-full cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+              className={`relative z-10 block cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 ${isSingle ? "w-fit max-w-full" : "w-full"}`}
             >
               <img
                 src={image}
                 alt={`${label} ${index + 1}`}
                 loading="lazy"
-                className="max-h-96 w-full rounded-xl border border-line object-cover"
+                className={`rounded-xl border border-line ${isSingle ? "max-h-80 w-auto max-w-full object-contain" : "max-h-96 w-full object-cover"}`}
               />
             </button>
           </li>
