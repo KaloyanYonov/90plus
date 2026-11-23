@@ -58,6 +58,8 @@ function stubFetch(profile: FetchedProfile) {
             followerCount: 0,
             followingCount: 0,
             isFollowing: false,
+            kalos: 0,
+            featuredBadge: null,
             ...profile,
           },
         }),
@@ -91,6 +93,13 @@ describe("ProfilePage", () => {
       profilePictureUrl: "https://example.com/alex.png",
       coverPictureUrl: "https://example.com/cover.png",
       favoriteTeam: arsenal,
+      kalos: 27,
+      featuredBadge: {
+        id: "mikel-arteta",
+        name: "Mikel Arteta",
+        icon: "target",
+        image: "/badges/arteta.webp",
+      },
     });
     openProfile(VIEWER_ID);
 
@@ -119,6 +128,10 @@ describe("ProfilePage", () => {
     expect(screen.queryByRole("button", { name: "Unfollow" })).toBeNull();
     expect(profileCount("0 followers")).toBeTruthy();
     expect(profileCount("0 following")).toBeTruthy();
+    expect(screen.getByText("27 Kalos")).toBeTruthy();
+    expect(screen.getByTitle("Mikel Arteta badge").textContent).toBe(
+      "Mikel Arteta",
+    );
     expect(fetch).toHaveBeenCalledWith(
       `http://localhost:4000/users/${VIEWER_ID}`,
       { credentials: "include" },
@@ -379,6 +392,8 @@ describe("ProfilePage", () => {
               followerCount: 0,
               followingCount: 0,
               isFollowing: false,
+              kalos: 0,
+              featuredBadge: null,
             },
       }),
     );

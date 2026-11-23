@@ -14,6 +14,7 @@ export interface UsersTable {
   profile_picture_url: string | null;
   cover_picture_url: string | null;
   onboarding_completed: Generated<boolean>;
+  featured_badge_id: string | null;
   created_at: Generated<Date>;
 }
 
@@ -31,6 +32,33 @@ export interface Database {
   groups: GroupsTable;
   group_members: GroupMembersTable;
   follows: FollowsTable;
+  predictions: PredictionsTable;
+  user_badges: UserBadgesTable;
+}
+
+export interface UserBadgesTable {
+  user_id: number;
+  badge_id: string;
+  price: number;
+  purchased_at: Generated<Date>;
+}
+
+export interface PredictionsTable {
+  id: Generated<number>;
+  user_id: number;
+  match_id: number;
+  competition_code: string;
+  home_team_id: number;
+  away_team_id: number;
+  kickoff_at: Date;
+  predicted_home: number;
+  predicted_away: number;
+  actual_home: number | null;
+  actual_away: number | null;
+  points: number | null;
+  settled_at: Date | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
 }
 
 export interface FollowsTable {

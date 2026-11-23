@@ -44,7 +44,10 @@ async function feedPage(path: string) {
     posts: {
       id: number;
       content: string;
-      author: { favoriteTeam: { tla: string | null } | null };
+      author: {
+        favoriteTeam: { tla: string | null } | null;
+        featuredBadge: { id: string; image: string | null } | null;
+      };
     }[];
     nextCursor: string | null;
   }>;
@@ -129,6 +132,7 @@ it("creates a post with its tagged teams and serves it on the global feed", asyn
       lastName: null,
       profilePictureUrl: null,
       favoriteTeam: null,
+      featuredBadge: null,
     },
     teams: [
       {
@@ -153,6 +157,31 @@ it("creates a post with its tagged teams and serves it on the global feed", asyn
 
   const feed = await feedPage("/feed/global");
   expect(feed).toEqual({ posts: [created], nextCursor: null });
+});
+
+it("shows the author's featured badge on their posts", async () => {
+  await database.db
+    .insertInto("user_badges")
+    .values({ user_id: otherId, badge_id: "mikel-arteta", price: 100 })
+    .execute();
+  await database.db
+    .updateTable("users")
+    .set({ featured_badge_id: "mikel-arteta" })
+    .where("id", "=", otherId)
+    .execute();
+  await seedPost(otherId, "Badge on show", new Date("2026-10-14T10:00:00Z"));
+  await seedPost(viewerId, "No badge", new Date("2026-10-14T09:00:00Z"));
+
+  const feed = await feedPage("/feed/global");
+  expect(feed.posts.map((entry) => entry.author.featuredBadge)).toEqual([
+    {
+      id: "mikel-arteta",
+      name: "Mikel Arteta",
+      icon: "target",
+      image: "/badges/arteta.webp",
+    },
+    null,
+  ]);
 });
 
 it.each([

@@ -46,4 +46,6 @@ it("shows the feed", async () => {
   openDashboard();
 
   expect(await screen.findByText("Straight into the top bins")).toBeTruthy();
+  const kalos = await screen.findByText("12 Kalos");
+  expect(kalos.closest("a")?.getAttribute("href")).toBe("/predictions");
 });

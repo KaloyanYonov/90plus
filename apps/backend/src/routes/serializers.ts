@@ -1,3 +1,4 @@
+import { BADGES } from "../constants/badges.js";
 import type { Author } from "../repositories/authors.js";
 import type { Comment } from "../repositories/comments.js";
 import type { Post } from "../repositories/posts.js";
@@ -32,7 +33,14 @@ export function toAuthorResponse(author: Author) {
   };
 }
 
-export function toProfileResponse(profile: Profile) {
+function toFeaturedBadgeResponse(badgeId: string | null) {
+  const badge = BADGES.find((entry) => entry.id === badgeId);
+  return badge
+    ? { id: badge.id, name: badge.name, icon: badge.icon, image: badge.image }
+    : null;
+}
+
+export function toProfileResponse(profile: Profile, kalos: number) {
   const team = profile.favorite_team;
   return {
     ...toAuthorResponse(profile),
@@ -40,6 +48,8 @@ export function toProfileResponse(profile: Profile) {
     followerCount: profile.followerCount,
     followingCount: profile.followingCount,
     isFollowing: profile.isFollowing,
+    kalos,
+    featuredBadge: toFeaturedBadgeResponse(profile.featured_badge_id),
     coverPictureUrl: profile.cover_picture_url,
     favoriteTeam: team && { id: team.id, ...toTeamResponse(team) },
   };
@@ -58,7 +68,10 @@ export function toPostResponse(post: Post) {
     ...(post.group_id !== null ? { groupId: post.group_id } : {}),
     content: post.content,
     createdAt: post.created_at.toISOString(),
-    author: toAuthorResponse(post.author),
+    author: {
+      ...toAuthorResponse(post.author),
+      featuredBadge: toFeaturedBadgeResponse(post.author.featured_badge_id),
+    },
     teams: post.teams.map((team) => ({ id: team.id, ...toTeamResponse(team) })),
     images: post.images,
     commentCount: post.comment_count,

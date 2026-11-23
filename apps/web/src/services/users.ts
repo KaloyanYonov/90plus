@@ -27,6 +27,15 @@ export interface UserProfile extends FollowSummary {
   profilePictureUrl: string | null;
   coverPictureUrl: string | null;
   favoriteTeam: ProfileTeam | null;
+  kalos: number;
+  featuredBadge: FeaturedBadge | null;
+}
+
+export interface FeaturedBadge {
+  id: string;
+  name: string;
+  icon: string;
+  image: string | null;
 }
 
 export interface ProfileUpdate {

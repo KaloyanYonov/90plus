@@ -36,6 +36,14 @@ export interface TeamInput {
   crest_url: string | null;
 }
 
+export function findTeamsByExternalIds(externalIds: number[]) {
+  return db
+    .selectFrom("teams")
+    .select(["id", "external_id"])
+    .where("external_id", "in", externalIds)
+    .execute();
+}
+
 export function findTeamById(id: number) {
   return db
     .selectFrom("teams")

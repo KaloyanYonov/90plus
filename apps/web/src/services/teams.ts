@@ -13,7 +13,7 @@ export interface TeamMatch {
   utcDate: string;
   status: string;
   matchday: number | null;
-  competition: { name: string; code: string };
+  competition: { name: string; code: string; emblem?: string | null };
   homeTeam: MatchTeam;
   awayTeam: MatchTeam;
   score: { home: number | null; away: number | null };
