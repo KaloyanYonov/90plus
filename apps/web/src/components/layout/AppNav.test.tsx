@@ -37,6 +37,7 @@ function openLayout(initialPath = "/dashboard") {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<h1>Feed</h1>} />
             <Route path="/my-team" element={<h1>My team</h1>} />
+            <Route path="/predictions" element={<h1>Predictions</h1>} />
             <Route path="/search" element={<h1>Search</h1>} />
             <Route path="/groups" element={<h1>Groups</h1>} />
             <Route path="/posts/:id" element={<h1>Post page</h1>} />
@@ -117,6 +118,22 @@ it("opens My team from the mobile menu, closes the menu and marks it active", as
       .getByRole("button", { name: "Open navigation menu" })
       .getAttribute("aria-expanded"),
   ).toBe("false");
+});
+
+it("opens Predictions from the navbar and marks it active", async () => {
+  stubFetch(...sessionRoutes);
+  openLayout();
+  const link = await screen.findByRole("link", { name: "Predictions" });
+  expect(link.getAttribute("href")).toBe("/predictions");
+  fireEvent.click(link);
+  expect(
+    await screen.findByRole("heading", { name: "Predictions" }),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: "Predictions" })
+      .getAttribute("aria-current"),
+  ).toBe("page");
 });
 
 it("hides the profile link when your id cannot be loaded", async () => {

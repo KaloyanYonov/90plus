@@ -10,6 +10,7 @@ import SearchPage from "./pages/SearchPage";
 import GroupsPage from "./pages/GroupsPage";
 import GroupPage from "./pages/GroupPage";
 import MyTeamPage from "./pages/MyTeamPage";
+import PredictionsPage from "./pages/PredictionsPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./components/layout/AppLayout";
 import TeamsProvider from "./context/TeamsProvider";
@@ -30,6 +31,7 @@ function App() {
         >
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/my-team" element={<MyTeamPage />} />
+          <Route path="/predictions" element={<PredictionsPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/groups" element={<GroupsPage />} />
           <Route path="/groups/:groupId" element={<GroupPage />} />

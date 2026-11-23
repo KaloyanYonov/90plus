@@ -160,6 +160,32 @@ Shown once, right after the first login.
     - "Suggested for you" list
 
 
+### [ ] Predictions (Kalos)
+Predict the score of upcoming league matches and earn Kalos.
+
+  - Backend:
+    - Fixtures come from one football-data.org request: `GET /v4/matches?competitions=PL,PD,SA,BL1,FL1` for the next 10 days, cached for 5 minutes, so the page costs at most one API call per 5 minutes however many users open it
+    - `predictions` table: user, match external id, competition code, home team, away team, kick-off, predicted home and away goals, actual home and away goals, points, settled at, created and updated at. One prediction per user per match (unique on the pair)
+    - Weekly cap: at most 10 predictions on matches kicking off in the same Monday to Sunday week (UTC), finished or not. Checked inside a transaction that locks the user row, so two requests at once cannot both take the 10th slot
+    - A prediction can be created, edited and deleted only before kick-off; the server checks the kick-off time, not the client
+    - Goals are whole numbers from 0 to 20
+    - Scoring: exact score = 3 Kalos, right result (home win, draw or away win) with the wrong score = 1 Kalos, otherwise 0. Cancelled matches are voided with 0 Kalos
+    - Settlement: when a user opens their predictions, unsettled predictions whose kick-off was over 2 hours ago are checked with `GET /v4/matches?ids=` and settled for every user who predicted that match, not only the viewer. Settling twice is a no-op. If the provider fails, the page still loads with the last settled state
+    - Kalos balance is the sum of points over a user's predictions
+    - implement `GET /predictions/fixtures` endpoint: open fixtures with the viewer's prediction on each, plus the weekly usage for each week shown
+    - implement `GET /me/predictions` endpoint: Kalos balance plus the viewer's latest 50 predictions with result and points
+    - implement `PUT /predictions/:matchId` endpoint: create or edit a prediction
+    - implement `DELETE /predictions/:matchId` endpoint: remove a prediction and free its slot
+  - Frontend:
+    - Predictions page at `/predictions`, linked from the nav
+    - Kalos balance and the scoring rules at the top
+    - Upcoming fixtures in league tabs, with "used / 10" for each week shown
+    - Each fixture has home and away goal inputs, a Predict or Save button, and Remove once predicted
+    - Inputs for new predictions are disabled once that week's 10 are used
+    - "Your predictions" list: your pick, the final score, and the Kalos earned, or Pending or Void
+    - Loading, empty and error states with retry
+
+
 ### [ ] Responsive Layout
   - Frontend:
     - Laptop, tablet, and mobile layouts for every Phase 1 screen (Register, Login, Welcome Modal, Teams, Profile, Feed, Follow)

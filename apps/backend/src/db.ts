@@ -31,6 +31,25 @@ export interface Database {
   groups: GroupsTable;
   group_members: GroupMembersTable;
   follows: FollowsTable;
+  predictions: PredictionsTable;
+}
+
+export interface PredictionsTable {
+  id: Generated<number>;
+  user_id: number;
+  match_id: number;
+  competition_code: string;
+  home_team_id: number;
+  away_team_id: number;
+  kickoff_at: Date;
+  predicted_home: number;
+  predicted_away: number;
+  actual_home: number | null;
+  actual_away: number | null;
+  points: number | null;
+  settled_at: Date | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
 }
 
 export interface FollowsTable {
