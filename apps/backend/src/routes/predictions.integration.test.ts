@@ -44,7 +44,7 @@ function fixture(
     utcDate,
     status: "TIMED",
     matchday: 13,
-    competition: { name: "Premier League", code: "PL" },
+    competition: { name: "Premier League", code: "PL", emblem: null },
     homeTeam: {
       externalId: 57,
       name: "Arsenal FC",
@@ -212,7 +212,7 @@ it("requires authentication on every endpoint without calling the provider", asy
   expect(matchesByIds).not.toHaveBeenCalled();
 });
 
-it("lists open fixtures with the viewer's own prediction and weekly usage", async () => {
+it("lists only the week of the next open fixture, with the viewer's predictions and weekly usage", async () => {
   openFixtures.mockResolvedValue([
     fixture(1, at(DAY)),
     fixture(2, at(2 * DAY)),
@@ -233,6 +233,13 @@ it("lists open fixtures with the viewer's own prediction and weekly usage", asyn
     away: 0,
   });
   await insertPrediction({
+    user: userId,
+    matchId: 98,
+    kickoff: new Date(at(9 * DAY)),
+    home: 0,
+    away: 0,
+  });
+  await insertPrediction({
     user: otherUserId,
     matchId: 2,
     kickoff: new Date(at(2 * DAY)),
@@ -243,23 +250,24 @@ it("lists open fixtures with the viewer's own prediction and weekly usage", asyn
   const response = await api("/predictions/fixtures");
   expect(response.status).toBe(200);
   const body = await response.json();
-  const firstWeek = new Date(nextWeek).toISOString().slice(0, 10);
-  const secondWeek = new Date(nextWeek + 7 * DAY).toISOString().slice(0, 10);
   expect(body.weeklyLimit).toBe(10);
-  expect(body.weeks).toEqual([
-    { start: firstWeek, used: 2 },
-    { start: secondWeek, used: 0 },
-  ]);
+  expect(body.week).toEqual({
+    start: new Date(nextWeek).toISOString().slice(0, 10),
+    used: 2,
+  });
   expect(body.fixtures.map((match: { id: number }) => match.id)).toEqual([
-    1, 2, 3,
+    1, 2,
   ]);
   expect(body.fixtures[0]).toMatchObject({
     id: 1,
-    weekStart: firstWeek,
     prediction: { home: 2, away: 1 },
   });
   expect(body.fixtures[1].prediction).toBeNull();
-  expect(body.fixtures[2].weekStart).toBe(secondWeek);
+});
+
+it("returns no week when nothing is open", async () => {
+  const body = await (await api("/predictions/fixtures")).json();
+  expect(body).toEqual({ weeklyLimit: 10, week: null, fixtures: [] });
 });
 
 it("returns a retryable error when the provider fails", async () => {
@@ -608,6 +616,8 @@ it("settles finished matches for every predictor, voids cancelled ones and is id
     await api("/me/predictions", { user: otherUserId })
   ).json();
   expect(rival.kalos).toBe(1);
+  const profile = await (await api(`/users/${otherUserId}`)).json();
+  expect(profile.user.kalos).toBe(1);
 
   matchesByIds.mockClear();
   const again = await (await api("/me/predictions")).json();

@@ -91,7 +91,16 @@ it("shows the team feed first and renders each post with its tagged teams", asyn
           id: 1,
           content: "What a comeback",
           teams: [arsenal],
-          author: { ...postAuthor, favoriteTeam: arsenal },
+          author: {
+            ...postAuthor,
+            favoriteTeam: arsenal,
+            featuredBadge: {
+              id: "mikel-arteta",
+              name: "Mikel Arteta",
+              icon: "target",
+              image: "/badges/arteta.webp",
+            },
+          },
         }),
       ],
     }),
@@ -103,6 +112,10 @@ it("shows the team feed first and renders each post with its tagged teams", asyn
   expect(within(post).getByText("Alex Smith")).toBeTruthy();
   expect(within(post).getByText("@kalo")).toBeTruthy();
   expect(within(post).getByAltText("Arsenal FC crest")).toBeTruthy();
+  expect(
+    within(post).getByAltText("Mikel Arteta badge").getAttribute("src"),
+  ).toBe("/badges/arteta.webp");
+  expect(within(post).queryByText("Mikel Arteta")).toBeNull();
   expect(
     within(post).getByRole("link", { name: "Alex Smith" }).getAttribute("href"),
   ).toBe("/profile/7");

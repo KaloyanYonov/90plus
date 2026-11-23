@@ -13,6 +13,7 @@ import { usersRouter } from "./routes/users.js";
 import { groupsRouter } from "./routes/groups.js";
 import { followsRouter } from "./routes/follows.js";
 import { predictionsRouter } from "./routes/predictions.js";
+import { badgesRouter } from "./routes/badges.js";
 import { cookiesAreSecure } from "./utils/cookies.js";
 
 export const app = new Koa();
@@ -35,5 +36,6 @@ router.use(reactionsRouter.routes());
 router.use(groupsRouter.routes());
 router.use(followsRouter.routes());
 router.use(predictionsRouter.routes());
+router.use(badgesRouter.routes());
 
 app.use(router.routes()).use(router.allowedMethods());

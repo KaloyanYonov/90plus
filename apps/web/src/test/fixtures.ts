@@ -72,6 +72,8 @@ export const profile: UserProfile = {
   followerCount: 0,
   followingCount: 0,
   isFollowing: false,
+  kalos: 12,
+  featuredBadge: null,
 };
 
 export const postAuthor: PostAuthor = {

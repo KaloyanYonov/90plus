@@ -33,11 +33,7 @@ function withFixturePrediction(
         : 0;
   return {
     ...board,
-    weeks: board.weeks.map((week) =>
-      week.start === fixture.weekStart
-        ? { ...week, used: week.used + change }
-        : week,
-    ),
+    week: board.week && { ...board.week, used: board.week.used + change },
     fixtures: board.fixtures.map((entry) =>
       entry.id === matchId ? { ...entry, prediction } : entry,
     ),

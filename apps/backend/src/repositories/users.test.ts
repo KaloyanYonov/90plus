@@ -35,6 +35,7 @@ const storedUser: User = {
   profile_picture_url: null,
   cover_picture_url: null,
   onboarding_completed: false,
+  featured_badge_id: null,
   created_at: new Date("2026-10-08T00:00:00Z"),
 };
 

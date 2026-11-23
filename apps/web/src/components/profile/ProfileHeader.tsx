@@ -1,5 +1,7 @@
 import Avatar from "../Avatar";
 import Button from "../Button";
+import FeaturedBadge from "../FeaturedBadge";
+import KalosAmount from "../KalosAmount";
 import FollowButton from "./FollowButton";
 import type { FollowDirection, FollowSummary } from "../../services/follows";
 import type { UserProfile } from "../../services/users";
@@ -49,7 +51,12 @@ function ProfileHeader({
           <h1 className="truncate text-2xl font-bold sm:text-3xl">
             {displayName}
           </h1>
-          <p className="mt-1 truncate text-ink-soft">@{profile.username}</p>
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
+            <p className="truncate text-ink-soft">@{profile.username}</p>
+            {profile.featuredBadge && (
+              <FeaturedBadge badge={profile.featuredBadge} />
+            )}
+          </div>
           <div className="mt-3 flex gap-4 text-sm text-ink-soft">
             <button
               type="button"
@@ -73,6 +80,10 @@ function ProfileHeader({
               </span>{" "}
               following
             </button>
+            <KalosAmount
+              amount={profile.kalos}
+              className="font-semibold text-ink"
+            />
           </div>
         </div>
         {isOwnProfile ? (

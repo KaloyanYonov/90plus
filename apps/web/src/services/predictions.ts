@@ -8,7 +8,6 @@ export interface PredictionScore {
 }
 
 export interface PredictionFixture extends TeamMatch {
-  weekStart: string;
   prediction: PredictionScore | null;
 }
 
@@ -19,7 +18,7 @@ export interface PredictionWeek {
 
 export interface PredictionFixtures {
   weeklyLimit: number;
-  weeks: PredictionWeek[];
+  week: PredictionWeek | null;
   fixtures: PredictionFixture[];
 }
 

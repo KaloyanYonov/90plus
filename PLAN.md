@@ -172,18 +172,45 @@ Predict the score of upcoming league matches and earn Kalos.
     - Scoring: exact score = 3 Kalos, right result (home win, draw or away win) with the wrong score = 1 Kalos, otherwise 0. Cancelled matches are voided with 0 Kalos
     - Settlement: when a user opens their predictions, unsettled predictions whose kick-off was over 2 hours ago are checked with `GET /v4/matches?ids=` and settled for every user who predicted that match, not only the viewer. Settling twice is a no-op. If the provider fails, the page still loads with the last settled state
     - Kalos balance is the sum of points over a user's predictions
-    - implement `GET /predictions/fixtures` endpoint: open fixtures with the viewer's prediction on each, plus the weekly usage for each week shown
+    - Only one Monday to Sunday week is shown: the week of the next open fixture (the current week, or next week once this week's matches have all kicked off)
+    - Competition names come from the provider, except Primera División, which is shown as La Liga everywhere
+    - implement `GET /predictions/fixtures` endpoint: that week's open fixtures with the viewer's prediction and each competition's emblem, plus the week's usage
     - implement `GET /me/predictions` endpoint: Kalos balance plus the viewer's latest 50 predictions with result and points
     - implement `PUT /predictions/:matchId` endpoint: create or edit a prediction
     - implement `DELETE /predictions/:matchId` endpoint: remove a prediction and free its slot
   - Frontend:
     - Predictions page at `/predictions`, linked from the nav
     - Kalos balance and the scoring rules at the top
-    - Upcoming fixtures in league tabs, with "used / 10" for each week shown
+    - Fixtures for one week in league tabs; on mobile the tabs show league logos instead of names
+    - Balance and "used / 10" for the week shown, with a progress bar
+    - Kalos are shown as a coin icon plus the number, also on profiles and the dashboard profile card
     - Each fixture has home and away goal inputs, a Predict or Save button, and Remove once predicted
     - Inputs for new predictions are disabled once that week's 10 are used
     - "Your predictions" list: your pick, the final score, and the Kalos earned, or Pending or Void
     - Loading, empty and error states with retry
+
+
+### [ ] Badges
+A shop of manager badges. Users spend the Kalos they earn on the badges they choose, in any order, and pick one to show next to their name. Each badge shows its image from `apps/web/public/badges/`, with a generic icon as fallback.
+
+  - Backend:
+    - Badges and prices are defined in code: Beginner 50, Mikel Arteta 100, Unai Emery 250, Diego Simeone 500, Jürgen Klopp 1,000, Carlo Ancelotti 2,500, Sir Alex Ferguson 5,000, Pep Guardiola 10,000
+    - `user_badges` table: user, badge id, price paid, purchased at; primary key on user plus badge, so a badge can be bought once
+    - `featured_badge_id` on `users`: the badge shown on the profile, or null
+    - Kalos balance = Kalos earned from predictions minus Kalos spent on badges, everywhere the balance is shown
+    - Buying locks the user row inside a transaction, so two purchases at once cannot overspend
+    - The first badge bought becomes the featured badge automatically; purchases are final
+    - Only an owned badge can be featured; featuring null hides it
+    - implement `GET /me/badges` endpoint: balance, featured badge id, and every badge with its price and whether it is owned (settles due predictions first)
+    - implement `POST /me/badges/:badgeId` endpoint: buy a badge (409 when already owned or not enough Kalos)
+    - implement `PUT /me/featured-badge` endpoint: show a different owned badge, or none
+    - The profile endpoint and every post's author return the featured badge (id, name, icon, image)
+  - Frontend:
+    - Badges page at `/badges`, linked from the nav, with balance and "owned / 8"
+    - Locked badges are greyed with a lock, their price, and an Unlock button that asks for confirmation before spending; disabled with "Need X more" when the balance is too low
+    - Owned badges offer "Show on profile"; the featured one says so and can be hidden
+    - The featured badge appears as a chip next to the username on the profile page and on the dashboard profile card
+    - On posts, the author's featured badge shows as a small round image next to their name (image only, name on hover)
 
 
 ### [ ] Responsive Layout

@@ -10,6 +10,7 @@ import {
   searchUsers,
   updateProfileById,
 } from "../repositories/users.js";
+import { findKalosBalance } from "../repositories/predictions.js";
 import { encodeTextCursor } from "../schemas/cursor.js";
 import {
   updateProfileSchema,
@@ -51,14 +52,17 @@ usersRouter.get("/users/:id", requireAuth, async (ctx) => {
     return;
   }
 
-  const profile = await findProfileById(parsed.data.id, ctx.state.userId);
+  const [profile, kalos] = await Promise.all([
+    findProfileById(parsed.data.id, ctx.state.userId),
+    findKalosBalance(parsed.data.id),
+  ]);
   if (!profile) {
     ctx.status = 404;
     ctx.body = { error: "User not found" };
     return;
   }
 
-  ctx.body = { user: toProfileResponse(profile) };
+  ctx.body = { user: toProfileResponse(profile, kalos) };
 });
 
 usersRouter.patch("/me/profile", requireAuth, async (ctx) => {

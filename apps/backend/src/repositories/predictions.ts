@@ -1,5 +1,5 @@
-import { sql } from "kysely";
-import { db } from "../db.js";
+import { sql, type Kysely, type Transaction } from "kysely";
+import { db, type Database } from "../db.js";
 import {
   CORRECT_RESULT_KALOS,
   EXACT_SCORE_KALOS,
@@ -92,11 +92,16 @@ export function listKickoffsBetween(userId: number, from: Date, to: Date) {
     .execute();
 }
 
-export async function findKalosBalance(userId: number) {
-  const row = await db
-    .selectFrom("predictions")
-    .select(sql<string>`coalesce(sum(points), 0)`.as("kalos"))
-    .where("user_id", "=", userId)
+export async function findKalosBalance(
+  userId: number,
+  executor: Kysely<Database> | Transaction<Database> = db,
+) {
+  const row = await executor
+    .selectNoFrom(
+      sql<string>`(select coalesce(sum(points), 0) from predictions where user_id = ${userId}) - (select coalesce(sum(price), 0) from user_badges where user_id = ${userId})`.as(
+        "kalos",
+      ),
+    )
     .executeTakeFirstOrThrow();
   return Number(row.kalos);
 }

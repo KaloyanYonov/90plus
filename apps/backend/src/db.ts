@@ -14,6 +14,7 @@ export interface UsersTable {
   profile_picture_url: string | null;
   cover_picture_url: string | null;
   onboarding_completed: Generated<boolean>;
+  featured_badge_id: string | null;
   created_at: Generated<Date>;
 }
 
@@ -32,6 +33,14 @@ export interface Database {
   group_members: GroupMembersTable;
   follows: FollowsTable;
   predictions: PredictionsTable;
+  user_badges: UserBadgesTable;
+}
+
+export interface UserBadgesTable {
+  user_id: number;
+  badge_id: string;
+  price: number;
+  purchased_at: Generated<Date>;
 }
 
 export interface PredictionsTable {

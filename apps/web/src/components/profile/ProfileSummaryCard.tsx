@@ -1,5 +1,8 @@
+import { Link } from "react-router";
 import Avatar from "../Avatar";
 import Button from "../Button";
+import FeaturedBadge from "../FeaturedBadge";
+import KalosAmount from "../KalosAmount";
 import TeamCrest from "../TeamCrest";
 import { useViewer } from "../../hooks/useViewer";
 import { favoriteTeamLabel, profileDisplayName } from "../../utils/profile";
@@ -38,7 +41,18 @@ function ProfileSummaryCard() {
           className="relative -mt-8 ring-4 ring-raised"
         />
         <h2 className="mt-3 truncate text-lg font-bold">{displayName}</h2>
-        <p className="truncate text-sm text-ink-soft">@{profile.username}</p>
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <p className="min-w-0 truncate text-ink-soft">@{profile.username}</p>
+          <Link
+            to="/predictions"
+            className="shrink-0 rounded-full border border-line bg-midnight px-2.5 py-0.5 font-semibold transition hover:border-amber-300/40 focus-visible:outline-2 focus-visible:outline-brand-400"
+          >
+            <KalosAmount amount={profile.kalos} iconClassName="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        {profile.featuredBadge && (
+          <FeaturedBadge badge={profile.featuredBadge} className="mt-2" />
+        )}
 
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-midnight px-3 py-2.5">
           {profile.favoriteTeam && (

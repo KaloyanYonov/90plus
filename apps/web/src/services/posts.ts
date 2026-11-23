@@ -1,4 +1,5 @@
 import type { Reactions } from "./reactions";
+import type { FeaturedBadge } from "./users";
 import { fetchGroupFeed } from "./groups";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
@@ -30,6 +31,7 @@ export interface PostAuthor {
   lastName: string | null;
   profilePictureUrl: string | null;
   favoriteTeam: AuthorTeam | null;
+  featuredBadge?: FeaturedBadge | null;
 }
 
 export interface Post {

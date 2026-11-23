@@ -53,11 +53,14 @@ function fixture(
     utcDate: "2026-11-28T15:00:00Z",
     status: "TIMED",
     matchday: 13,
-    competition: { name: "Premier League", code: "PL" },
+    competition: {
+      name: "Premier League",
+      code: "PL",
+      emblem: "https://example.com/pl.svg",
+    },
     homeTeam: arsenal,
     awayTeam: chelsea,
     score: { home: null, away: null },
-    weekStart: "2026-11-23",
     prediction: null,
     ...overrides,
   };
@@ -81,23 +84,19 @@ function prediction(
 
 const board: PredictionFixtures = {
   weeklyLimit: 10,
-  weeks: [
-    { start: "2026-11-23", used: 1 },
-    { start: "2026-11-30", used: 0 },
-  ],
+  week: { start: "2026-11-23", used: 1 },
   fixtures: [
     fixture({ id: 1, prediction: { home: 1, away: 1 } }),
     fixture({
       id: 2,
       utcDate: "2026-11-29T20:00:00Z",
-      competition: { name: "La Liga", code: "PD" },
+      competition: { name: "La Liga", code: "PD", emblem: null },
       homeTeam: realMadrid,
       awayTeam: barcelona,
     }),
     fixture({
       id: 3,
-      utcDate: "2026-12-01T19:00:00Z",
-      weekStart: "2026-11-30",
+      utcDate: "2026-11-29T19:00:00Z",
       homeTeam: chelsea,
       awayTeam: arsenal,
     }),
@@ -181,7 +180,7 @@ function renderPage() {
 }
 
 function weekUsage() {
-  return screen.getByRole("list", { name: "Weekly predictions used" })
+  return screen.getByRole("group", { name: "Weekly predictions used" })
     .textContent;
 }
 
@@ -195,9 +194,7 @@ it("shows the Kalos balance, weekly usage, league tabs and prediction history", 
   renderPage();
   expect(screen.getByText("Loading fixtures...")).toBeTruthy();
 
-  expect(
-    (await screen.findByLabelText("Kalos balance: 4")).textContent,
-  ).toContain("Kalos");
+  expect(await screen.findByText("4 Kalos")).toBeTruthy();
   expect(fetch).toHaveBeenCalledWith(
     "http://localhost:4000/predictions/fixtures",
     { credentials: "include" },
@@ -206,13 +203,16 @@ it("shows the Kalos balance, weekly usage, league tabs and prediction history", 
     credentials: "include",
   });
   expect(weekUsage()).toContain("1/10");
-  expect(weekUsage()).toContain("0/10");
 
   const tabs = screen.getAllByRole("tab");
   expect(tabs.map((tab) => tab.textContent)).toEqual([
     "La Liga",
     "Premier League",
   ]);
+  expect(tabs[0]!.querySelector("img")).toBeNull();
+  expect(tabs[1]!.querySelector("img")?.getAttribute("src")).toBe(
+    "https://example.com/pl.svg",
+  );
   expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
   const laLiga = screen.getByRole("list", { name: "La Liga fixtures" });
   expect(within(laLiga).getAllByRole("article")).toHaveLength(1);
@@ -228,12 +228,12 @@ it("shows the Kalos balance, weekly usage, league tabs and prediction history", 
       .value,
   ).toBe("1");
   expect(
-    within(predicted).getByRole("button", { name: "Remove" }),
+    within(predicted).getByRole("button", { name: "Remove prediction" }),
   ).toBeTruthy();
   expect(
     (
       within(predicted).getByRole("button", {
-        name: "Save",
+        name: "Update",
       }) as HTMLButtonElement
     ).disabled,
   ).toBe(true);
@@ -244,7 +244,9 @@ it("shows the Kalos balance, weekly usage, league tabs and prediction history", 
   expect(history.getAllByRole("listitem")).toHaveLength(4);
   for (const badge of ["Pending", "+3 Kalos", "+1 Kalos", "Void"])
     expect(history.getByText(badge)).toBeTruthy();
-  expect(history.getAllByText(/Final score: 2 - 1/)).toHaveLength(1);
+  expect(history.getAllByRole("listitem")[1]!.textContent).toContain(
+    "Final2–1",
+  );
 });
 
 it("makes a new prediction and updates the weekly usage and history", async () => {
@@ -278,7 +280,7 @@ it("makes a new prediction and updates the weekly usage and history", async () =
     body: JSON.stringify({ home: 3, away: 0 }),
   });
   expect(weekUsage()).toContain("2/10");
-  expect(row.getByRole("button", { name: "Remove" })).toBeTruthy();
+  expect(row.getByRole("button", { name: "Remove prediction" })).toBeTruthy();
   const history = within(
     screen.getByRole("list", { name: "Your predictions" }),
   );
@@ -303,7 +305,7 @@ it("edits and removes an existing prediction", async () => {
   fireEvent.change(row.getByLabelText("Arsenal goals"), {
     target: { value: "2" },
   });
-  fireEvent.click(row.getByRole("button", { name: "Save" }));
+  fireEvent.click(row.getByRole("button", { name: "Update" }));
   expect((await row.findByRole("status")).textContent).toBe("Prediction saved");
   expect(weekUsage()).toContain("1/10");
   const history = () =>
@@ -312,9 +314,9 @@ it("edits and removes an existing prediction", async () => {
       .map((item) => item.textContent);
   expect(history()).toHaveLength(4);
   expect(history()[0]).toContain("Pending");
-  expect(history()[0]).toContain("Your pick: 2 - 1");
+  expect(history()[0]).toContain("Pick2–1");
 
-  fireEvent.click(row.getByRole("button", { name: "Remove" }));
+  fireEvent.click(row.getByRole("button", { name: "Remove prediction" }));
   expect(await row.findByText("Prediction removed")).toBeTruthy();
   expect(fetch).toHaveBeenCalledWith("http://localhost:4000/predictions/1", {
     method: "DELETE",
@@ -329,17 +331,11 @@ it("edits and removes an existing prediction", async () => {
   expect(history().some((text) => text?.includes("Pending"))).toBe(false);
 });
 
-it("locks new picks in a full week but still allows editing and other weeks", async () => {
+it("locks new picks in a full week but still allows editing existing ones", async () => {
   stubFetch(
     predictionRoutes({
       board: () =>
-        okJson({
-          ...board,
-          weeks: [
-            { start: "2026-11-23", used: 10 },
-            { start: "2026-11-30", used: 0 },
-          ],
-        }),
+        okJson({ ...board, week: { start: "2026-11-23", used: 10 } }),
     }),
   );
   renderPage();
@@ -360,11 +356,13 @@ it("locks new picks in a full week but still allows editing and other weeks", as
   expect(
     (existing.getByLabelText("Arsenal goals") as HTMLInputElement).disabled,
   ).toBe(false);
-  expect(existing.getByRole("button", { name: "Remove" })).toBeTruthy();
-  const nextWeek = within(
+  expect(
+    existing.getByRole("button", { name: "Remove prediction" }),
+  ).toBeTruthy();
+  const other = within(
     screen.getByRole("article", { name: "Chelsea vs Arsenal" }),
   );
-  expect(nextWeek.getByRole("button", { name: "Predict" })).toBeTruthy();
+  expect(other.queryByRole("button", { name: "Predict" })).toBeNull();
 });
 
 it("shows the server's reason when a prediction is rejected", async () => {
@@ -412,7 +410,7 @@ it.each(["server", "network"])(
       "Could not load predictions",
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByLabelText("Kalos balance: 4")).toBeTruthy();
+    expect(await screen.findByText("4 Kalos")).toBeTruthy();
     expect(screen.getAllByRole("tab")).toHaveLength(2);
   },
 );
@@ -420,7 +418,7 @@ it.each(["server", "network"])(
 it("shows empty states when there are no fixtures or predictions", async () => {
   stubFetch(
     predictionRoutes({
-      board: () => okJson({ weeklyLimit: 10, weeks: [], fixtures: [] }),
+      board: () => okJson({ weeklyLimit: 10, week: null, fixtures: [] }),
       mine: () => okJson({ kalos: 0, predictions: [] }),
     }),
   );
@@ -432,5 +430,5 @@ it("shows empty states when there are no fixtures or predictions", async () => {
     screen.getByText("You haven't made any predictions yet."),
   ).toBeTruthy();
   expect(screen.queryByRole("tablist")).toBeNull();
-  expect(screen.getByLabelText("Kalos balance: 0")).toBeTruthy();
+  expect(screen.getByText("0 Kalos")).toBeTruthy();
 });

@@ -16,7 +16,7 @@ import {
   type PredictionRow,
 } from "../repositories/predictions.js";
 import { findTeamsByExternalIds } from "../repositories/teams.js";
-import { fetchOpenFixtures, type Fixture } from "../services/fixtures.js";
+import { fetchOpenFixtures } from "../services/fixtures.js";
 import { settleDuePredictions } from "../services/predictionSettlement.js";
 import { weekEnd, weekKey, weekStart } from "../utils/weeks.js";
 
@@ -84,50 +84,42 @@ function parseMatchId(ctx: Context) {
   return null;
 }
 
-async function weeklyUsage(userId: number, fixtures: Fixture[]) {
-  const keys = [
-    ...new Set(fixtures.map((fixture) => weekKey(new Date(fixture.utcDate)))),
-  ].sort();
-  const usage = new Map(keys.map((key) => [key, 0]));
-  const first = keys[0];
-  const last = keys[keys.length - 1];
-  if (first && last) {
-    const kickoffs = await listKickoffsBetween(
-      userId,
-      new Date(first),
-      weekEnd(new Date(last)),
-    );
-    for (const { kickoff_at } of kickoffs) {
-      const key = weekKey(kickoff_at);
-      const used = usage.get(key);
-      if (used !== undefined) usage.set(key, used + 1);
-    }
-  }
-  return keys.map((start) => ({ start, used: usage.get(start) ?? 0 }));
-}
-
 predictionsRouter.get("/predictions/fixtures", requireAuth, async (ctx) => {
-  const fixtures = await loadOpenFixtures(ctx);
-  if (!fixtures) return;
+  const open = await loadOpenFixtures(ctx);
+  if (!open) return;
+
+  const first = open[0];
+  if (!first) {
+    ctx.body = {
+      weeklyLimit: WEEKLY_PREDICTION_LIMIT,
+      week: null,
+      fixtures: [],
+    };
+    return;
+  }
 
   const userId: number = ctx.state.userId;
-  const predictions = new Map(
-    (
-      await findPredictionsForMatches(
-        userId,
-        fixtures.map((fixture) => fixture.id),
-      )
-    ).map((row) => [row.match_id, row]),
+  const kickoff = new Date(first.utcDate);
+  const start = weekKey(kickoff);
+  const fixtures = open.filter(
+    (fixture) => weekKey(new Date(fixture.utcDate)) === start,
   );
+  const [rows, kickoffs] = await Promise.all([
+    findPredictionsForMatches(
+      userId,
+      fixtures.map((fixture) => fixture.id),
+    ),
+    listKickoffsBetween(userId, weekStart(kickoff), weekEnd(kickoff)),
+  ]);
+  const predictions = new Map(rows.map((row) => [row.match_id, row]));
 
   ctx.body = {
     weeklyLimit: WEEKLY_PREDICTION_LIMIT,
-    weeks: await weeklyUsage(userId, fixtures),
+    week: { start, used: kickoffs.length },
     fixtures: fixtures.map((fixture) => {
       const prediction = predictions.get(fixture.id);
       return {
         ...fixture,
-        weekStart: weekKey(new Date(fixture.utcDate)),
         prediction: prediction
           ? { home: prediction.predicted_home, away: prediction.predicted_away }
           : null,

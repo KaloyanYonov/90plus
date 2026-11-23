@@ -38,6 +38,7 @@ function openLayout(initialPath = "/dashboard") {
             <Route path="/dashboard" element={<h1>Feed</h1>} />
             <Route path="/my-team" element={<h1>My team</h1>} />
             <Route path="/predictions" element={<h1>Predictions</h1>} />
+            <Route path="/badges" element={<h1>Badges</h1>} />
             <Route path="/search" element={<h1>Search</h1>} />
             <Route path="/groups" element={<h1>Groups</h1>} />
             <Route path="/posts/:id" element={<h1>Post page</h1>} />
@@ -133,6 +134,16 @@ it("opens Predictions from the navbar and marks it active", async () => {
     screen
       .getByRole("link", { name: "Predictions" })
       .getAttribute("aria-current"),
+  ).toBe("page");
+});
+
+it("opens Badges from the navbar and marks it active", async () => {
+  stubFetch(...sessionRoutes);
+  openLayout();
+  fireEvent.click(await screen.findByRole("link", { name: "Badges" }));
+  expect(await screen.findByRole("heading", { name: "Badges" })).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "Badges" }).getAttribute("aria-current"),
   ).toBe("page");
 });
 

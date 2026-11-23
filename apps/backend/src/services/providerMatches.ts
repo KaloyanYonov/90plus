@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { competitionName } from "../constants/football.js";
 
 const teamSchema = z.object({
   id: z.number().int(),
@@ -15,7 +16,11 @@ export const responseSchema = z.object({
       utcDate: z.iso.datetime(),
       status: z.string(),
       matchday: z.number().int().nullable(),
-      competition: z.object({ name: z.string(), code: z.string() }),
+      competition: z.object({
+        name: z.string(),
+        code: z.string(),
+        emblem: z.string().nullish(),
+      }),
       homeTeam: teamSchema,
       awayTeam: teamSchema,
       score: z.object({
@@ -46,7 +51,11 @@ export function toMatch(match: ProviderMatch) {
     utcDate: match.utcDate,
     status: match.status,
     matchday: match.matchday,
-    competition: match.competition,
+    competition: {
+      name: competitionName(match.competition.code, match.competition.name),
+      code: match.competition.code,
+      emblem: match.competition.emblem ?? null,
+    },
     homeTeam: toTeam(match.homeTeam),
     awayTeam: toTeam(match.awayTeam),
     score: match.score.fullTime,

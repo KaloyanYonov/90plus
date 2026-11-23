@@ -10,6 +10,7 @@ import SearchIcon from "../icons/SearchIcon";
 import GroupsIcon from "../icons/GroupsIcon";
 import ShieldIcon from "../icons/ShieldIcon";
 import TrophyIcon from "../icons/TrophyIcon";
+import BadgeIcon from "../icons/BadgeIcon";
 import { useComposer } from "../../hooks/useComposer";
 import { useViewer } from "../../hooks/useViewer";
 
@@ -160,6 +161,20 @@ function AppNav() {
           >
             <TrophyIcon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
             <span className={labelClass}>Predictions</span>
+          </Button>
+
+          <Button
+            variant="nav"
+            to="/badges"
+            onClick={closeMenu}
+            aria-current={pathname === "/badges" ? "page" : undefined}
+            className={`justify-start sm:justify-center ${itemClass}`}
+          >
+            <BadgeIcon
+              name="medal"
+              className="h-5 w-5 shrink-0 lg:h-6 lg:w-6"
+            />
+            <span className={labelClass}>Badges</span>
           </Button>
 
           <Button
