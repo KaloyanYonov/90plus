@@ -26,7 +26,7 @@ function post(path: string, body: unknown, cookie = cookieHeader) {
 }
 
 function send(
-  method: "PATCH" | "DELETE",
+  method: "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
   cookie = cookieHeader,
@@ -72,6 +72,31 @@ function seedPost(authorId: number, content: string, createdAt: Date) {
     .values({ user_id: authorId, content, created_at: createdAt })
     .returning("id")
     .executeTakeFirstOrThrow();
+}
+
+async function seedGroupPost(authorId: number, content: string) {
+  const group = await database.db
+    .insertInto("groups")
+    .values({ name: "Gooners", creator_id: authorId })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  return database.db
+    .insertInto("posts")
+    .values({ user_id: authorId, group_id: group.id, content })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+}
+
+function seedReaction(
+  postId: number,
+  userId: number,
+  type: "like" | "dislike",
+  createdAt = new Date(),
+) {
+  return database.db
+    .insertInto("post_reactions")
+    .values({ post_id: postId, user_id: userId, type, created_at: createdAt })
+    .execute();
 }
 
 beforeAll(async () => {
@@ -269,17 +294,20 @@ it("rejects an invalid feed cursor", async () => {
   expect(await response.json()).toEqual({ error: "Cursor is not valid" });
 });
 
-it.each(["/posts", "/feed/global", "/feed/team"])(
-  "requires an access token for %s",
-  async (path) => {
-    const response =
-      path === "/posts"
-        ? await post(path, { content: "Hi" }, "")
-        : await get(path, "");
+it.each([
+  "/posts",
+  "/feed/global",
+  "/feed/team",
+  "/users/1/posts",
+  "/users/1/likes",
+])("requires an access token for %s", async (path) => {
+  const response =
+    path === "/posts"
+      ? await post(path, { content: "Hi" }, "")
+      : await get(path, "");
 
-    expect(response.status).toBe(401);
-  },
-);
+  expect(response.status).toBe(401);
+});
 
 it("attaches your own uploaded images to a post and refuses anyone else's", async () => {
   const mine = [1, 2].map(() => attachment(viewerId).url);
@@ -479,4 +507,120 @@ it("needs group membership to edit a group post but not to delete it", async () 
     .where("user_id", "=", viewerId)
     .execute();
   expect((await send("DELETE", `/posts/${id}`)).status).toBe(200);
+});
+
+it("pages a user's posts newest first, leaving out other authors and group posts", async () => {
+  const sameInstant = new Date("2026-10-14T10:00:00.000Z");
+  const first = await seedPost(otherId, "first", sameInstant);
+  const second = await seedPost(otherId, "second", sameInstant);
+  const third = await seedPost(
+    otherId,
+    "third",
+    new Date("2026-10-14T09:00:00.000Z"),
+  );
+  await seedPost(viewerId, "someone else", sameInstant);
+  await seedGroupPost(otherId, "group only");
+  await seedReaction(second.id, viewerId, "like");
+
+  const firstPage = await (await get(`/users/${otherId}/posts?limit=2`)).json();
+  expect(firstPage.posts).toEqual([
+    expect.objectContaining({
+      id: second.id,
+      author: expect.objectContaining({ id: otherId }),
+      reactions: { counts: { like: 1, dislike: 0 }, viewerReaction: "like" },
+    }),
+    expect.objectContaining({ id: first.id }),
+  ]);
+  expect(firstPage.nextCursor).toBe(`${sameInstant.getTime()}_${first.id}`);
+
+  const secondPage = await feedPage(
+    `/users/${otherId}/posts?limit=2&cursor=${firstPage.nextCursor}`,
+  );
+  expect(secondPage).toEqual({
+    posts: [expect.objectContaining({ id: third.id, content: "third" })],
+    nextCursor: null,
+  });
+});
+
+it("pages the posts a user liked, most recently liked first, without dislikes or group posts", async () => {
+  const likedLater = new Date("2026-10-14T10:00:00.000Z");
+  const likedEarlier = new Date("2026-10-14T09:00:00.000Z");
+  const postedLast = new Date("2026-10-14T12:00:00.000Z");
+  const oldest = await seedPost(viewerId, "liked early", postedLast);
+  const tieLow = await seedPost(viewerId, "tie low", likedEarlier);
+  const tieHigh = await seedPost(otherId, "tie high", likedEarlier);
+  const disliked = await seedPost(viewerId, "disliked", likedEarlier);
+  const groupPost = await seedGroupPost(viewerId, "group only");
+  const notLiked = await seedPost(
+    viewerId,
+    "liked by viewer only",
+    likedEarlier,
+  );
+  await seedReaction(oldest.id, otherId, "like", likedEarlier);
+  await seedReaction(tieLow.id, otherId, "like", likedLater);
+  await seedReaction(tieHigh.id, otherId, "like", likedLater);
+  await seedReaction(disliked.id, otherId, "dislike", likedLater);
+  await seedReaction(groupPost.id, otherId, "like", likedLater);
+  await seedReaction(notLiked.id, viewerId, "like", likedLater);
+  await seedReaction(tieHigh.id, viewerId, "dislike");
+
+  const firstPage = await (await get(`/users/${otherId}/likes?limit=2`)).json();
+  expect(firstPage.posts).toEqual([
+    expect.objectContaining({
+      id: tieHigh.id,
+      reactions: {
+        counts: { like: 1, dislike: 1 },
+        viewerReaction: "dislike",
+      },
+    }),
+    expect.objectContaining({ id: tieLow.id }),
+  ]);
+  expect(firstPage.nextCursor).toBe(`${likedLater.getTime()}_${tieLow.id}`);
+
+  const secondPage = await feedPage(
+    `/users/${otherId}/likes?limit=2&cursor=${firstPage.nextCursor}`,
+  );
+  expect(secondPage).toEqual({
+    posts: [expect.objectContaining({ id: oldest.id, content: "liked early" })],
+    nextCursor: null,
+  });
+});
+
+it("drops a post from a user's likes once the like is cleared", async () => {
+  const { id } = await seedPost(otherId, "fickle", new Date());
+  expect(
+    (await send("PUT", `/posts/${id}/reactions`, { type: "like" })).status,
+  ).toBe(200);
+  expect((await feedPage(`/users/${viewerId}/likes`)).posts).toHaveLength(1);
+
+  await send("DELETE", `/posts/${id}/reactions`);
+
+  expect(await feedPage(`/users/${viewerId}/likes`)).toEqual({
+    posts: [],
+    nextCursor: null,
+  });
+});
+
+it.each(["posts", "likes"])(
+  "returns 404 for the %s of a user who does not exist",
+  async (tab) => {
+    const response = await get(`/users/${otherId + 1000}/${tab}`);
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "User not found" });
+  },
+);
+
+it.each([
+  ["posts", "/users/abc/posts", "User id must be a positive integer"],
+  ["likes", "/users/0/likes", "User id must be a positive integer"],
+  ["posts", "/users/1/posts?cursor=nonsense", "Cursor is not valid"],
+  ["likes", "/users/1/likes?cursor=nonsense", "Cursor is not valid"],
+  ["posts", "/users/1/posts?limit=0", "Limit must be between 1 and 50"],
+  ["likes", "/users/1/likes?limit=51", "Limit must be between 1 and 50"],
+])("rejects invalid user %s queries: %s", async (_tab, path, error) => {
+  const response = await get(path);
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ error });
 });

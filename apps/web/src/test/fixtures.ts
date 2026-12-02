@@ -174,6 +174,20 @@ export function feedRoute(
   };
 }
 
+export function userFeedRoute(
+  pages: Record<string, Post[] | FeedPageBody> = {},
+): FetchRoute {
+  return (url) => {
+    const scope = /\/users\/(\d+\/(?:posts|likes))$/.exec(url.pathname)?.[1];
+    if (!scope) return null;
+    const cursor = url.searchParams.get("cursor");
+    const page = pages[cursor ? `${scope}:${cursor}` : scope] ?? [];
+    return okJson(
+      Array.isArray(page) ? { posts: page, nextCursor: null } : page,
+    );
+  };
+}
+
 export const viewerRoute: FetchRoute = (url) => {
   if (url.pathname.endsWith("/me")) return okJson({ user: viewer });
   return null;

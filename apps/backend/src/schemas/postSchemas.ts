@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MAX_ATTACHMENTS } from "../constants/images.js";
 import { cursorSchema, limitSchema } from "./cursor.js";
 import { attachmentsSchema } from "./images.js";
+import { userIdParamsSchema } from "./userSchemas.js";
 
 export const POST_MAX_LENGTH = 500;
 export const POST_MAX_TEAM_TAGS = 5;
@@ -48,3 +49,7 @@ export const feedQuerySchema = z
     limit: limitSchema(FEED_MAX_LIMIT, FEED_DEFAULT_LIMIT),
   })
   .strip();
+
+export const userFeedQuerySchema = feedQuerySchema.extend(
+  userIdParamsSchema.shape,
+);

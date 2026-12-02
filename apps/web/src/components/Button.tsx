@@ -4,7 +4,7 @@ import GloveIcon from "./icons/GloveIcon";
 
 type ButtonVariant =
   "primary" | "secondary" | "nav" | "tab" | "ghost" | "danger" | "destructive";
-type ButtonSize = "xs" | "sm" | "md" | "lg";
+type ButtonSize = "xs" | "sm" | "md" | "lg" | "icon";
 
 const BASE =
   "inline-flex cursor-pointer items-center justify-center gap-2 font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 disabled:cursor-not-allowed disabled:opacity-50";
@@ -27,6 +27,7 @@ const SIZES: Record<ButtonSize, string> = {
   sm: "px-3 py-1.5 text-sm",
   md: "px-4 py-2 text-sm",
   lg: "px-5 py-2.5 text-base",
+  icon: "size-10 shrink-0",
 };
 
 type ButtonProps = {
