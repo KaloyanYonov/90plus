@@ -3,19 +3,24 @@ import type { Context } from "koa";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { WEEKLY_PREDICTION_LIMIT } from "../constants/predictions.js";
 import { idParamSchema } from "../schemas/params.js";
-import { predictionSchema } from "../schemas/predictionSchemas.js";
+import {
+  historyQuerySchema,
+  predictionSchema,
+} from "../schemas/predictionSchemas.js";
 import {
   deleteOpenPrediction,
   findKalosBalance,
   findPredictionKickoff,
   findPredictionsForMatches,
   findUserPrediction,
+  listActivePredictions,
   listKickoffsBetween,
-  listUserPredictions,
+  listSettledPredictions,
   savePrediction,
   type PredictionRow,
 } from "../repositories/predictions.js";
 import { findTeamsByExternalIds } from "../repositories/teams.js";
+import { encodeCursor } from "../schemas/cursor.js";
 import { fetchOpenFixtures } from "../services/fixtures.js";
 import { settleDuePredictions } from "../services/predictionSettlement.js";
 import { weekEnd, weekKey, weekStart } from "../utils/weeks.js";
@@ -24,7 +29,7 @@ export const predictionsRouter = new Router();
 
 const PROVIDER_ERROR = "Could not load fixtures. Please try again later.";
 const CLOSED_ERROR = "This match is no longer open for predictions";
-const HISTORY_LIMIT = 50;
+const ACTIVE_LIMIT = 50;
 
 function toPrediction(row: PredictionRow) {
   return {
@@ -138,9 +143,28 @@ predictionsRouter.get("/me/predictions", requireAuth, async (ctx) => {
   const userId: number = ctx.state.userId;
   const [kalos, predictions] = await Promise.all([
     findKalosBalance(userId),
-    listUserPredictions(userId, HISTORY_LIMIT),
+    listActivePredictions(userId, ACTIVE_LIMIT),
   ]);
   ctx.body = { kalos, predictions: predictions.map(toPrediction) };
+});
+
+predictionsRouter.get("/me/predictions/history", requireAuth, async (ctx) => {
+  const parsed = historyQuerySchema.safeParse(ctx.query);
+  if (!parsed.success) {
+    ctx.status = 400;
+    ctx.body = { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+    return;
+  }
+
+  const page = await listSettledPredictions(ctx.state.userId, parsed.data);
+  const last = page.predictions.at(-1);
+  ctx.body = {
+    predictions: page.predictions.map(toPrediction),
+    nextCursor:
+      page.hasMore && last
+        ? encodeCursor({ created_at: last.kickoff_at, id: last.match_id })
+        : null,
+  };
 });
 
 predictionsRouter.put("/predictions/:matchId", requireAuth, async (ctx) => {

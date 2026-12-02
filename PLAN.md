@@ -175,7 +175,8 @@ Predict the score of upcoming league matches and earn Kalos.
     - Only one Monday to Sunday week is shown: the week of the next open fixture (the current week, or next week once this week's matches have all kicked off)
     - Competition names come from the provider, except Primera División, which is shown as La Liga everywhere
     - implement `GET /predictions/fixtures` endpoint: that week's open fixtures with the viewer's prediction and each competition's emblem, plus the week's usage
-    - implement `GET /me/predictions` endpoint: Kalos balance plus the viewer's latest 50 predictions with result and points
+    - implement `GET /me/predictions` endpoint: Kalos balance plus the viewer's active (not yet settled) predictions, soonest kick-off first
+    - implement `GET /me/predictions/history` endpoint: the viewer's settled and void predictions with result and points, newest kick-off first, cursor-paginated (kick-off plus match id), 20 per page
     - implement `PUT /predictions/:matchId` endpoint: create or edit a prediction
     - implement `DELETE /predictions/:matchId` endpoint: remove a prediction and free its slot
   - Frontend:
@@ -186,7 +187,9 @@ Predict the score of upcoming league matches and earn Kalos.
     - Kalos are shown as a coin icon plus the number, also on profiles and the dashboard profile card
     - Each fixture has home and away goal inputs, a Predict or Save button, and Remove once predicted
     - Inputs for new predictions are disabled once that week's 10 are used
-    - "Your predictions" list: your pick, the final score, and the Kalos earned, or Pending or Void
+    - "Your predictions" with Active and History tabs:
+      - **Active:** picks waiting for a result, marked Pending
+      - **History:** finished picks with your pick, the final score, and the Kalos earned or Void; its first page loads together with the rest of the page, with Load more
     - Loading, empty and error states with retry
 
 

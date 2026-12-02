@@ -195,6 +195,7 @@ it("requires authentication on every endpoint without calling the provider", asy
   for (const [method, path] of [
     ["GET", "/predictions/fixtures"],
     ["GET", "/me/predictions"],
+    ["GET", "/me/predictions/history"],
     ["PUT", "/predictions/1"],
     ["DELETE", "/predictions/1"],
   ] as const) {
@@ -585,32 +586,37 @@ it("settles finished matches for every predictor, voids cancelled ones and is id
   );
   expect(matchesByIds.mock.calls[0]![0]).not.toContain(903);
   expect(body.kalos).toBe(3);
-  const byMatch = Object.fromEntries(
-    body.predictions.map((prediction: { matchId: number }) => [
-      prediction.matchId,
-      prediction,
-    ]),
-  );
-  expect(byMatch[900]).toMatchObject({
-    result: { home: 2, away: 1 },
-    points: 3,
-    status: "settled",
-  });
-  expect(byMatch[901]).toMatchObject({
-    result: { home: 3, away: 2 },
-    points: 0,
-    status: "settled",
-  });
-  expect(byMatch[902]).toMatchObject({
-    result: null,
-    points: 0,
-    status: "void",
-  });
-  expect(byMatch[903]).toMatchObject({
-    result: null,
-    points: null,
-    status: "pending",
-  });
+  expect(body.predictions).toEqual([
+    expect.objectContaining({
+      matchId: 903,
+      result: null,
+      points: null,
+      status: "pending",
+    }),
+  ]);
+
+  const history = await (await api("/me/predictions/history")).json();
+  expect(history.nextCursor).toBeNull();
+  expect(history.predictions).toEqual([
+    expect.objectContaining({
+      matchId: 902,
+      result: null,
+      points: 0,
+      status: "void",
+    }),
+    expect.objectContaining({
+      matchId: 901,
+      result: { home: 3, away: 2 },
+      points: 0,
+      status: "settled",
+    }),
+    expect.objectContaining({
+      matchId: 900,
+      result: { home: 2, away: 1 },
+      points: 3,
+      status: "settled",
+    }),
+  ]);
 
   const rival = await (
     await api("/me/predictions", { user: otherUserId })
@@ -645,4 +651,59 @@ it("still returns the last settled state when settlement fails", async () => {
     });
     expect(onError).toHaveBeenCalledWith(expect.any(Error), expect.anything());
   });
+});
+
+it("lists active picks soonest first and pages finished ones newest first", async () => {
+  const now = Date.now();
+  for (const [matchId, offset] of [
+    [910, 2 * DAY],
+    [911, DAY],
+    [920, -3 * DAY],
+    [921, -2 * DAY],
+    [922, -2 * DAY],
+  ] as const) {
+    await insertPrediction({
+      user: userId,
+      matchId,
+      kickoff: new Date(now + offset),
+      home: 1,
+      away: 0,
+    });
+  }
+  await insertPrediction({
+    user: otherUserId,
+    matchId: 923,
+    kickoff: new Date(now - DAY),
+    home: 1,
+    away: 0,
+  });
+  await database.db
+    .updateTable("predictions")
+    .set({ actual_home: 1, actual_away: 0, points: 3, settled_at: new Date() })
+    .where("match_id", ">=", 920)
+    .execute();
+
+  const active = await (await api("/me/predictions")).json();
+  expect(
+    active.predictions.map((entry: { matchId: number }) => entry.matchId),
+  ).toEqual([911, 910]);
+
+  const first = await (await api("/me/predictions/history?limit=2")).json();
+  expect(
+    first.predictions.map((entry: { matchId: number }) => entry.matchId),
+  ).toEqual([922, 921]);
+  expect(first.nextCursor).toEqual(expect.any(String));
+
+  const second = await (
+    await api(`/me/predictions/history?limit=2&cursor=${first.nextCursor}`)
+  ).json();
+  expect(
+    second.predictions.map((entry: { matchId: number }) => entry.matchId),
+  ).toEqual([920]);
+  expect(second.nextCursor).toBeNull();
+
+  for (const query of ["cursor=nope", "limit=0", "limit=51"]) {
+    const invalid = await api(`/me/predictions/history?${query}`);
+    expect(invalid.status).toBe(400);
+  }
 });

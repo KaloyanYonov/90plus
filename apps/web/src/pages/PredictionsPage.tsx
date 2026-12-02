@@ -4,6 +4,7 @@ import KalosAmount from "../components/KalosAmount";
 import LoadingStatus from "../components/LoadingStatus";
 import TeamCrest from "../components/TeamCrest";
 import TrashIcon from "../components/icons/TrashIcon";
+import { usePredictionHistory } from "../hooks/usePredictionHistory";
 import { usePredictions } from "../hooks/usePredictions";
 import type {
   Prediction,
@@ -12,6 +13,7 @@ import type {
 } from "../services/predictions";
 
 const MAX_GOALS = 20;
+const SILHOUETTE_EMBLEMS = new Set(["PL", "PD", "FL1"]);
 
 function formatDay(date: string) {
   return new Date(date).toLocaleDateString(undefined, {
@@ -120,11 +122,11 @@ function FixtureRow({ fixture, weekFull, onSave, onRemove }: FixtureRowProps) {
   return (
     <article
       aria-label={`${homeName} vs ${awayName}`}
-      className={`px-4 py-3 transition sm:px-5 ${prediction ? "bg-brand-500/[0.04]" : ""}`}
+      className={`px-4 py-5 transition sm:px-5 sm:py-3 lg:px-6 lg:py-4 ${prediction ? "bg-brand-500/[0.04]" : ""}`}
     >
       <form
         onSubmit={handleSubmit}
-        className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap"
+        className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:flex-nowrap"
       >
         <p className="w-full text-xs text-ink-soft tabular-nums sm:w-12 sm:shrink-0">
           <time dateTime={fixture.utcDate}>
@@ -133,8 +135,10 @@ function FixtureRow({ fixture, weekFull, onSave, onRemove }: FixtureRowProps) {
         </p>
         <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
           <div className="flex min-w-0 items-center justify-end gap-2">
-            <p className="truncate text-sm font-medium">{homeName}</p>
-            <TeamCrest team={fixture.homeTeam} size="sm" />
+            <p className="truncate text-sm font-medium lg:text-base">
+              {homeName}
+            </p>
+            <TeamCrest team={fixture.homeTeam} size="md" />
           </div>
           <div className="flex items-center gap-1.5">
             <input
@@ -162,11 +166,13 @@ function FixtureRow({ fixture, weekFull, onSave, onRemove }: FixtureRowProps) {
             />
           </div>
           <div className="flex min-w-0 items-center gap-2">
-            <TeamCrest team={fixture.awayTeam} size="sm" />
-            <p className="truncate text-sm font-medium">{awayName}</p>
+            <TeamCrest team={fixture.awayTeam} size="md" />
+            <p className="truncate text-sm font-medium lg:text-base">
+              {awayName}
+            </p>
           </div>
         </div>
-        <div className="flex w-full items-center justify-end gap-1 sm:w-32 sm:shrink-0">
+        <div className="flex w-full items-center justify-center gap-1 sm:w-32 sm:shrink-0 sm:justify-end">
           {locked ? (
             <p className="text-xs text-ink-faint">Weekly limit reached</p>
           ) : (
@@ -205,12 +211,18 @@ function FixtureRow({ fixture, weekFull, onSave, onRemove }: FixtureRowProps) {
         </div>
       </form>
       {error && (
-        <p role="alert" className="mt-2 text-right text-xs text-red-300">
+        <p
+          role="alert"
+          className="mt-2 text-center text-xs text-red-300 sm:text-right"
+        >
           {error}
         </p>
       )}
       {message && !error && (
-        <p role="status" className="mt-2 text-right text-xs text-brand-300">
+        <p
+          role="status"
+          className="mt-2 text-center text-xs text-brand-300 sm:text-right"
+        >
           {message}
         </p>
       )}
@@ -218,18 +230,23 @@ function FixtureRow({ fixture, weekFull, onSave, onRemove }: FixtureRowProps) {
   );
 }
 
+const badgeClass =
+  "inline-flex h-6 min-w-20 shrink-0 items-center justify-center rounded-md px-2 text-xs leading-none";
+
 function ResultBadge({ prediction }: { prediction: Prediction }) {
   const { status, points } = prediction;
   if (status !== "settled" || points === null) {
     return (
-      <span className="shrink-0 rounded-md border border-line px-2 py-0.5 text-xs font-medium text-ink-soft">
+      <span
+        className={`${badgeClass} border border-line font-medium text-ink-soft`}
+      >
         {status === "void" ? "Void" : "Pending"}
       </span>
     );
   }
   return (
     <span
-      className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${points > 0 ? "bg-amber-300/10 text-amber-200" : "bg-midnight-soft text-ink-soft"}`}
+      className={`${badgeClass} font-semibold ${points > 0 ? "bg-amber-300/10 text-amber-200" : "bg-midnight-soft text-ink-soft"}`}
     >
       <KalosAmount amount={points} signed iconClassName="h-3.5 w-3.5" />
     </span>
@@ -239,9 +256,9 @@ function ResultBadge({ prediction }: { prediction: Prediction }) {
 function HistoryRow({ prediction }: { prediction: Prediction }) {
   const { predicted, result } = prediction;
   return (
-    <article className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
+    <article className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5 lg:px-6 lg:py-4">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium">
+        <p className="truncate text-sm font-medium lg:text-base">
           {teamLabel(prediction.homeTeam)} vs {teamLabel(prediction.awayTeam)}
         </p>
         <p className="mt-0.5 truncate text-xs text-ink-soft">
@@ -255,14 +272,14 @@ function HistoryRow({ prediction }: { prediction: Prediction }) {
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-4">
-        <dl className="hidden gap-4 text-right text-xs sm:flex">
-          <div>
+        <dl className="hidden gap-2 text-center text-xs sm:flex">
+          <div className="w-12">
             <dt className="text-ink-faint">Pick</dt>
             <dd className="font-semibold tabular-nums">
               {predicted.home}–{predicted.away}
             </dd>
           </div>
-          <div>
+          <div className="w-12">
             <dt className="text-ink-faint">Final</dt>
             <dd className="font-semibold tabular-nums">
               {result ? `${result.home}–${result.away}` : "—"}
@@ -279,10 +296,94 @@ function HistoryRow({ prediction }: { prediction: Prediction }) {
   );
 }
 
+type PredictionsTab = "active" | "history";
+
+const PREDICTION_TABS: { value: PredictionsTab; label: string }[] = [
+  { value: "active", label: "Active" },
+  { value: "history", label: "History" },
+];
+
+function EmptyPanel({ message }: { message: string }) {
+  return (
+    <p className="rounded-2xl border border-line bg-raised p-6 text-sm text-ink-soft">
+      {message}
+    </p>
+  );
+}
+
+function PredictionList({
+  label,
+  predictions,
+}: {
+  label: string;
+  predictions: Prediction[];
+}) {
+  return (
+    <ul
+      aria-label={label}
+      className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-raised"
+    >
+      {predictions.map((prediction) => (
+        <li key={prediction.matchId}>
+          <HistoryRow prediction={prediction} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function FinishedPredictions({
+  predictions,
+  isLoading,
+  error,
+  hasMore,
+  loadMore,
+  retry,
+}: ReturnType<typeof usePredictionHistory>) {
+  if (predictions.length === 0 && isLoading) {
+    return (
+      <div className="flex min-h-40 items-center justify-center rounded-2xl border border-line bg-raised p-6 text-sm text-ink-soft">
+        <LoadingStatus message="Loading finished predictions..." />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {predictions.length > 0 ? (
+        <PredictionList
+          label="Finished predictions"
+          predictions={predictions}
+        />
+      ) : (
+        !error && <EmptyPanel message="No finished predictions yet." />
+      )}
+      {error && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm text-red-400">
+            {error}
+          </p>
+          <Button size="sm" onClick={retry}>
+            Retry
+          </Button>
+        </div>
+      )}
+      {hasMore && !error && (
+        <Button onClick={loadMore} disabled={isLoading} aria-busy={isLoading}>
+          {isLoading ? "Loading..." : "Load more"}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function PredictionsPage() {
   const { board, mine, isLoading, error, retry, save, remove } =
     usePredictions();
   const [selectedLeague, setSelectedLeague] = useState<string | null>(null);
+  const [predictionsTab, setPredictionsTab] =
+    useState<PredictionsTab>("active");
+  const history = usePredictionHistory();
 
   const leagues = board
     ? [
@@ -302,7 +403,7 @@ function PredictionsPage() {
     ) ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-4xl xl:max-w-5xl">
       <header className="mb-6">
         <h1 className="text-2xl font-bold">Predictions</h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-ink-soft">
@@ -386,11 +487,19 @@ function PredictionsPage() {
                       className="flex-1 whitespace-nowrap max-sm:px-2"
                     >
                       {entry.emblem && (
-                        <span className="grid size-7 place-items-center rounded-md bg-white p-0.5 sm:hidden">
+                        <span className="grid size-7 place-items-center sm:hidden">
                           <img
                             src={entry.emblem}
                             alt=""
-                            className="max-h-full max-w-full object-contain"
+                            className={`max-h-full max-w-full object-contain transition-opacity ${
+                              SILHOUETTE_EMBLEMS.has(entry.code)
+                                ? "brightness-0 invert"
+                                : ""
+                            } ${
+                              entry.code === league?.code
+                                ? "opacity-100"
+                                : "opacity-50"
+                            }`}
                           />
                         </span>
                       )}
@@ -408,7 +517,7 @@ function PredictionsPage() {
                   {groupByDay(fixtures).map(([day, dayFixtures]) => (
                     <div key={day}>
                       <h3
-                        className={`border-b border-line bg-midnight/50 px-4 py-2 sm:px-5 ${sectionLabel}`}
+                        className={`border-b border-line bg-midnight/50 px-4 py-2 sm:px-5 lg:px-6 ${sectionLabel}`}
                       >
                         {day}
                       </h3>
@@ -437,22 +546,37 @@ function PredictionsPage() {
             <h2 id="your-predictions" className="mb-3 text-lg font-semibold">
               Your predictions
             </h2>
-            {mine.predictions.length > 0 ? (
-              <ul
-                aria-label="Your predictions"
-                className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-raised"
-              >
-                {mine.predictions.map((prediction) => (
-                  <li key={prediction.matchId}>
-                    <HistoryRow prediction={prediction} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="rounded-2xl border border-line bg-raised p-6 text-sm text-ink-soft">
-                You haven't made any predictions yet.
-              </p>
-            )}
+            <div
+              role="tablist"
+              aria-label="Prediction status"
+              className="mb-3 flex gap-1 rounded-xl border border-line bg-raised p-1"
+            >
+              {PREDICTION_TABS.map((tab) => (
+                <Button
+                  key={tab.value}
+                  variant="tab"
+                  role="tab"
+                  aria-selected={predictionsTab === tab.value}
+                  onClick={() => setPredictionsTab(tab.value)}
+                  className="flex-1"
+                >
+                  {tab.label}
+                </Button>
+              ))}
+            </div>
+            <div hidden={predictionsTab !== "active"}>
+              {mine.predictions.length > 0 ? (
+                <PredictionList
+                  label="Active predictions"
+                  predictions={mine.predictions}
+                />
+              ) : (
+                <EmptyPanel message="No active predictions. Pick a score above to get started." />
+              )}
+            </div>
+            <div hidden={predictionsTab !== "history"}>
+              <FinishedPredictions {...history} />
+            </div>
           </section>
         </>
       )}

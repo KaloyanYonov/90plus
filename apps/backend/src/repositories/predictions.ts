@@ -63,13 +63,46 @@ export function findUserPrediction(userId: number, matchId: number) {
     .executeTakeFirst();
 }
 
-export function listUserPredictions(userId: number, limit: number) {
+export function listActivePredictions(userId: number, limit: number) {
   return selectPredictions()
     .where("predictions.user_id", "=", userId)
-    .orderBy("predictions.kickoff_at", "desc")
-    .orderBy("predictions.match_id", "desc")
+    .where("predictions.settled_at", "is", null)
+    .orderBy("predictions.kickoff_at", "asc")
+    .orderBy("predictions.match_id", "asc")
     .limit(limit)
     .execute();
+}
+
+export async function listSettledPredictions(
+  userId: number,
+  {
+    limit,
+    cursor,
+  }: { limit: number; cursor?: { createdAt: Date; id: number } | undefined },
+) {
+  let query = selectPredictions()
+    .where("predictions.user_id", "=", userId)
+    .where("predictions.settled_at", "is not", null);
+
+  if (cursor) {
+    query = query.where((eb) =>
+      eb.or([
+        eb("predictions.kickoff_at", "<", cursor.createdAt),
+        eb.and([
+          eb("predictions.kickoff_at", "=", cursor.createdAt),
+          eb("predictions.match_id", "<", cursor.id),
+        ]),
+      ]),
+    );
+  }
+
+  const rows = await query
+    .orderBy("predictions.kickoff_at", "desc")
+    .orderBy("predictions.match_id", "desc")
+    .limit(limit + 1)
+    .execute();
+
+  return { predictions: rows.slice(0, limit), hasMore: rows.length > limit };
 }
 
 export function findPredictionsForMatches(userId: number, matchIds: number[]) {

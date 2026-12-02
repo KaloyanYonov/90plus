@@ -15,6 +15,7 @@ import type {
   Prediction,
   PredictionFixture,
   PredictionFixtures,
+  PredictionHistoryPage,
 } from "../services/predictions";
 
 const arsenal = {
@@ -111,34 +112,48 @@ const mine: MyPredictions = {
       kickoffAt: "2026-11-28T15:00:00.000Z",
       predicted: { home: 1, away: 1 },
     }),
-    prediction({
-      matchId: 50,
-      result: { home: 2, away: 1 },
-      points: 3,
-      status: "settled",
-    }),
-    prediction({
-      matchId: 51,
-      kickoffAt: "2026-11-20T15:00:00.000Z",
-      result: { home: 0, away: 0 },
-      points: 1,
-      status: "settled",
-      predicted: { home: 1, away: 1 },
-    }),
-    prediction({
-      matchId: 52,
-      kickoffAt: "2026-11-19T15:00:00.000Z",
-      result: null,
-      points: 0,
-      status: "void",
-    }),
   ],
+};
+
+const historyPages: Record<string, PredictionHistoryPage> = {
+  first: {
+    predictions: [
+      prediction({
+        matchId: 50,
+        result: { home: 2, away: 1 },
+        points: 3,
+        status: "settled",
+      }),
+      prediction({
+        matchId: 51,
+        kickoffAt: "2026-11-20T15:00:00.000Z",
+        result: { home: 0, away: 0 },
+        points: 1,
+        status: "settled",
+        predicted: { home: 1, away: 1 },
+      }),
+    ],
+    nextCursor: "page-2",
+  },
+  "page-2": {
+    predictions: [
+      prediction({
+        matchId: 52,
+        kickoffAt: "2026-11-19T15:00:00.000Z",
+        result: null,
+        points: 0,
+        status: "void",
+      }),
+    ],
+    nextCursor: null,
+  },
 };
 
 function predictionRoutes(
   options: {
     board?: () => ReturnType<typeof okJson>;
     mine?: () => ReturnType<typeof okJson>;
+    history?: (cursor: string | null) => ReturnType<typeof okJson>;
     save?: (matchId: number, body: unknown) => ReturnType<typeof okJson>;
     remove?: (matchId: number) => ReturnType<typeof okJson>;
   } = {},
@@ -149,6 +164,10 @@ function predictionRoutes(
       return (options.board ?? (() => okJson(board)))();
     if (url.pathname.endsWith("/me/predictions"))
       return (options.mine ?? (() => okJson(mine)))();
+    if (url.pathname.endsWith("/me/predictions/history"))
+      return (
+        options.history ?? ((cursor) => okJson(historyPages[cursor ?? "first"]))
+      )(url.searchParams.get("cursor"));
     const matchId = Number(/\/predictions\/(\d+)$/.exec(url.pathname)?.[1]);
     if (!matchId) return null;
     if (method === "PUT" && options.save)
@@ -179,6 +198,18 @@ function renderPage() {
   );
 }
 
+function leagueTabs() {
+  return within(screen.getByRole("tablist", { name: "League" })).getAllByRole(
+    "tab",
+  );
+}
+
+function listItems(name: string) {
+  return within(screen.getByRole("list", { name }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+}
+
 function weekUsage() {
   return screen.getByRole("group", { name: "Weekly predictions used" })
     .textContent;
@@ -189,7 +220,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("shows the Kalos balance, weekly usage, league tabs and prediction history", async () => {
+it("shows the Kalos balance, weekly usage, league tabs and active predictions", async () => {
   const fetch = stubFetch(predictionRoutes());
   renderPage();
   expect(screen.getByText("Loading fixtures...")).toBeTruthy();
@@ -204,7 +235,7 @@ it("shows the Kalos balance, weekly usage, league tabs and prediction history", 
   });
   expect(weekUsage()).toContain("1/10");
 
-  const tabs = screen.getAllByRole("tab");
+  const tabs = leagueTabs();
   expect(tabs.map((tab) => tab.textContent)).toEqual([
     "La Liga",
     "Premier League",
@@ -238,15 +269,77 @@ it("shows the Kalos balance, weekly usage, league tabs and prediction history", 
     ).disabled,
   ).toBe(true);
 
-  const history = within(
-    screen.getByRole("list", { name: "Your predictions" }),
+  expect(
+    screen.getByRole("tab", { name: "Active" }).getAttribute("aria-selected"),
+  ).toBe("true");
+  const active = listItems("Active predictions");
+  expect(active).toHaveLength(1);
+  expect(active[0]).toContain("Pending");
+  expect(fetch).toHaveBeenCalledWith(
+    "http://localhost:4000/me/predictions/history",
+    { credentials: "include" },
   );
-  expect(history.getAllByRole("listitem")).toHaveLength(4);
-  for (const badge of ["Pending", "+3 Kalos", "+1 Kalos", "Void"])
-    expect(history.getByText(badge)).toBeTruthy();
-  expect(history.getAllByRole("listitem")[1]!.textContent).toContain(
-    "Final2–1",
+  expect(
+    screen.queryByRole("list", { name: "Finished predictions" }),
+  ).toBeNull();
+});
+
+it("shows finished predictions in the history tab and pages through them", async () => {
+  const fetch = stubFetch(predictionRoutes());
+  renderPage();
+  fireEvent.click(await screen.findByRole("tab", { name: "History" }));
+
+  await screen.findByRole("list", { name: "Finished predictions" });
+  let finished = listItems("Finished predictions");
+  expect(finished).toHaveLength(2);
+  expect(finished[0]).toContain("+3 Kalos");
+  expect(finished[0]).toContain("Final2–1");
+  expect(finished[1]).toContain("+1 Kalos");
+  expect(screen.queryByRole("list", { name: "Active predictions" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+  expect(await screen.findByText("Void")).toBeTruthy();
+  finished = listItems("Finished predictions");
+  expect(finished).toHaveLength(3);
+  expect(fetch).toHaveBeenCalledWith(
+    "http://localhost:4000/me/predictions/history?cursor=page-2",
+    { credentials: "include" },
   );
+  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("tab", { name: "Active" }));
+  expect(listItems("Active predictions")).toHaveLength(1);
+  expect(
+    screen.queryByRole("list", { name: "Finished predictions" }),
+  ).toBeNull();
+
+  fireEvent.click(screen.getByRole("tab", { name: "History" }));
+  expect(listItems("Finished predictions")).toHaveLength(3);
+  expect(
+    fetch.mock.calls.filter(([url]) =>
+      String(url).includes("/me/predictions/history"),
+    ),
+  ).toHaveLength(2);
+});
+
+it("offers a retry when the history cannot be loaded and says when it is empty", async () => {
+  let attempts = 0;
+  stubFetch(
+    predictionRoutes({
+      history: () =>
+        ++attempts === 1
+          ? errJson(503)
+          : okJson({ predictions: [], nextCursor: null }),
+    }),
+  );
+  renderPage();
+  fireEvent.click(await screen.findByRole("tab", { name: "History" }));
+
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Could not load your finished predictions",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("No finished predictions yet.")).toBeTruthy();
 });
 
 it("makes a new prediction and updates the weekly usage and history", async () => {
@@ -281,11 +374,9 @@ it("makes a new prediction and updates the weekly usage and history", async () =
   });
   expect(weekUsage()).toContain("2/10");
   expect(row.getByRole("button", { name: "Remove prediction" })).toBeTruthy();
-  const history = within(
-    screen.getByRole("list", { name: "Your predictions" }),
-  );
-  expect(history.getAllByRole("listitem")).toHaveLength(5);
-  expect(history.getByText("Real Madrid vs Barça")).toBeTruthy();
+  const active = listItems("Active predictions");
+  expect(active).toHaveLength(2);
+  expect(active[1]).toContain("Real Madrid vs Barça");
 });
 
 it("edits and removes an existing prediction", async () => {
@@ -308,13 +399,10 @@ it("edits and removes an existing prediction", async () => {
   fireEvent.click(row.getByRole("button", { name: "Update" }));
   expect((await row.findByRole("status")).textContent).toBe("Prediction saved");
   expect(weekUsage()).toContain("1/10");
-  const history = () =>
-    within(screen.getByRole("list", { name: "Your predictions" }))
-      .getAllByRole("listitem")
-      .map((item) => item.textContent);
-  expect(history()).toHaveLength(4);
-  expect(history()[0]).toContain("Pending");
-  expect(history()[0]).toContain("Pick2–1");
+  const active = listItems("Active predictions");
+  expect(active).toHaveLength(1);
+  expect(active[0]).toContain("Pending");
+  expect(active[0]).toContain("Pick2–1");
 
   fireEvent.click(row.getByRole("button", { name: "Remove prediction" }));
   expect(await row.findByText("Prediction removed")).toBeTruthy();
@@ -327,8 +415,8 @@ it("edits and removes an existing prediction", async () => {
     "",
   );
   expect(row.getByRole("button", { name: "Predict" })).toBeTruthy();
-  expect(history()).toHaveLength(3);
-  expect(history().some((text) => text?.includes("Pending"))).toBe(false);
+  expect(screen.queryByRole("list", { name: "Active predictions" })).toBeNull();
+  expect(screen.getByText(/No active predictions/)).toBeTruthy();
 });
 
 it("locks new picks in a full week but still allows editing existing ones", async () => {
@@ -411,7 +499,7 @@ it.each(["server", "network"])(
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("4 Kalos")).toBeTruthy();
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(leagueTabs()).toHaveLength(2);
   },
 );
 
@@ -426,9 +514,7 @@ it("shows empty states when there are no fixtures or predictions", async () => {
   expect(
     await screen.findByText(/No league fixtures are open for predictions/),
   ).toBeTruthy();
-  expect(
-    screen.getByText("You haven't made any predictions yet."),
-  ).toBeTruthy();
-  expect(screen.queryByRole("tablist")).toBeNull();
+  expect(screen.getByText(/No active predictions/)).toBeTruthy();
+  expect(screen.queryByRole("tablist", { name: "League" })).toBeNull();
   expect(screen.getByText("0 Kalos")).toBeTruthy();
 });
