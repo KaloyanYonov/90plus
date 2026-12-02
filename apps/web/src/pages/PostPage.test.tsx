@@ -11,6 +11,8 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import PostPage from "./PostPage";
+import TeamsProvider from "../context/TeamsProvider";
+import ViewerProvider from "../context/ViewerProvider";
 import {
   buildComment,
   buildPost,
@@ -22,9 +24,9 @@ import {
   postRoute,
   repliesRoute,
   route,
+  sessionRoutes,
   stubFetch,
   stubObjectUrls,
-  viewerRoute,
 } from "../test/fixtures";
 
 stubObjectUrls();
@@ -39,9 +41,14 @@ const post = buildPost({ id: 5, content: "What a comeback", commentCount: 2 });
 function openPost(id = 5) {
   render(
     <MemoryRouter initialEntries={[`/posts/${id}`]}>
-      <Routes>
-        <Route path="/posts/:postId" element={<PostPage />} />
-      </Routes>
+      <TeamsProvider>
+        <ViewerProvider>
+          <Routes>
+            <Route path="/dashboard" element={<h1>Dashboard</h1>} />
+            <Route path="/posts/:postId" element={<PostPage />} />
+          </Routes>
+        </ViewerProvider>
+      </TeamsProvider>
     </MemoryRouter>,
   );
 }
@@ -53,7 +60,7 @@ async function commentList() {
 it("shows the post with its comments and reply counts", async () => {
   stubFetch(
     postRoute(post),
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({
       5: [
         buildComment({ id: 1, postId: 5, content: "Unreal", replyCount: 2 }),
@@ -74,7 +81,7 @@ it("shows the post with its comments and reply counts", async () => {
 it("publishes a comment through the modal and bumps the count", async () => {
   const fetch = stubFetch(
     postRoute(post),
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({ 5: [] }),
     (url, init) =>
       url.pathname.endsWith("/posts/5/comments") && init?.method === "POST"
@@ -112,7 +119,7 @@ it("publishes a comment through the modal and bumps the count", async () => {
 it("prefills the modal when replying and sends the replied-to comment as parent", async () => {
   const fetch = stubFetch(
     postRoute(post),
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({
       5: [buildComment({ id: 1, postId: 5, content: "Root", replyCount: 1 })],
     }),
@@ -169,7 +176,7 @@ it("prefills the modal when replying and sends the replied-to comment as parent"
 it("expands a second level of replies and stops nesting there", async () => {
   stubFetch(
     postRoute(post),
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({
       5: [buildComment({ id: 1, postId: 5, content: "Root", replyCount: 1 })],
     }),
@@ -200,7 +207,7 @@ it("expands a second level of replies and stops nesting there", async () => {
 it("drops the whole thread from the count when a root comment is deleted", async () => {
   stubFetch(
     postRoute(buildPost({ id: 5, commentCount: 3 })),
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({
       5: [
         buildComment({
@@ -230,7 +237,7 @@ it("drops the whole thread from the count when a root comment is deleted", async
 it("reacts to a comment without touching the post's own reactions", async () => {
   stubFetch(
     postRoute(post),
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({
       5: [buildComment({ id: 1, postId: 5, content: "Unreal" })],
     }),
@@ -259,7 +266,7 @@ it("reacts to a comment without touching the post's own reactions", async () => 
 it("opens the people who disliked a comment from its count", async () => {
   stubFetch(
     postRoute(post),
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({
       5: [
         buildComment({
@@ -294,7 +301,7 @@ it("opens the people who disliked a comment from its count", async () => {
 it("hides the delete action on comments the viewer cannot remove", async () => {
   stubFetch(
     postRoute(buildPost({ id: 5, author: { ...postAuthor, id: 42 } })),
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({
       5: [
         buildComment({
@@ -318,7 +325,7 @@ it("reports a post that could not be found", async () => {
       /\/posts\/5$/.test(url.pathname) && (init?.method ?? "GET") === "GET"
         ? errJson(404)
         : null,
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({ 5: [] }),
   );
   openPost();
@@ -330,7 +337,7 @@ it("uploads an attached image with a comment and shows it in the thread", async 
   const image = "https://res.cloudinary.com/demo/image/upload/one";
   const fetch = stubFetch(
     postRoute(post),
-    viewerRoute,
+    ...sessionRoutes,
     commentsRoute({ 5: [] }),
     route("/images/attachment", () => okJson({ url: image, publicId: "one" })),
     (url, init) =>
@@ -368,4 +375,28 @@ it("uploads an attached image with a comment and shows it in the thread", async 
       String(url).endsWith("/comments") && init?.method === "POST",
   );
   expect(JSON.parse(String(sent?.[1]?.body)).images).toEqual([image]);
+});
+
+it("returns to the dashboard after deleting the post", async () => {
+  stubFetch(
+    (url, init) =>
+      init?.method === "DELETE" && url.pathname === "/posts/5"
+        ? okJson({ deleted: 5 })
+        : null,
+    postRoute(post),
+    ...sessionRoutes,
+    commentsRoute(),
+  );
+  openPost();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Post options" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "Delete post" }),
+  );
+  fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "Dashboard" }),
+  ).toBeTruthy();
 });

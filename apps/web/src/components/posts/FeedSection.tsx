@@ -81,6 +81,8 @@ function FeedSection() {
         loadMore={feed.loadMore}
         retry={feed.retry}
         onReactionsChange={handleReactionsChange}
+        onPostUpdated={(saved) => feed.updatePost(saved.id, () => saved)}
+        onPostDeleted={feed.removePost}
       />
     </section>
   );

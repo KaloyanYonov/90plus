@@ -214,6 +214,8 @@ function GroupContent({ id }: { id: number }) {
         onReactionsChange={(postId, reactions) =>
           feed.updatePost(postId, (post) => ({ ...post, reactions }))
         }
+        onPostUpdated={(saved) => feed.updatePost(saved.id, () => saved)}
+        onPostDeleted={feed.removePost}
       />
       {viewingMembers && (
         <GroupMembersModal

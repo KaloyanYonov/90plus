@@ -68,6 +68,7 @@ export function toPostResponse(post: Post) {
     ...(post.group_id !== null ? { groupId: post.group_id } : {}),
     content: post.content,
     createdAt: post.created_at.toISOString(),
+    editedAt: post.edited_at?.toISOString() ?? null,
     author: {
       ...toAuthorResponse(post.author),
       featuredBadge: toFeaturedBadgeResponse(post.author.featured_badge_id),

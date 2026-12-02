@@ -8,26 +8,31 @@ export const POST_MAX_TEAM_TAGS = 5;
 export const FEED_DEFAULT_LIMIT = 20;
 export const FEED_MAX_LIMIT = 50;
 
+const contentSchema = z
+  .string("Post content is required")
+  .trim()
+  .max(POST_MAX_LENGTH, `Post must be at most ${POST_MAX_LENGTH} characters`);
+
+const teamIdsSchema = z
+  .array(
+    z.number().int().positive("Team id must be a positive integer"),
+    "Team ids must be an array",
+  )
+  .max(POST_MAX_TEAM_TAGS, `A post can tag at most ${POST_MAX_TEAM_TAGS} teams`)
+  .transform((teamIds) => [...new Set(teamIds)])
+  .default([]);
+
+export const updatePostSchema = z
+  .object({
+    content: contentSchema,
+    teamIds: teamIdsSchema,
+  })
+  .strict();
+
 export const createPostSchema = z
   .object({
-    content: z
-      .string("Post content is required")
-      .trim()
-      .max(
-        POST_MAX_LENGTH,
-        `Post must be at most ${POST_MAX_LENGTH} characters`,
-      ),
-    teamIds: z
-      .array(
-        z.number().int().positive("Team id must be a positive integer"),
-        "Team ids must be an array",
-      )
-      .max(
-        POST_MAX_TEAM_TAGS,
-        `A post can tag at most ${POST_MAX_TEAM_TAGS} teams`,
-      )
-      .transform((teamIds) => [...new Set(teamIds)])
-      .default([]),
+    content: contentSchema,
+    teamIds: teamIdsSchema,
     images: attachmentsSchema(
       `A post can have at most ${MAX_ATTACHMENTS} images`,
     ),

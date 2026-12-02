@@ -91,6 +91,13 @@ export function useFeed(scope: FeedScope | number) {
     [],
   );
 
+  const removePost = useCallback((postId: number) => {
+    setState((current) => ({
+      ...current,
+      posts: current.posts.filter((post) => post.id !== postId),
+    }));
+  }, []);
+
   return {
     posts,
     isLoading,
@@ -100,5 +107,6 @@ export function useFeed(scope: FeedScope | number) {
     retry,
     addPost,
     updatePost,
+    removePost,
   };
 }

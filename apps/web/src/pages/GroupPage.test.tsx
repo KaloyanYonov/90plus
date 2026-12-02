@@ -13,6 +13,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import GroupPage from "./GroupPage";
 import PostPage from "./PostPage";
 import TeamsProvider from "../context/TeamsProvider";
+import ViewerProvider from "../context/ViewerProvider";
 import {
   buildComment,
   buildPost,
@@ -20,6 +21,7 @@ import {
   catalogRoute,
   commentsRoute,
   okJson,
+  sessionRoutes,
   stubFetch,
   viewerRoute,
   type FetchRoute,
@@ -51,6 +53,10 @@ const sam = buildUserResult({ id: 8, username: "sam", firstName: "Sam" });
 function routes(isMember = false, isCreator = false): FetchRoute {
   return (url, init) => {
     if ((init?.method ?? "GET") !== "GET") return null;
+    for (const session of sessionRoutes) {
+      const response = session(url, init);
+      if (response) return response;
+    }
     if (url.pathname === "/groups/4")
       return okJson({ group: { ...group, isMember, isCreator } });
     if (url.pathname === "/groups/4/posts")
@@ -66,11 +72,16 @@ function openGroup(path = "/groups/4") {
   render(
     <MemoryRouter initialEntries={[path]}>
       <TeamsProvider>
-        <Routes>
-          <Route path="/groups" element={<h1>All groups</h1>} />
-          <Route path="/groups/:groupId" element={<GroupPage />} />
-          <Route path="/groups/:groupId/posts/:postId" element={<PostPage />} />
-        </Routes>
+        <ViewerProvider>
+          <Routes>
+            <Route path="/groups" element={<h1>All groups</h1>} />
+            <Route path="/groups/:groupId" element={<GroupPage />} />
+            <Route
+              path="/groups/:groupId/posts/:postId"
+              element={<PostPage />}
+            />
+          </Routes>
+        </ViewerProvider>
       </TeamsProvider>
     </MemoryRouter>,
   );

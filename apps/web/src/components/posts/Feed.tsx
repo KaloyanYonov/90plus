@@ -14,6 +14,8 @@ interface FeedProps {
   loadMore: () => void;
   retry: () => void;
   onReactionsChange: (postId: number, reactions: Reactions) => void;
+  onPostUpdated: (post: Post) => void;
+  onPostDeleted: (postId: number) => void;
 }
 
 function Feed({
@@ -26,6 +28,8 @@ function Feed({
   loadMore,
   retry,
   onReactionsChange,
+  onPostUpdated,
+  onPostDeleted,
 }: FeedProps) {
   const sentinelRef = useRef<HTMLButtonElement>(null);
   const showSentinel = hasMore && !error;
@@ -77,6 +81,8 @@ function Feed({
               post={post}
               canParticipate={canParticipate}
               onReactionsChange={onReactionsChange}
+              onUpdated={onPostUpdated}
+              onDeleted={onPostDeleted}
             />
           </li>
         ))}

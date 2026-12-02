@@ -4,6 +4,7 @@ import {
   FEED_DEFAULT_LIMIT,
   feedQuerySchema,
   POST_MAX_LENGTH,
+  updatePostSchema,
 } from "./postSchemas.js";
 
 describe("createPostSchema", () => {
@@ -31,6 +32,24 @@ describe("createPostSchema", () => {
     { content: "Hi", userId: 1 },
   ])("rejects invalid post %j", (input) => {
     expect(createPostSchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe("updatePostSchema", () => {
+  it("trims the content, allows it empty and drops duplicate team tags", () => {
+    expect(updatePostSchema.parse({ content: "  ", teamIds: [4, 4] })).toEqual({
+      content: "",
+      teamIds: [4],
+    });
+  });
+
+  it.each([
+    {},
+    { content: "x".repeat(POST_MAX_LENGTH + 1) },
+    { content: "Hi", teamIds: [1, 2, 3, 4, 5, 6] },
+    { content: "Hi", images: [] },
+  ])("rejects invalid edit %j", (input) => {
+    expect(updatePostSchema.safeParse(input).success).toBe(false);
   });
 });
 

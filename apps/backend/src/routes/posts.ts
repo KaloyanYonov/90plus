@@ -1,19 +1,28 @@
 import Router from "@koa/router";
 import type { Context } from "koa";
 import { requireAuth } from "../middleware/requireAuth.js";
+import { requireGroupParticipation } from "../middleware/requireGroupParticipation.js";
 import {
   createPost,
+  deletePost,
+  findEditablePost,
   findPostById,
   listGlobalFeed,
   listFollowingFeed,
+  listPostImages,
   listTeamFeed,
+  updatePost,
   type FeedPage,
 } from "../repositories/posts.js";
 import { findFavoriteTeamId } from "../repositories/users.js";
 import { encodeCursor } from "../schemas/cursor.js";
-import { ownsImages } from "./images.js";
+import { discardImages, ownsImages } from "./images.js";
 import { idParamSchema } from "../schemas/params.js";
-import { createPostSchema, feedQuerySchema } from "../schemas/postSchemas.js";
+import {
+  createPostSchema,
+  feedQuerySchema,
+  updatePostSchema,
+} from "../schemas/postSchemas.js";
 import { toPostResponse } from "./serializers.js";
 
 export const postsRouter = new Router();
@@ -73,6 +82,69 @@ postsRouter.get("/posts/:postId", requireAuth, async (ctx) => {
   }
 
   ctx.body = { post: toPostResponse(post) };
+});
+
+async function findOwnPost(ctx: Context, action: string) {
+  const postId = idParamSchema.safeParse(ctx.params.postId);
+  if (!postId.success) {
+    ctx.status = 404;
+    ctx.body = { error: "Post not found" };
+    return null;
+  }
+
+  const post = await findEditablePost(postId.data, ctx.state.userId);
+  if (post === "not-found") {
+    ctx.status = 404;
+    ctx.body = { error: "Post not found" };
+    return null;
+  }
+  if (post === "forbidden") {
+    ctx.status = 403;
+    ctx.body = { error: `You cannot ${action} this post` };
+    return null;
+  }
+  return { id: postId.data, ...post };
+}
+
+postsRouter.patch(
+  "/posts/:postId",
+  requireAuth,
+  requireGroupParticipation,
+  async (ctx) => {
+    const post = await findOwnPost(ctx, "edit");
+    if (!post) return;
+
+    const parsed = updatePostSchema.safeParse(ctx.request.body);
+    if (!parsed.success) {
+      ctx.status = 400;
+      ctx.body = { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+      return;
+    }
+    if (parsed.data.content.length === 0 && post.images.length === 0) {
+      ctx.status = 400;
+      ctx.body = { error: "Post content is required" };
+      return;
+    }
+
+    const updated = await updatePost(post.id, ctx.state.userId, parsed.data);
+    if (updated === "teams-not-found") {
+      ctx.status = 400;
+      ctx.body = { error: "One or more tagged teams were not found" };
+      return;
+    }
+
+    ctx.body = { post: toPostResponse(updated) };
+  },
+);
+
+postsRouter.delete("/posts/:postId", requireAuth, async (ctx) => {
+  const post = await findOwnPost(ctx, "delete");
+  if (!post) return;
+
+  if (!(await discardImages(ctx, await listPostImages(post.id)))) return;
+  await deletePost(post.id);
+
+  ctx.body = { deleted: post.id };
 });
 
 postsRouter.get("/feed/global", requireAuth, async (ctx) => {
