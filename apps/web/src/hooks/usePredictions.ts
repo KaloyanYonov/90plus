@@ -51,7 +51,7 @@ function withSavedPrediction(
   return {
     ...mine,
     predictions: [prediction, ...others].sort(
-      (a, b) => Date.parse(b.kickoffAt) - Date.parse(a.kickoffAt),
+      (a, b) => Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt),
     ),
   };
 }

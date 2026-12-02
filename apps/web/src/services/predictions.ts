@@ -55,6 +55,21 @@ export async function fetchMyPredictions(): Promise<MyPredictions> {
   return await response.json();
 }
 
+export interface PredictionHistoryPage {
+  predictions: Prediction[];
+  nextCursor: string | null;
+}
+
+export async function fetchPredictionHistory(
+  cursor: string | null,
+): Promise<PredictionHistoryPage> {
+  const url = new URL(`${API_URL}/me/predictions/history`);
+  if (cursor) url.searchParams.set("cursor", cursor);
+  const response = await fetch(url.toString(), { credentials: "include" });
+  if (!response.ok) throw new Error("Could not load your finished predictions");
+  return await response.json();
+}
+
 export async function savePrediction(
   matchId: number,
   score: PredictionScore,
