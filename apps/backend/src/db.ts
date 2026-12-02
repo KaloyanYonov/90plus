@@ -119,6 +119,7 @@ export interface PostsTable {
   content: string;
   images: Generated<string[]>;
   created_at: Generated<Date>;
+  edited_at: Date | null;
 }
 
 export interface PostTeamsTable {

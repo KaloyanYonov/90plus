@@ -1,4 +1,5 @@
-import { db } from "../db.js";
+import type { Transaction } from "kysely";
+import { db, type Database } from "../db.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
 import { countCommentsByPostIds } from "./comments.js";
 import {
@@ -20,6 +21,7 @@ export interface Post {
   group_id: number | null;
   content: string;
   created_at: Date;
+  edited_at: Date | null;
   author: Author;
   teams: PostTeam[];
   images: string[];
@@ -52,6 +54,7 @@ const postColumns = [
   "posts.content as content",
   "posts.images as images",
   "posts.created_at as created_at",
+  "posts.edited_at as edited_at",
 ] as const;
 
 function selectPosts() {
@@ -70,19 +73,27 @@ type PostRow = Awaited<
   ReturnType<ReturnType<typeof selectPosts>["execute"]>
 >[number];
 
+export interface UpdatePostInput {
+  content: string;
+  teamIds: number[];
+}
+
+async function teamsExist(trx: Transaction<Database>, teamIds: number[]) {
+  if (teamIds.length === 0) return true;
+  const teams = await trx
+    .selectFrom("teams")
+    .select("id")
+    .where("id", "in", teamIds)
+    .execute();
+  return teams.length === teamIds.length;
+}
+
 export async function createPost(
   input: CreatePostInput,
 ): Promise<Post | "teams-not-found"> {
   const postId = await db.transaction().execute(async (trx) => {
-    if (input.teamIds.length > 0) {
-      const teams = await trx
-        .selectFrom("teams")
-        .select("id")
-        .where("id", "in", input.teamIds)
-        .execute();
-      if (teams.length !== input.teamIds.length) {
-        return "teams-not-found" as const;
-      }
+    if (!(await teamsExist(trx, input.teamIds))) {
+      return "teams-not-found" as const;
     }
 
     const post = await trx
@@ -122,6 +133,67 @@ export async function findPostById(
   const rows = await selectPosts().where("posts.id", "=", postId).execute();
   const [post] = await hydratePosts(rows, viewerId);
   return post;
+}
+
+export async function findEditablePost(postId: number, userId: number) {
+  const post = await db
+    .selectFrom("posts")
+    .select(["user_id", "group_id", "images"])
+    .where("id", "=", postId)
+    .executeTakeFirst();
+
+  if (!post) return "not-found" as const;
+  if (post.user_id !== userId) return "forbidden" as const;
+  return { groupId: post.group_id, images: post.images };
+}
+
+export async function updatePost(
+  postId: number,
+  viewerId: number,
+  input: UpdatePostInput,
+): Promise<Post | "teams-not-found"> {
+  const result = await db.transaction().execute(async (trx) => {
+    if (!(await teamsExist(trx, input.teamIds))) {
+      return "teams-not-found" as const;
+    }
+
+    await trx
+      .updateTable("posts")
+      .set({ content: input.content, edited_at: new Date() })
+      .where("id", "=", postId)
+      .execute();
+
+    await trx.deleteFrom("post_teams").where("post_id", "=", postId).execute();
+    if (input.teamIds.length > 0) {
+      await trx
+        .insertInto("post_teams")
+        .values(
+          input.teamIds.map((teamId) => ({ post_id: postId, team_id: teamId })),
+        )
+        .execute();
+    }
+
+    return "updated" as const;
+  });
+
+  if (result === "teams-not-found") return result;
+  return loadPost(postId, viewerId);
+}
+
+export async function listPostImages(postId: number) {
+  const [posts, comments] = await Promise.all([
+    db.selectFrom("posts").select("images").where("id", "=", postId).execute(),
+    db
+      .selectFrom("comments")
+      .select("images")
+      .where("post_id", "=", postId)
+      .execute(),
+  ]);
+  return [...posts, ...comments].flatMap((row) => row.images);
+}
+
+export async function deletePost(postId: number) {
+  await db.deleteFrom("posts").where("id", "=", postId).execute();
 }
 
 export function listGlobalFeed(options: FeedOptions) {
@@ -223,6 +295,7 @@ async function hydratePosts(
     group_id: row.group_id,
     content: row.content,
     created_at: row.created_at,
+    edited_at: row.edited_at,
     author: toAuthor(row),
     teams: teamsByPost.get(row.id) ?? [],
     images: row.images,

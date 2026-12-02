@@ -93,6 +93,7 @@ export function buildPost(post: Partial<Post> & { id: number }): Post {
   return {
     content: `Post ${post.id}`,
     createdAt: "2026-10-14T10:00:00.000Z",
+    editedAt: null,
     author: postAuthor,
     teams: [],
     images: [],

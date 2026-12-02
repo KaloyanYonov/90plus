@@ -39,6 +39,7 @@ export interface Post {
   groupId?: number;
   content: string;
   createdAt: string;
+  editedAt: string | null;
   author: PostAuthor;
   teams: PostTeam[];
   images: string[];
@@ -55,6 +56,13 @@ export interface NewPost {
   content: string;
   teamIds: number[];
   images: string[];
+}
+
+export type PostEdit = Omit<NewPost, "images">;
+
+async function readError(response: Response, fallback: string) {
+  const body = await response.json().catch(() => ({}));
+  return new Error(body.error ?? fallback);
 }
 
 export async function fetchFeed(
@@ -100,4 +108,32 @@ export async function createPost(post: NewPost): Promise<Post> {
     throw new Error(body.error ?? "Could not publish your post");
   }
   return (await response.json()).post;
+}
+
+export async function updatePost(
+  postId: number,
+  edit: PostEdit,
+): Promise<Post> {
+  const response = await fetch(`${API_URL}/posts/${postId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(edit),
+  }).catch(() => {
+    throw new Error("Could not save your post. Please try again.");
+  });
+  if (!response.ok) throw await readError(response, "Could not save your post");
+  return (await response.json()).post;
+}
+
+export async function deletePost(postId: number): Promise<void> {
+  const response = await fetch(`${API_URL}/posts/${postId}`, {
+    method: "DELETE",
+    credentials: "include",
+  }).catch(() => {
+    throw new Error("Could not delete your post. Please try again.");
+  });
+  if (!response.ok) {
+    throw await readError(response, "Could not delete your post");
+  }
 }

@@ -10,6 +10,7 @@ import { POST_MAX_LENGTH, type Post } from "../../services/posts";
 
 interface CreatePostModalProps {
   groupId?: number;
+  editing?: Post;
   onClose: () => void;
   onPublish: (post: Post) => void;
 }
@@ -17,9 +18,14 @@ interface CreatePostModalProps {
 function CreatePostModal({
   onClose,
   onPublish,
-  groupId,
+  groupId: newPostGroupId,
+  editing,
 }: CreatePostModalProps) {
   const formId = useId();
+  const groupId = editing ? editing.groupId : newPostGroupId;
+  const title = editing ? "Edit post" : "New post";
+  const submitLabel = editing ? "Save" : "Post";
+  const busyLabel = editing ? "Saving..." : "Posting...";
   const {
     content,
     setContent,
@@ -33,16 +39,28 @@ function CreatePostModal({
     isTaggingTeams,
     setIsTaggingTeams,
     publish,
-  } = usePostComposer(onPublish, groupId);
+  } = usePostComposer(onPublish, groupId, editing);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     void publish();
   }
 
+  const tagTeamsButton = groupId === undefined && (
+    <TagTeamsButton
+      isActive={isTaggingTeams}
+      onClick={() => setIsTaggingTeams(!isTaggingTeams)}
+    />
+  );
+  const counter = (
+    <span className="ml-auto text-xs text-ink-soft">
+      {content.length}/{POST_MAX_LENGTH}
+    </span>
+  );
+
   return (
     <Modal
-      title="New post"
+      title={title}
       isOpen
       onClose={onClose}
       actions={
@@ -58,7 +76,7 @@ function CreatePostModal({
             disabled={isEmpty || isPublishing}
             aria-busy={isPublishing}
           >
-            {isPublishing ? "Posting..." : "Post"}
+            {isPublishing ? busyLabel : submitLabel}
           </Button>
         </>
       }
@@ -66,7 +84,7 @@ function CreatePostModal({
       <form
         id={formId}
         onSubmit={handleSubmit}
-        aria-label="Create post"
+        aria-label={editing ? "Edit post" : "Create post"}
         className="flex flex-col gap-4"
       >
         <TextField
@@ -82,22 +100,20 @@ function CreatePostModal({
         />
 
         <div className="flex flex-col gap-3">
-          <ImagesField
-            files={files}
-            onChange={setFiles}
-            leading={
-              groupId === undefined && (
-                <TagTeamsButton
-                  isActive={isTaggingTeams}
-                  onClick={() => setIsTaggingTeams(!isTaggingTeams)}
-                />
-              )
-            }
-          >
-            <span className="ml-auto text-xs text-ink-soft">
-              {content.length}/{POST_MAX_LENGTH}
-            </span>
-          </ImagesField>
+          {editing ? (
+            <div className="flex min-h-9 items-center gap-1">
+              {tagTeamsButton}
+              {counter}
+            </div>
+          ) : (
+            <ImagesField
+              files={files}
+              onChange={setFiles}
+              leading={tagTeamsButton}
+            >
+              {counter}
+            </ImagesField>
+          )}
           {groupId === undefined && (
             <PostTeamsField
               selected={teams}

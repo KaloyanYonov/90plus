@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import CommentModal from "../components/comments/CommentModal";
 import CommentsSection from "../components/comments/CommentsSection";
 import LoadingStatus from "../components/LoadingStatus";
@@ -24,6 +24,7 @@ function PostContent({
   groupId: string | undefined;
 }) {
   const postId = /^[1-9]\d*$/.test(id ?? "") ? Number(id) : null;
+  const navigate = useNavigate();
   const [group, setGroup] = useState<Group | null>(null);
 
   const [post, setPost] = useState<Post | null>(null);
@@ -128,6 +129,13 @@ function PostContent({
         post={post}
         linkToPost={false}
         onReactionsChange={changePostReactions}
+        onUpdated={setPost}
+        onDeleted={() =>
+          void navigate(
+            groupId === undefined ? "/dashboard" : `/groups/${groupId}`,
+            { replace: true },
+          )
+        }
       />
 
       <CommentsSection

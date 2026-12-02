@@ -25,6 +25,19 @@ function post(path: string, body: unknown, cookie = cookieHeader) {
   });
 }
 
+function send(
+  method: "PATCH" | "DELETE",
+  path: string,
+  body?: unknown,
+  cookie = cookieHeader,
+) {
+  return fetch(`${server.baseUrl}${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
 function get(path: string, cookie = cookieHeader) {
   return fetch(`${server.baseUrl}${path}`, { headers: { Cookie: cookie } });
 }
@@ -125,6 +138,7 @@ it("creates a post with its tagged teams and serves it on the global feed", asyn
     id: expect.any(Number),
     content: "What a comeback",
     createdAt: expect.any(String),
+    editedAt: null,
     author: {
       id: viewerId,
       username: "viewer",
@@ -290,4 +304,179 @@ it("attaches your own uploaded images to a post and refuses anyone else's", asyn
     images: Array.from({ length: 5 }, () => mine[0]),
   });
   expect(tooMany.status).toBe(400);
+});
+
+it("edits your own post's text and tagged teams and marks it as edited", async () => {
+  const created = await post("/posts", {
+    content: "First take",
+    teamIds: [arsenalId],
+  });
+  const { id } = (await created.json()).post;
+
+  const response = await send("PATCH", `/posts/${id}`, {
+    content: "  Second take  ",
+    teamIds: [chelseaId, chelseaId],
+  });
+
+  expect(response.status).toBe(200);
+  const edited = (await response.json()).post;
+  expect(edited).toMatchObject({
+    id,
+    content: "Second take",
+    editedAt: expect.any(String),
+    teams: [{ id: chelseaId, tla: "CHE" }],
+  });
+  expect((await (await get(`/posts/${id}`)).json()).post).toEqual(edited);
+});
+
+it("lets an image-only edit drop the text but never empties a post", async () => {
+  const withImage = await post("/posts", {
+    content: "Look at this",
+    images: [attachment(viewerId).url],
+  });
+  const textOnly = await post("/posts", { content: "Just words" });
+  const imagePostId = (await withImage.json()).post.id;
+  const textPostId = (await textOnly.json()).post.id;
+
+  const cleared = await send("PATCH", `/posts/${imagePostId}`, {
+    content: " ",
+  });
+  expect(cleared.status).toBe(200);
+  expect((await cleared.json()).post.content).toBe("");
+
+  const emptied = await send("PATCH", `/posts/${textPostId}`, { content: "" });
+  expect(emptied.status).toBe(400);
+  expect(await emptied.json()).toEqual({ error: "Post content is required" });
+});
+
+it("rejects invalid edits", async () => {
+  const created = await post("/posts", { content: "Original" });
+  const path = `/posts/${(await created.json()).post.id}`;
+
+  const cases = [
+    [{ content: "x".repeat(501) }, "Post must be at most 500 characters"],
+    [
+      { content: "Too many", teamIds: [1, 2, 3, 4, 5, 6] },
+      "A post can tag at most 5 teams",
+    ],
+    [{ content: "Images", images: [] }, expect.any(String)],
+    [{}, "Post content is required"],
+    [
+      { content: "Ghost team", teamIds: [999999] },
+      "One or more tagged teams were not found",
+    ],
+  ] as const;
+
+  for (const [body, error] of cases) {
+    const response = await send("PATCH", path, body);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error });
+  }
+
+  expect((await (await get(path)).json()).post.content).toBe("Original");
+});
+
+it("only lets the author edit or delete a post", async () => {
+  const { id } = await seedPost(otherId, "Not yours", new Date());
+
+  for (const method of ["PATCH", "DELETE"] as const) {
+    const body = method === "PATCH" ? { content: "Hijacked" } : undefined;
+    const forbidden = await send(method, `/posts/${id}`, body);
+    expect(forbidden.status).toBe(403);
+    expect(await forbidden.json()).toEqual({
+      error: `You cannot ${method === "PATCH" ? "edit" : "delete"} this post`,
+    });
+
+    expect((await send(method, "/posts/999999", body)).status).toBe(404);
+    expect((await send(method, "/posts/abc", body)).status).toBe(404);
+    expect((await send(method, `/posts/${id}`, body, "")).status).toBe(401);
+  }
+
+  expect((await (await get(`/posts/${id}`)).json()).post.content).toBe(
+    "Not yours",
+  );
+});
+
+it("deletes your post with its comments and removes all their images", async () => {
+  const postImage = attachment(viewerId);
+  const commentImage = attachment(otherId);
+  const created = await post("/posts", {
+    content: "Going soon",
+    images: [postImage.url],
+  });
+  const { id } = (await created.json()).post;
+  await database.db
+    .insertInto("comments")
+    .values({
+      post_id: id,
+      user_id: otherId,
+      content: "Nice",
+      images: [commentImage.url],
+    })
+    .execute();
+  cloudinary.reset();
+
+  const response = await send("DELETE", `/posts/${id}`);
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ deleted: id });
+  expect((await get(`/posts/${id}`)).status).toBe(404);
+  expect(
+    await database.db.selectFrom("comments").selectAll().execute(),
+  ).toEqual([]);
+  expect(cloudinary.calls).toEqual([
+    { endpoint: "destroy", publicId: postImage.publicId },
+    { endpoint: "destroy", publicId: commentImage.publicId },
+  ]);
+});
+
+it("keeps the post when its images cannot be removed", async () => {
+  const created = await post("/posts", {
+    content: "Sticky",
+    images: [attachment(viewerId).url],
+  });
+  const { id } = (await created.json()).post;
+  cloudinary.status = 500;
+
+  const response = await send("DELETE", `/posts/${id}`);
+  cloudinary.status = 200;
+
+  expect(response.status).toBe(502);
+  expect((await get(`/posts/${id}`)).status).toBe(200);
+});
+
+it("needs group membership to edit a group post but not to delete it", async () => {
+  const group = await database.db
+    .insertInto("groups")
+    .values({ name: "Gooners", creator_id: otherId })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const { id } = await database.db
+    .insertInto("posts")
+    .values({ user_id: viewerId, group_id: group.id, content: "Left already" })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+
+  const edit = await send("PATCH", `/posts/${id}`, { content: "Sneaky" });
+  expect(edit.status).toBe(403);
+  expect(await edit.json()).toEqual({
+    error: "Join this group to participate",
+  });
+
+  await database.db
+    .insertInto("group_members")
+    .values({ group_id: group.id, user_id: viewerId })
+    .execute();
+  const memberEdit = await send("PATCH", `/posts/${id}`, { content: "Fixed" });
+  expect(memberEdit.status).toBe(200);
+  expect((await memberEdit.json()).post).toMatchObject({
+    groupId: group.id,
+    content: "Fixed",
+  });
+
+  await database.db
+    .deleteFrom("group_members")
+    .where("user_id", "=", viewerId)
+    .execute();
+  expect((await send("DELETE", `/posts/${id}`)).status).toBe(200);
 });

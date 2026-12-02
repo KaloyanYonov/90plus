@@ -1,9 +1,11 @@
 import { Link } from "react-router";
 import Avatar from "../Avatar";
 import ImageGrid from "../ImageGrid";
+import PostActions from "./PostActions";
 import PostAuthorInfo from "./PostAuthorInfo";
 import ReactionBar from "../reactions/ReactionBar";
 import CommentIcon from "../icons/CommentIcon";
+import { useViewer } from "../../hooks/useViewer";
 import type { Post } from "../../services/posts";
 import type { Reactions } from "../../services/reactions";
 import { profileDisplayName } from "../../utils/profile";
@@ -13,6 +15,8 @@ interface PostCardProps {
   post: Post;
   linkToPost?: boolean;
   onReactionsChange: (postId: number, reactions: Reactions) => void;
+  onUpdated: (post: Post) => void;
+  onDeleted: (postId: number) => void;
 }
 
 function PostCard({
@@ -20,7 +24,11 @@ function PostCard({
   post,
   linkToPost = true,
   onReactionsChange,
+  onUpdated,
+  onDeleted,
 }: PostCardProps) {
+  const viewer = useViewer();
+  const isOwnPost = viewer.id === post.author.id;
   const displayName = profileDisplayName(post.author);
   const postPath =
     post.groupId === undefined
@@ -32,7 +40,7 @@ function PostCard({
 
   return (
     <article
-      className={`relative isolate rounded-2xl border border-line bg-raised p-4 transition sm:p-5 ${
+      className={`relative isolate rounded-2xl border border-line bg-raised p-4 transition has-[[aria-expanded=true]]:z-20 sm:p-5 ${
         linkToPost ? "hover:border-brand-500/40 hover:bg-raised/80" : ""
       }`}
     >
@@ -49,12 +57,24 @@ function PostCard({
           pictureUrl={post.author.profilePictureUrl}
         />
         <PostAuthorInfo author={post.author} displayName={displayName} />
-        <time
-          dateTime={post.createdAt}
-          className="shrink-0 text-xs text-ink-soft"
-        >
-          {publishedAt.toLocaleDateString()}
-        </time>
+        <p className="shrink-0 text-xs text-ink-soft">
+          <time dateTime={post.createdAt}>
+            {publishedAt.toLocaleDateString()}
+          </time>
+          {post.editedAt && (
+            <span title={new Date(post.editedAt).toLocaleString()}>
+              {" "}
+              · Edited
+            </span>
+          )}
+        </p>
+        {isOwnPost && (
+          <PostActions
+            post={post}
+            onUpdated={onUpdated}
+            onDeleted={onDeleted}
+          />
+        )}
       </header>
 
       {post.content && (

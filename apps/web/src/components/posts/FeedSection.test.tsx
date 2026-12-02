@@ -669,3 +669,121 @@ it("publishes an image-only post and uploads the attachment first", async () => 
   fireEvent.click(preview.getByRole("button", { name: "Close image preview" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+function card(text: string) {
+  return within(screen.getByText(text).closest("article")!);
+}
+
+it("edits your own post from its menu and marks it as edited", async () => {
+  const original = buildPost({ id: 1, content: "Old take", teams: [arsenal] });
+  const fetch = stubFetch(
+    ...sessionRoutes,
+    catalogRoute,
+    (url, init) =>
+      init?.method === "PATCH" && url.pathname === "/posts/1"
+        ? okJson({
+            post: {
+              ...original,
+              content: "New take",
+              teams: [],
+              editedAt: "2026-10-15T10:00:00.000Z",
+            },
+          })
+        : null,
+    feedRoute({ team: [original] }),
+  );
+  openFeed();
+  await screen.findByText("Old take");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Post options" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "Edit post" }),
+  );
+  const content = dialog.getByLabelText(
+    "What's on your mind?",
+  ) as HTMLTextAreaElement;
+  expect(content.value).toBe("Old take");
+  expect(dialog.queryByLabelText("Images")).toBeNull();
+
+  fireEvent.change(content, { target: { value: "  New take  " } });
+  fireEvent.click(dialog.getByRole("button", { name: "Remove Arsenal FC" }));
+  fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+
+  expect(await screen.findByText("New take")).toBeTruthy();
+  expect(card("New take").getByText(/Edited/)).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: "Edit post" })).toBeNull();
+  expect(fetch).toHaveBeenCalledWith(
+    "http://localhost:4000/posts/1",
+    expect.objectContaining({
+      method: "PATCH",
+      body: JSON.stringify({ content: "New take", teamIds: [] }),
+    }),
+  );
+});
+
+it("deletes your own post after confirming and keeps it when that fails", async () => {
+  let attempts = 0;
+  stubFetch(
+    ...sessionRoutes,
+    (url, init) => {
+      if (init?.method !== "DELETE" || url.pathname !== "/posts/1") return null;
+      attempts += 1;
+      return attempts === 1
+        ? errJson(502, { error: "Could not remove the images." })
+        : okJson({ deleted: 1 });
+    },
+    feedRoute({
+      team: [
+        buildPost({ id: 1, content: "Regret this" }),
+        buildPost({ id: 2, content: "Keep this" }),
+      ],
+    }),
+  );
+  openFeed();
+  await screen.findByText("Regret this");
+
+  fireEvent.click(
+    await card("Regret this").findByRole("button", { name: "Post options" }),
+  );
+  fireEvent.click(card("Regret this").getByRole("button", { name: "Delete" }));
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "Delete post" }),
+  );
+
+  fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
+  expect((await dialog.findByRole("alert")).textContent).toBe(
+    "Could not remove the images.",
+  );
+  expect(screen.getByText("Regret this")).toBeTruthy();
+
+  fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(screen.queryByText("Regret this")).toBeNull());
+  expect(screen.getByText("Keep this")).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: "Delete post" })).toBeNull();
+});
+
+it("only offers the post menu on the viewer's own posts", async () => {
+  stubFetch(
+    ...sessionRoutes,
+    feedRoute({
+      team: [
+        buildPost({ id: 1, content: "Mine" }),
+        buildPost({
+          id: 2,
+          content: "Theirs",
+          author: { ...postAuthor, id: 8, username: "sam" },
+        }),
+      ],
+    }),
+  );
+  openFeed();
+  await screen.findByText("Mine");
+
+  expect(
+    await card("Mine").findByRole("button", { name: "Post options" }),
+  ).toBeTruthy();
+  expect(
+    card("Theirs").queryByRole("button", { name: "Post options" }),
+  ).toBeNull();
+});
