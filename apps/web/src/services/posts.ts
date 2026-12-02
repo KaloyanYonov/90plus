@@ -9,6 +9,17 @@ export const POST_MAX_TEAM_TAGS = 5;
 
 export type FeedScope = "team" | "global" | "following";
 
+export type ProfileFeedTab = "posts" | "likes";
+
+export type UserFeedScope = `users/${number}/${ProfileFeedTab}`;
+
+export function userFeedScope(
+  userId: number,
+  tab: ProfileFeedTab,
+): UserFeedScope {
+  return `users/${userId}/${tab}`;
+}
+
 export interface PostTeam {
   id: number;
   name: string;
@@ -66,11 +77,12 @@ async function readError(response: Response, fallback: string) {
 }
 
 export async function fetchFeed(
-  scope: FeedScope | number,
+  scope: FeedScope | UserFeedScope | number,
   cursor: string | null,
 ): Promise<FeedPage> {
   if (typeof scope === "number") return fetchGroupFeed(scope, cursor);
-  const url = new URL(`${API_URL}/feed/${scope}`);
+  const path = scope.startsWith("users/") ? scope : `feed/${scope}`;
+  const url = new URL(`${API_URL}/${path}`);
   if (cursor) url.searchParams.set("cursor", cursor);
 
   const response = await fetch(url.toString(), { credentials: "include" });

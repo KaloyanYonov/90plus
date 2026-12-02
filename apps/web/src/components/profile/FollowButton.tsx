@@ -27,11 +27,10 @@ function FollowButton({ userId, isFollowing, onChange }: FollowButtonProps) {
   }
 
   return (
-    <div className="shrink-0 self-start sm:self-end">
+    <>
       <Button
-        variant={isFollowing ? "destructive" : "secondary"}
+        size="icon"
         glove={false}
-        className="h-10 w-32 shrink-0"
         aria-label={isFollowing ? "Unfollow" : "Follow"}
         title={isFollowing ? "Unfollow" : "Follow"}
         aria-pressed={isFollowing}
@@ -39,15 +38,14 @@ function FollowButton({ userId, isFollowing, onChange }: FollowButtonProps) {
         disabled={pending}
         onClick={() => void toggleFollow()}
       >
-        <FollowIcon following={isFollowing} className="size-5 shrink-0" />
-        <span>{isFollowing ? "Unfollow" : "Follow"}</span>
+        <FollowIcon following={isFollowing} className="size-5" />
       </Button>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-400">
+        <p role="alert" className="col-span-2 mt-1 text-sm text-red-400">
           {error}
         </p>
       )}
-    </div>
+    </>
   );
 }
 

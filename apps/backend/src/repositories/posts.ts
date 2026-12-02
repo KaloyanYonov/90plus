@@ -48,6 +48,18 @@ export interface FeedPage {
   hasMore: boolean;
 }
 
+export interface LikedPostsPage {
+  posts: (Post & { liked_at: Date })[];
+  hasMore: boolean;
+}
+
+interface FeedFilter {
+  teamId?: number;
+  groupId?: number;
+  authorId?: number;
+  followingOnly?: boolean;
+}
+
 const postColumns = [
   "posts.id as id",
   "posts.group_id as group_id",
@@ -197,31 +209,77 @@ export async function deletePost(postId: number) {
 }
 
 export function listGlobalFeed(options: FeedOptions) {
-  return listFeed(undefined, options);
+  return listFeed({}, options);
 }
 
 export function listTeamFeed(teamId: number, options: FeedOptions) {
-  return listFeed(teamId, options);
+  return listFeed({ teamId }, options);
 }
 
 export function listGroupFeed(groupId: number, options: FeedOptions) {
-  return listFeed(undefined, options, groupId);
+  return listFeed({ groupId }, options);
 }
 
 export function listFollowingFeed(options: FeedOptions) {
-  return listFeed(undefined, options, undefined, true);
+  return listFeed({ followingOnly: true }, options);
+}
+
+export function listUserPosts(authorId: number, options: FeedOptions) {
+  return listFeed({ authorId }, options);
+}
+
+export async function listLikedPosts(
+  userId: number,
+  { viewerId, limit, cursor }: FeedOptions,
+): Promise<LikedPostsPage> {
+  let query = selectPosts()
+    .innerJoin("post_reactions", "post_reactions.post_id", "posts.id")
+    .select("post_reactions.created_at as liked_at")
+    .where("post_reactions.user_id", "=", userId)
+    .where("post_reactions.type", "=", "like")
+    .where("posts.group_id", "is", null);
+
+  if (cursor) {
+    query = query.where((eb) =>
+      eb.or([
+        eb("post_reactions.created_at", "<", cursor.createdAt),
+        eb.and([
+          eb("post_reactions.created_at", "=", cursor.createdAt),
+          eb("posts.id", "<", cursor.id),
+        ]),
+      ]),
+    );
+  }
+
+  const rows = await query
+    .orderBy("post_reactions.created_at", "desc")
+    .orderBy("posts.id", "desc")
+    .limit(limit + 1)
+    .execute();
+  const pageRows = rows.slice(0, limit);
+  const posts = await hydratePosts(pageRows, viewerId);
+
+  return {
+    posts: posts.map((post, index) => ({
+      ...post,
+      liked_at: pageRows[index]!.liked_at,
+    })),
+    hasMore: rows.length > limit,
+  };
 }
 
 async function listFeed(
-  teamId: number | undefined,
+  { teamId, groupId, authorId, followingOnly = false }: FeedFilter,
   { viewerId, limit, cursor }: FeedOptions,
-  groupId?: number,
-  followingOnly = false,
 ): Promise<FeedPage> {
   let query =
     groupId === undefined
       ? selectPosts().where("posts.group_id", "is", null)
       : selectPosts().where("posts.group_id", "=", groupId);
+
+  if (authorId !== undefined) {
+    query = query.where("posts.user_id", "=", authorId);
+  }
 
   if (followingOnly) {
     query = query.where((eb) =>

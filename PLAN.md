@@ -96,6 +96,21 @@ Shown once, right after the first login.
     - Cover upload with preview
 
 
+### [ ] Profile Activity
+  - Backend:
+    - **User posts:** `GET /users/:id/posts`, posts written by that user, newest first
+    - **User likes:** `GET /users/:id/likes`, posts that user liked (not disliked), most recently liked first
+    - Group posts are left out of both lists, whoever is looking
+    - Pagination is cursor-based, matching the feed: (`created_at` plus post id) for posts, (like time plus post id) for likes
+    - Posts carry the same shape as the feeds: author, teams, images, comment count and the viewer's reactions
+    - 404 when the user does not exist
+  - Frontend:
+    - Posts and Likes tabs on the profile page, under the bio and favourite team
+    - Each tab is an infinite-scroll feed with loading, error + retry and empty states
+    - Reacting, editing and deleting work from the profile the same way as in the feed
+    - On your own profile, a post published from the composer shows up at the top of the Posts tab
+
+
 ### [ ] Posts and Feed
   - Backend:
     - Create post endpoint (text with a length limit, plus up to 4 uploaded images)

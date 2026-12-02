@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import ProfilePage from "./ProfilePage";
+import ComposerProvider from "../context/ComposerProvider";
 import { buildUserResult, errJson, okJson, toUrl } from "../test/fixtures";
 
 afterEach(() => {
@@ -35,9 +36,16 @@ const arsenal = {
 
 type FetchedProfile = Record<string, unknown> | null;
 
+function isActivityFeed(input: RequestInfo | URL) {
+  return /\/users\/\d+\/(posts|likes)$/.test(toUrl(input).pathname);
+}
+
+const emptyActivity = { posts: [], nextCursor: null };
+
 function stubFetch(profile: FetchedProfile) {
   const fetch = vi.fn<(input: RequestInfo | URL) => ReturnType<typeof okJson>>(
     (input) => {
+      if (isActivityFeed(input)) return okJson(emptyActivity);
       if (toUrl(input).pathname.endsWith("/me")) {
         return okJson({
           user: {
@@ -70,14 +78,20 @@ function stubFetch(profile: FetchedProfile) {
   return fetch;
 }
 
+function activityLoaded() {
+  return screen.findByText(/posted yet\.$/);
+}
+
 function openProfile(id: string | number) {
   render(
     <MemoryRouter initialEntries={[`/profile/${id}`]}>
       <Link to="/profile/10">Next profile</Link>
-      <Routes>
-        <Route path="/profile/:id" element={<ProfilePage />} />
-        <Route path="/dashboard" element={<h1>Dashboard</h1>} />
-      </Routes>
+      <ComposerProvider>
+        <Routes>
+          <Route path="/profile/:id" element={<ProfilePage />} />
+          <Route path="/dashboard" element={<h1>Dashboard</h1>} />
+        </Routes>
+      </ComposerProvider>
     </MemoryRouter>,
   );
 }
@@ -173,7 +187,7 @@ describe("ProfilePage", () => {
     expect(screen.getByText("@ivan")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit profile" })).toBeNull();
     expect(screen.queryByAltText(/cover picture/)).toBeNull();
-    expect(screen.getByText("Favourite team")).toBeTruthy();
+    expect(screen.getByText("Favourite team:")).toBeTruthy();
     expect(screen.getByText("Neutral")).toBeTruthy();
     expect(screen.getByText("This user doesn't have a bio yet.")).toBeTruthy();
     expect(
@@ -262,10 +276,10 @@ describe("ProfilePage", () => {
     });
     openProfile(9);
     const follow = await screen.findByRole("button", { name: "Follow" });
+    await activityLoaded();
     expect(follow.getAttribute("title")).toBe("Follow");
-    expect(follow.textContent).toBe("Follow");
-    expect(follow.classList.contains("h-10")).toBe(true);
-    expect(follow.classList.contains("w-32")).toBe(true);
+    expect(follow.textContent).toBe("");
+    expect(follow.classList.contains("size-10")).toBe(true);
     expect(follow.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
@@ -282,7 +296,7 @@ describe("ProfilePage", () => {
     expect(follow.hasAttribute("disabled")).toBe(true);
     expect(profileCount("2 followers")).toBeTruthy();
     fireEvent.click(follow);
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(4);
     expect(fetch).toHaveBeenLastCalledWith(
       "http://localhost:4000/users/9/follow",
       { method: "PUT", credentials: "include" },
@@ -299,10 +313,7 @@ describe("ProfilePage", () => {
     const unfollow = await screen.findByRole("button", { name: "Unfollow" });
     expect(unfollow.getAttribute("aria-pressed")).toBe("true");
     expect(unfollow.getAttribute("title")).toBe("Unfollow");
-    expect(unfollow.textContent).toBe("Unfollow");
-    expect(unfollow.classList.contains("h-10")).toBe(true);
-    expect(unfollow.classList.contains("w-32")).toBe(true);
-    expect(unfollow.classList.contains("bg-red-500")).toBe(true);
+    expect(unfollow.classList.contains("size-10")).toBe(true);
     expect(unfollow.querySelector("svg")?.innerHTML).not.toBe(followGlyph);
     expect(profileCount("5 followers")).toBeTruthy();
     expect(profileCount("4 following")).toBeTruthy();
@@ -338,6 +349,7 @@ describe("ProfilePage", () => {
       openProfile(9);
       const name = isFollowing ? "Unfollow" : "Follow";
       const button = await screen.findByRole("button", { name });
+      await activityLoaded();
       fetch.mockImplementationOnce(() => errJson(500));
       fireEvent.click(button);
       expect((await screen.findByRole("alert")).textContent).toBe(
@@ -371,6 +383,7 @@ describe("ProfilePage", () => {
     });
     openProfile(9);
     const button = await screen.findByRole("button", { name: "Follow" });
+    await activityLoaded();
     let resolveFollow!: (response: Awaited<ReturnType<typeof okJson>>) => void;
     fetch.mockImplementationOnce(
       () =>
@@ -381,21 +394,25 @@ describe("ProfilePage", () => {
     fireEvent.click(button);
 
     fetch.mockImplementation((input) =>
-      okJson({
-        user: toUrl(input).pathname.endsWith("/me")
-          ? { id: VIEWER_ID }
+      okJson(
+        isActivityFeed(input)
+          ? emptyActivity
           : {
-              id: 10,
-              username: "next",
-              firstName: null,
-              lastName: null,
-              followerCount: 0,
-              followingCount: 0,
-              isFollowing: false,
-              kalos: 0,
-              featuredBadge: null,
+              user: toUrl(input).pathname.endsWith("/me")
+                ? { id: VIEWER_ID }
+                : {
+                    id: 10,
+                    username: "next",
+                    firstName: null,
+                    lastName: null,
+                    followerCount: 0,
+                    followingCount: 0,
+                    isFollowing: false,
+                    kalos: 0,
+                    featuredBadge: null,
+                  },
             },
-      }),
+      ),
     );
     fireEvent.click(screen.getByRole("link", { name: "Next profile" }));
     await screen.findByText("@next");
@@ -426,6 +443,7 @@ describe("ProfilePage", () => {
       });
       openProfile(id);
       await screen.findByText("@profile");
+      await activityLoaded();
       for (const direction of ["followers", "following"] as const) {
         fetch.mockImplementationOnce(() =>
           okJson({
@@ -464,6 +482,7 @@ describe("ProfilePage", () => {
     const fetch = stubFetch({ id: 9, username: "ivan" });
     openProfile(9);
     await screen.findByText("@ivan");
+    await activityLoaded();
     fetch.mockImplementationOnce(() =>
       okJson({
         users: [buildUserResult({ id: 10, username: "sam" })],
@@ -504,6 +523,7 @@ describe("ProfilePage", () => {
       const fetch = stubFetch({ id: 9, username: "ivan" });
       openProfile(9);
       await screen.findByText("@ivan");
+      await activityLoaded();
       fetch.mockRejectedValueOnce(new Error("Network unavailable"));
       fireEvent.click(
         profileCount(direction === "followers" ? "0 followers" : "0 following"),
@@ -531,6 +551,7 @@ describe("ProfilePage", () => {
     const fetch = stubFetch({ id: 9, username: "ivan" });
     openProfile(9);
     await screen.findByText("@ivan");
+    await activityLoaded();
     fetch.mockImplementationOnce(() =>
       okJson({
         users: [buildUserResult({ id: 9, username: "ivan" })],
@@ -547,6 +568,7 @@ describe("ProfilePage", () => {
     const fetch = stubFetch({ id: 9, username: "ivan" });
     openProfile(9);
     await screen.findByText("@ivan");
+    await activityLoaded();
     let resolvePage!: (response: Awaited<ReturnType<typeof okJson>>) => void;
     fetch.mockImplementationOnce(
       () =>

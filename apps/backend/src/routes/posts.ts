@@ -9,12 +9,14 @@ import {
   findPostById,
   listGlobalFeed,
   listFollowingFeed,
+  listLikedPosts,
   listPostImages,
   listTeamFeed,
+  listUserPosts,
   updatePost,
   type FeedPage,
 } from "../repositories/posts.js";
-import { findFavoriteTeamId } from "../repositories/users.js";
+import { findFavoriteTeamId, findUserById } from "../repositories/users.js";
 import { encodeCursor } from "../schemas/cursor.js";
 import { discardImages, ownsImages } from "./images.js";
 import { idParamSchema } from "../schemas/params.js";
@@ -22,6 +24,7 @@ import {
   createPostSchema,
   feedQuerySchema,
   updatePostSchema,
+  userFeedQuerySchema,
 } from "../schemas/postSchemas.js";
 import { toPostResponse } from "./serializers.js";
 
@@ -177,4 +180,43 @@ postsRouter.get("/feed/team", requireAuth, async (ctx) => {
     : await listGlobalFeed(feedOptions);
 
   ctx.body = toFeedResponse(page);
+});
+
+async function parseUserFeedQuery(ctx: Context) {
+  const parsed = userFeedQuerySchema.safeParse({ ...ctx.query, ...ctx.params });
+  if (!parsed.success) {
+    ctx.status = 400;
+    ctx.body = { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+    return null;
+  }
+  if (!(await findUserById(parsed.data.id))) {
+    ctx.status = 404;
+    ctx.body = { error: "User not found" };
+    return null;
+  }
+
+  const { id, ...options } = parsed.data;
+  return { userId: id, options: { ...options, viewerId: ctx.state.userId } };
+}
+
+postsRouter.get("/users/:id/posts", requireAuth, async (ctx) => {
+  const query = await parseUserFeedQuery(ctx);
+  if (!query) return;
+
+  ctx.body = toFeedResponse(await listUserPosts(query.userId, query.options));
+});
+
+postsRouter.get("/users/:id/likes", requireAuth, async (ctx) => {
+  const query = await parseUserFeedQuery(ctx);
+  if (!query) return;
+
+  const page = await listLikedPosts(query.userId, query.options);
+  const last = page.posts.at(-1);
+  ctx.body = {
+    posts: page.posts.map(toPostResponse),
+    nextCursor:
+      page.hasMore && last
+        ? encodeCursor({ created_at: last.liked_at, id: last.id })
+        : null,
+  };
 });

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import FavoriteTeam from "../components/profile/FavoriteTeam";
-import ProfileBio from "../components/profile/ProfileBio";
+import ProfileActivity from "../components/profile/ProfileActivity";
 import ProfileHeader from "../components/profile/ProfileHeader";
 import FollowListModal from "../components/profile/FollowListModal";
 import type { FollowDirection, FollowSummary } from "../services/follows";
@@ -73,17 +72,22 @@ function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-3xl">
       <ProfileHeader
         profile={profile}
         isOwnProfile={viewerId === profile.id}
         onFollowChange={handleFollowChange}
         onOpenFollowList={(direction) => setFollowList({ profile, direction })}
       />
-      <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_20rem]">
-        <ProfileBio profile={profile} />
-        <FavoriteTeam profile={profile} />
-      </div>
+
+      <ProfileActivity
+        key={profile.id}
+        userId={profile.id}
+        username={profile.username}
+        isOwnProfile={viewerId === profile.id}
+        className="mt-6"
+      />
+
       {followList?.profile === profile && (
         <FollowListModal
           key={`${profile.id}:${followList.direction}`}
