@@ -19,7 +19,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   ghost: "rounded-full text-ink-soft not-disabled:hover:bg-midnight-soft",
   danger: "rounded-full text-red-400 not-disabled:hover:bg-red-400/15",
   destructive:
-    "rounded-full bg-red-500 text-white shadow-lg shadow-red-600/25 not-disabled:hover:bg-red-500 focus-visible:outline-red-400",
+    "rounded-full bg-red-500 text-white shadow-lg shadow-red-600/25 not-disabled:hover:bg-red-400 focus-visible:outline-red-400",
 };
 
 const SIZES: Record<ButtonSize, string> = {

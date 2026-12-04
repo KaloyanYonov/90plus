@@ -43,7 +43,7 @@ function PostActions({ post, onUpdated, onDeleted }: PostActionsProps) {
 
   return (
     <div
-      className="relative z-10 -my-2 -mr-2 shrink-0"
+      className="relative z-20 -my-2 -mr-2 shrink-0"
       onKeyDown={(event) => event.key === "Escape" && closeMenu()}
     >
       <Button
