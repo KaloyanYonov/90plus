@@ -20,6 +20,7 @@ import {
   route,
   sessionRoutes,
   stubFetch,
+  unreadCountRoute,
 } from "../../test/fixtures";
 
 afterEach(() => {
@@ -39,6 +40,7 @@ function openLayout(initialPath = "/dashboard") {
             <Route path="/my-team" element={<h1>My team</h1>} />
             <Route path="/predictions" element={<h1>Predictions</h1>} />
             <Route path="/badges" element={<h1>Badges</h1>} />
+            <Route path="/notifications" element={<h1>Notifications</h1>} />
             <Route path="/search" element={<h1>Search</h1>} />
             <Route path="/groups" element={<h1>Groups</h1>} />
             <Route path="/posts/:id" element={<h1>Post page</h1>} />
@@ -145,6 +147,35 @@ it("opens Badges from the navbar and marks it active", async () => {
   expect(
     screen.getByRole("link", { name: "Badges" }).getAttribute("aria-current"),
   ).toBe("page");
+});
+
+it("shows the unread count on the bell in the bar and opens notifications", async () => {
+  stubFetch(...sessionRoutes, unreadCountRoute(12));
+  openLayout();
+
+  const bell = await screen.findByRole("link", {
+    name: "Notifications, 12 unread",
+  });
+  expect(bell.getAttribute("href")).toBe("/notifications");
+  expect(within(bell).getByText("9+")).toBeTruthy();
+  const toggle = screen.getByRole("button", { name: "Open navigation menu" });
+  const menu = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+  expect(menu.contains(bell)).toBe(false);
+
+  fireEvent.click(bell);
+  expect(
+    await screen.findByRole("heading", { name: "Notifications" }),
+  ).toBeTruthy();
+  expect(bell.getAttribute("aria-current")).toBe("page");
+});
+
+it("shows a plain bell when nothing is unread", async () => {
+  stubFetch(...sessionRoutes, unreadCountRoute(0));
+  openLayout();
+
+  expect(
+    await screen.findByRole("link", { name: "Notifications" }),
+  ).toBeTruthy();
 });
 
 it("hides the profile link when your id cannot be loaded", async () => {

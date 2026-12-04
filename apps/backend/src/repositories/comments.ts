@@ -1,5 +1,7 @@
 import { db } from "../db.js";
+import { commentNotifications } from "../utils/notifications.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
+import { insertNotifications } from "./notifications.js";
 import {
   emptyReactionSummary,
   summarizeCommentReactions,
@@ -64,12 +66,13 @@ export async function createComment(
   return db.transaction().execute(async (trx) => {
     const post = await trx
       .selectFrom("posts")
-      .select("id")
+      .select("user_id")
       .where("id", "=", input.postId)
       .executeTakeFirst();
     if (!post) return "post-not-found" as const;
 
     let parentId: number | null = null;
+    let parentAuthorId: number | null = null;
     if (input.parentId !== null) {
       const parent = await trx
         .selectFrom("comments as target")
@@ -77,6 +80,7 @@ export async function createComment(
         .select([
           "target.id as id",
           "target.parent_id as parent_id",
+          "target.user_id as user_id",
           "above.parent_id as grandparent_id",
         ])
         .where("target.id", "=", input.parentId)
@@ -84,6 +88,7 @@ export async function createComment(
         .executeTakeFirst();
       if (!parent) return "parent-not-found" as const;
       parentId = parent.grandparent_id === null ? parent.id : parent.parent_id;
+      parentAuthorId = parent.user_id;
     }
 
     const comment = await trx
@@ -104,6 +109,17 @@ export async function createComment(
         "created_at",
       ])
       .executeTakeFirstOrThrow();
+
+    await insertNotifications(
+      trx,
+      commentNotifications({
+        actorId: input.userId,
+        postAuthorId: post.user_id,
+        parentAuthorId,
+        postId: input.postId,
+        commentId: comment.id,
+      }),
+    );
 
     const author = await trx
       .selectFrom("users")

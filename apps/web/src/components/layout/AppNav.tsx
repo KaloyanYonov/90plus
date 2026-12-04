@@ -11,8 +11,11 @@ import GroupsIcon from "../icons/GroupsIcon";
 import ShieldIcon from "../icons/ShieldIcon";
 import TrophyIcon from "../icons/TrophyIcon";
 import BadgeIcon from "../icons/BadgeIcon";
+import BellIcon from "../icons/BellIcon";
 import { useComposer } from "../../hooks/useComposer";
 import { useViewer } from "../../hooks/useViewer";
+import { useUnreadNotifications } from "../../hooks/useUnreadNotifications";
+import { unreadBadgeLabel } from "../../utils/notifications";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 const MENU_ID = "app-nav-menu";
@@ -22,6 +25,7 @@ function AppNav() {
   const { pathname } = useLocation();
   const { id: profileId } = useViewer();
   const { open: openComposer } = useComposer();
+  const { unreadCount } = useUnreadNotifications();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -82,6 +86,34 @@ function AppNav() {
         </Link>
 
         <div className="ml-auto flex items-center sm:contents">
+          <Button
+            variant="nav"
+            to="/notifications"
+            onClick={closeMenu}
+            aria-label={
+              unreadCount > 0
+                ? `Notifications, ${unreadCount} unread`
+                : "Notifications"
+            }
+            aria-current={pathname === "/notifications" ? "page" : undefined}
+            className={`max-sm:h-11 max-sm:w-11 max-sm:px-0 sm:order-1 ${itemClass}`}
+          >
+            <span className="relative shrink-0">
+              <BellIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+              {unreadCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-flare-500 px-1 text-[10px] leading-none font-bold text-white"
+                >
+                  {unreadBadgeLabel(unreadCount)}
+                </span>
+              )}
+            </span>
+            <span className={`${labelClass} max-sm:sr-only`}>
+              Notifications
+            </span>
+          </Button>
+
           {profilePath && (
             <Button
               variant="nav"
