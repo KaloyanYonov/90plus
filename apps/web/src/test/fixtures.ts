@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import type { Comment } from "../services/comments";
+import type { Notification, NotificationPage } from "../services/notifications";
 import type { Post, PostAuthor } from "../services/posts";
 import type { Reactions } from "../services/reactions";
 import type { League, Team } from "../services/teams";
@@ -115,6 +116,52 @@ export function buildComment(
     replyCount: 0,
     reactions: noReactions(),
     ...comment,
+  };
+}
+
+export const reactorAuthor: PostAuthor = {
+  id: 21,
+  username: "jamie",
+  firstName: "Jamie",
+  lastName: "Vardy",
+  profilePictureUrl: null,
+  favoriteTeam: null,
+};
+
+export function buildNotification(
+  notification: Partial<Notification> & { id: number },
+): Notification {
+  return {
+    type: "post_reaction",
+    reaction: "like",
+    actor: reactorAuthor,
+    postId: 5,
+    groupId: null,
+    commentId: null,
+    preview: "What a comeback",
+    isRead: false,
+    createdAt: "2026-12-04T10:00:00.000Z",
+    ...notification,
+  };
+}
+
+export function unreadCountRoute(count: number): FetchRoute {
+  return (url) =>
+    url.pathname.endsWith("/notifications/unread-count")
+      ? okJson({ unreadCount: count })
+      : null;
+}
+
+export function notificationsRoute(
+  pages: Record<string, Notification[] | NotificationPage> = {},
+): FetchRoute {
+  return (url, init) => {
+    if (!url.pathname.endsWith("/notifications")) return null;
+    if ((init?.method ?? "GET") !== "GET") return null;
+    const page = pages[url.searchParams.get("cursor") ?? "first"] ?? [];
+    return okJson(
+      Array.isArray(page) ? { notifications: page, nextCursor: null } : page,
+    );
   };
 }
 

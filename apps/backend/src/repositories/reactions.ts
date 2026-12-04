@@ -4,7 +4,12 @@ import {
   type ReactionCounts,
   type ReactionType,
 } from "../constants/reactions.js";
+import { reactionNotification } from "../utils/notifications.js";
 import { authorColumns, toAuthor, type Author } from "./authors.js";
+import {
+  deleteReactionNotification,
+  upsertReactionNotification,
+} from "./notifications.js";
 
 type ReactionTable = "post_reactions" | "comment_reactions";
 
@@ -116,25 +121,46 @@ export async function setPostReaction(
   userId: number,
   type: ReactionType,
 ): Promise<ReactionSummary | "post-not-found"> {
-  if (!(await postExists(postId))) return "post-not-found";
+  const post = await findPostTarget(postId);
+  if (!post) return "post-not-found";
 
-  await db
-    .insertInto("post_reactions")
-    .values({ post_id: postId, user_id: userId, type })
-    .onConflict((conflict) =>
-      conflict.columns(["post_id", "user_id"]).doUpdateSet({ type }),
-    )
-    .execute();
+  await db.transaction().execute(async (trx) => {
+    await trx
+      .insertInto("post_reactions")
+      .values({ post_id: postId, user_id: userId, type })
+      .onConflict((conflict) =>
+        conflict.columns(["post_id", "user_id"]).doUpdateSet({ type }),
+      )
+      .execute();
+    await upsertReactionNotification(
+      trx,
+      reactionNotification({
+        actorId: userId,
+        authorId: post.user_id,
+        postId,
+        commentId: null,
+        reaction: type,
+      }),
+    );
+  });
 
   return readPostReaction(postId, userId);
 }
 
 export async function clearPostReaction(postId: number, userId: number) {
-  await db
-    .deleteFrom("post_reactions")
-    .where("post_id", "=", postId)
-    .where("user_id", "=", userId)
-    .execute();
+  await db.transaction().execute(async (trx) => {
+    await trx
+      .deleteFrom("post_reactions")
+      .where("post_id", "=", postId)
+      .where("user_id", "=", userId)
+      .execute();
+    await deleteReactionNotification(trx, {
+      type: "post_reaction",
+      actorId: userId,
+      postId,
+      commentId: null,
+    });
+  });
 
   return readPostReaction(postId, userId);
 }
@@ -144,25 +170,49 @@ export async function setCommentReaction(
   userId: number,
   type: ReactionType,
 ): Promise<ReactionSummary | "comment-not-found"> {
-  if (!(await commentExists(commentId))) return "comment-not-found";
+  const comment = await findCommentTarget(commentId);
+  if (!comment) return "comment-not-found";
 
-  await db
-    .insertInto("comment_reactions")
-    .values({ comment_id: commentId, user_id: userId, type })
-    .onConflict((conflict) =>
-      conflict.columns(["comment_id", "user_id"]).doUpdateSet({ type }),
-    )
-    .execute();
+  await db.transaction().execute(async (trx) => {
+    await trx
+      .insertInto("comment_reactions")
+      .values({ comment_id: commentId, user_id: userId, type })
+      .onConflict((conflict) =>
+        conflict.columns(["comment_id", "user_id"]).doUpdateSet({ type }),
+      )
+      .execute();
+    await upsertReactionNotification(
+      trx,
+      reactionNotification({
+        actorId: userId,
+        authorId: comment.user_id,
+        postId: comment.post_id,
+        commentId,
+        reaction: type,
+      }),
+    );
+  });
 
   return readCommentReaction(commentId, userId);
 }
 
 export async function clearCommentReaction(commentId: number, userId: number) {
-  await db
-    .deleteFrom("comment_reactions")
-    .where("comment_id", "=", commentId)
-    .where("user_id", "=", userId)
-    .execute();
+  const comment = await findCommentTarget(commentId);
+  await db.transaction().execute(async (trx) => {
+    await trx
+      .deleteFrom("comment_reactions")
+      .where("comment_id", "=", commentId)
+      .where("user_id", "=", userId)
+      .execute();
+    if (comment) {
+      await deleteReactionNotification(trx, {
+        type: "comment_reaction",
+        actorId: userId,
+        postId: comment.post_id,
+        commentId,
+      });
+    }
+  });
 
   return readCommentReaction(commentId, userId);
 }
@@ -172,7 +222,7 @@ export async function listPostReactors(
   type: ReactionType,
   options: ReactorPageOptions,
 ): Promise<ReactorPage | "post-not-found"> {
-  if (!(await postExists(postId))) return "post-not-found";
+  if (!(await findPostTarget(postId))) return "post-not-found";
   return listReactors("post_reactions", "post_id", postId, type, options);
 }
 
@@ -181,7 +231,7 @@ export async function listCommentReactors(
   type: ReactionType,
   options: ReactorPageOptions,
 ): Promise<ReactorPage | "comment-not-found"> {
-  if (!(await commentExists(commentId))) return "comment-not-found";
+  if (!(await findCommentTarget(commentId))) return "comment-not-found";
   return listReactors(
     "comment_reactions",
     "comment_id",
@@ -253,22 +303,20 @@ async function findReactors(rows: { user_id: number; created_at: Date }[]) {
   });
 }
 
-async function postExists(postId: number) {
-  const post = await db
+function findPostTarget(postId: number) {
+  return db
     .selectFrom("posts")
-    .select("id")
+    .select("user_id")
     .where("id", "=", postId)
     .executeTakeFirst();
-  return post !== undefined;
 }
 
-async function commentExists(commentId: number) {
-  const comment = await db
+function findCommentTarget(commentId: number) {
+  return db
     .selectFrom("comments")
-    .select("id")
+    .select(["post_id", "user_id"])
     .where("id", "=", commentId)
     .executeTakeFirst();
-  return comment !== undefined;
 }
 
 async function readPostReaction(postId: number, viewerId: number) {

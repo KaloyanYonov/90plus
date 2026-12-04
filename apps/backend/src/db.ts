@@ -1,5 +1,6 @@
 import { Kysely, PostgresDialect, type Generated } from "kysely";
 import pg from "pg";
+import type { NotificationType } from "./constants/notifications.js";
 import type { ReactionType } from "./constants/reactions.js";
 
 export interface UsersTable {
@@ -34,6 +35,19 @@ export interface Database {
   follows: FollowsTable;
   predictions: PredictionsTable;
   user_badges: UserBadgesTable;
+  notifications: NotificationsTable;
+}
+
+export interface NotificationsTable {
+  id: Generated<number>;
+  recipient_id: number;
+  actor_id: number;
+  type: NotificationType;
+  reaction: ReactionType | null;
+  post_id: number;
+  comment_id: number | null;
+  read_at: Date | null;
+  created_at: Generated<Date>;
 }
 
 export interface UserBadgesTable {

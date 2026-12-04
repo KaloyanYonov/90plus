@@ -231,6 +231,26 @@ A shop of manager badges. Users spend the Kalos they earn on the badges they cho
     - On posts, the author's featured badge shows as a small round image next to their name (image only, name on hover)
 
 
+### [ ] Notifications
+Users hear about activity on what they wrote: reactions and comments on their posts (feed and group posts alike), and reactions and replies on their comments.
+
+  - Backend:
+    - `notifications` table: recipient, actor, type, reaction (for reaction types), post, comment (nullable), read at, created at; every reference cascades on delete, so deleting a post, comment or user removes its notifications
+    - Types: `post_reaction`, `comment_reaction`, `comment`, `reply`
+    - Notifications are written in the same transaction as the reaction or comment that caused them
+    - Acting on your own post or comment never notifies you
+    - Reactions keep one notification per person per post or comment: switching like and dislike updates it and marks it unread again, and clearing the reaction deletes it
+    - A comment on a post notifies the post author; a reply notifies the author of the comment replied to, and the post author too unless they wrote that comment (they get only the reply notification)
+    - implement `GET /notifications` endpoint: newest first, cursor-based (`created_at` plus `id`), each with the actor, type, reaction, post id, group id, comment id, a text preview and whether it is read
+    - implement `GET /notifications/unread-count` endpoint
+    - implement `POST /notifications/:notificationId/read` endpoint: mark one of your own as read (404 for anyone else's), returns the new unread count
+    - implement `POST /notifications/read-all` endpoint
+  - Frontend:
+    - Bell in the nav, visible in the mobile bar, with an unread count badge (9+ above nine), refreshed every 30 seconds and on every page change
+    - Notifications page at `/notifications`: unread items are highlighted, each links to its post (the group post page for group posts) and marks itself read when opened
+    - "Mark all as read" button, load more, and loading, error with retry, and empty states
+
+
 ### [ ] Responsive Layout
   - Frontend:
     - Laptop, tablet, and mobile layouts for every Phase 1 screen (Register, Login, Welcome Modal, Teams, Profile, Feed, Follow)
