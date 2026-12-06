@@ -178,6 +178,7 @@ describe("ProfilePage", () => {
       bio: null,
       profilePictureUrl: null,
       favoriteTeam: null,
+      kalos: null,
     });
     openProfile(9);
 
@@ -190,6 +191,7 @@ describe("ProfilePage", () => {
     expect(screen.getByText("Favourite team:")).toBeTruthy();
     expect(screen.getByText("Neutral")).toBeTruthy();
     expect(screen.getByText("This user doesn't have a bio yet.")).toBeTruthy();
+    expect(screen.queryByText(/Kalos$/)).toBeNull();
     expect(
       screen.getByRole("img", { name: "No Name #9 profile picture" })
         .textContent,

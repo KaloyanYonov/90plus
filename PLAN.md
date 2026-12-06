@@ -199,7 +199,7 @@ Predict the score of upcoming league matches and earn Kalos.
     - Kalos balance and the scoring rules at the top
     - Fixtures for one week in league tabs; on mobile the tabs show league logos instead of names
     - Balance and "used / 10" for the week shown, with a progress bar
-    - Kalos are shown as a coin icon plus the number, also on profiles and the dashboard profile card
+    - Kalos are shown as a coin icon plus the number, also on your own profile (never on someone else's) and the dashboard profile card
     - Each fixture has home and away goal inputs, a Predict or Save button, and Remove once predicted
     - Inputs for new predictions are disabled once that week's 10 are used
     - "Your predictions" with Active and History tabs:

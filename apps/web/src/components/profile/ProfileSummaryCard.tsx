@@ -47,7 +47,10 @@ function ProfileSummaryCard() {
             to="/predictions"
             className="shrink-0 rounded-full border border-line bg-midnight px-2.5 py-0.5 font-semibold transition hover:border-amber-300/40 focus-visible:outline-2 focus-visible:outline-brand-400"
           >
-            <KalosAmount amount={profile.kalos} iconClassName="h-3.5 w-3.5" />
+            <KalosAmount
+              amount={profile.kalos ?? 0}
+              iconClassName="h-3.5 w-3.5"
+            />
           </Link>
         </div>
         {profile.featuredBadge && (

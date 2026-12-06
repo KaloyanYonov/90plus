@@ -40,7 +40,7 @@ function toFeaturedBadgeResponse(badgeId: string | null) {
     : null;
 }
 
-export function toProfileResponse(profile: Profile, kalos: number) {
+export function toProfileResponse(profile: Profile, kalos: number | null) {
   const team = profile.favorite_team;
   return {
     ...toAuthorResponse(profile),

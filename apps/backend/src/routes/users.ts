@@ -52,9 +52,10 @@ usersRouter.get("/users/:id", requireAuth, async (ctx) => {
     return;
   }
 
+  const isOwnProfile = parsed.data.id === ctx.state.userId;
   const [profile, kalos] = await Promise.all([
     findProfileById(parsed.data.id, ctx.state.userId),
-    findKalosBalance(parsed.data.id),
+    isOwnProfile ? findKalosBalance(parsed.data.id) : null,
   ]);
   if (!profile) {
     ctx.status = 404;
