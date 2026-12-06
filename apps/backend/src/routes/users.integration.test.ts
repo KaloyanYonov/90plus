@@ -88,7 +88,7 @@ afterAll(async () => {
   }
 });
 
-it("serves a fully set up profile with its favourite team", async () => {
+it("serves a fully set up profile with its favourite team and hides its Kalos", async () => {
   const arsenal = await database.db
     .insertInto("teams")
     .values({
@@ -122,7 +122,7 @@ it("serves a fully set up profile with its favourite team", async () => {
       followerCount: 0,
       followingCount: 0,
       isFollowing: false,
-      kalos: 0,
+      kalos: null,
       featuredBadge: null,
       firstName: "Alex",
       lastName: "Smith",

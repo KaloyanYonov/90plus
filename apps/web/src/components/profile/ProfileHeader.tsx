@@ -97,10 +97,12 @@ function ProfileHeader({
                 </span>{" "}
                 following
               </button>
-              <KalosAmount
-                amount={profile.kalos}
-                className="font-semibold text-ink"
-              />
+              {profile.kalos !== null && (
+                <KalosAmount
+                  amount={profile.kalos}
+                  className="font-semibold text-ink"
+                />
+              )}
             </div>
           </div>
           {isOwnProfile && (

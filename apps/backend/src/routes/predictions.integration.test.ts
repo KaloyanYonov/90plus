@@ -622,7 +622,9 @@ it("settles finished matches for every predictor, voids cancelled ones and is id
     await api("/me/predictions", { user: otherUserId })
   ).json();
   expect(rival.kalos).toBe(1);
-  const profile = await (await api(`/users/${otherUserId}`)).json();
+  const profile = await (
+    await api(`/users/${otherUserId}`, { user: otherUserId })
+  ).json();
   expect(profile.user.kalos).toBe(1);
 
   matchesByIds.mockClear();
