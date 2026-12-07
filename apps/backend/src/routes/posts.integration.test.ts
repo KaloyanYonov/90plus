@@ -59,7 +59,7 @@ async function feedPage(path: string) {
       content: string;
       author: {
         favoriteTeam: { tla: string | null } | null;
-        featuredBadge: { id: string; image: string | null } | null;
+        featuredBadge: { id: string; tier: string } | null;
       };
     }[];
     nextCursor: string | null;
@@ -215,9 +215,9 @@ it("shows the author's featured badge on their posts", async () => {
   expect(feed.posts.map((entry) => entry.author.featuredBadge)).toEqual([
     {
       id: "mikel-arteta",
-      name: "Mikel Arteta",
-      icon: "target",
-      image: "/badges/arteta.webp",
+      name: "Playmaker",
+      icon: "boot",
+      tier: "bronze",
     },
     null,
   ]);

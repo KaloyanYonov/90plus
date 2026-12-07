@@ -30,7 +30,7 @@ async function badgeState(userId: number) {
       id: badge.id,
       name: badge.name,
       icon: badge.icon,
-      image: badge.image,
+      tier: badge.tier,
       price: badge.price,
       owned: owned.includes(badge.id),
     })),

@@ -1,64 +1,66 @@
+export type BadgeTier = "bronze" | "silver" | "gold" | "elite";
+
 export const BADGES: ReadonlyArray<{
   id: string;
   name: string;
   icon: string;
-  image: string;
+  tier: BadgeTier;
   price: number;
 }> = [
   {
     id: "beginner",
-    name: "Beginner",
+    name: "Rookie",
     icon: "whistle",
-    image: "/badges/beginner.webp",
+    tier: "bronze",
     price: 50,
   },
   {
     id: "mikel-arteta",
-    name: "Mikel Arteta",
-    icon: "target",
-    image: "/badges/arteta.webp",
+    name: "Playmaker",
+    icon: "boot",
+    tier: "bronze",
     price: 100,
   },
   {
     id: "unai-emery",
-    name: "Unai Emery",
+    name: "Brick Wall",
     icon: "shield",
-    image: "/badges/unai-emery.png",
+    tier: "silver",
     price: 250,
   },
   {
     id: "diego-simeone",
-    name: "Diego Simeone",
-    icon: "flame",
-    image: "/badges/diego-simeone.jpeg",
+    name: "Hat-Trick Hero",
+    icon: "ball",
+    tier: "silver",
     price: 500,
   },
   {
     id: "jurgen-klopp",
-    name: "Jürgen Klopp",
-    icon: "star",
-    image: "/badges/jurgen.jpeg",
+    name: "Captain",
+    icon: "armband",
+    tier: "gold",
     price: 1000,
   },
   {
     id: "carlo-ancelotti",
-    name: "Carlo Ancelotti",
-    icon: "medal",
-    image: "/badges/carlo.jpeg",
+    name: "Golden Glove",
+    icon: "glove",
+    tier: "gold",
     price: 2500,
   },
   {
     id: "sir-alex-ferguson",
-    name: "Sir Alex Ferguson",
-    icon: "calendar",
-    image: "/badges/sir-alex.jpeg",
+    name: "Champion",
+    icon: "trophy",
+    tier: "elite",
     price: 5000,
   },
   {
     id: "pep-guardiola",
-    name: "Pep Guardiola",
+    name: "Legend",
     icon: "crown",
-    image: "/badges/pep-guardiola.jpeg",
+    tier: "elite",
     price: 10000,
   },
 ];

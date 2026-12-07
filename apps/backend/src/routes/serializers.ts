@@ -36,7 +36,7 @@ export function toAuthorResponse(author: Author) {
 function toFeaturedBadgeResponse(badgeId: string | null) {
   const badge = BADGES.find((entry) => entry.id === badgeId);
   return badge
-    ? { id: badge.id, name: badge.name, icon: badge.icon, image: badge.image }
+    ? { id: badge.id, name: badge.name, icon: badge.icon, tier: badge.tier }
     : null;
 }
 

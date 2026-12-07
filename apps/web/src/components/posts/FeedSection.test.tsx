@@ -96,9 +96,9 @@ it("shows the team feed first and renders each post with its tagged teams", asyn
             favoriteTeam: arsenal,
             featuredBadge: {
               id: "mikel-arteta",
-              name: "Mikel Arteta",
-              icon: "target",
-              image: "/badges/arteta.webp",
+              name: "Playmaker",
+              icon: "boot",
+              tier: "bronze",
             },
           },
         }),
@@ -113,9 +113,9 @@ it("shows the team feed first and renders each post with its tagged teams", asyn
   expect(within(post).getByText("@kalo")).toBeTruthy();
   expect(within(post).getByAltText("Arsenal FC crest")).toBeTruthy();
   expect(
-    within(post).getByAltText("Mikel Arteta badge").getAttribute("src"),
-  ).toBe("/badges/arteta.webp");
-  expect(within(post).queryByText("Mikel Arteta")).toBeNull();
+    within(post).getByRole("img", { name: "Playmaker badge" }),
+  ).toBeTruthy();
+  expect(within(post).queryByText("Playmaker")).toBeNull();
   expect(
     within(post).getByRole("link", { name: "Alex Smith" }).getAttribute("href"),
   ).toBe("/profile/7");

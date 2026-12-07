@@ -209,10 +209,10 @@ Predict the score of upcoming league matches and earn Kalos.
 
 
 ### [ ] Badges
-A shop of manager badges. Users spend the Kalos they earn on the badges they choose, in any order, and pick one to show next to their name. Each badge shows its image from `apps/web/public/badges/`, with a generic icon as fallback.
+A shop of football badges. Users spend the Kalos they earn on the badges they choose, in any order, and pick one to show next to their name. Each badge is an icon on a medallion coloured by its tier (bronze, silver, gold, elite).
 
   - Backend:
-    - Badges and prices are defined in code: Beginner 50, Mikel Arteta 100, Unai Emery 250, Diego Simeone 500, Jürgen Klopp 1,000, Carlo Ancelotti 2,500, Sir Alex Ferguson 5,000, Pep Guardiola 10,000
+    - Badges, tiers and prices are defined in code: Rookie 50 and Playmaker 100 (bronze), Brick Wall 250 and Hat-Trick Hero 500 (silver), Captain 1,000 and Golden Glove 2,500 (gold), Champion 5,000 and Legend 10,000 (elite)
     - `user_badges` table: user, badge id, price paid, purchased at; primary key on user plus badge, so a badge can be bought once
     - `featured_badge_id` on `users`: the badge shown on the profile, or null
     - Kalos balance = Kalos earned from predictions minus Kalos spent on badges, everywhere the balance is shown
@@ -222,13 +222,13 @@ A shop of manager badges. Users spend the Kalos they earn on the badges they cho
     - implement `GET /me/badges` endpoint: balance, featured badge id, and every badge with its price and whether it is owned (settles due predictions first)
     - implement `POST /me/badges/:badgeId` endpoint: buy a badge (409 when already owned or not enough Kalos)
     - implement `PUT /me/featured-badge` endpoint: show a different owned badge, or none
-    - The profile endpoint and every post's author return the featured badge (id, name, icon, image)
+    - The profile endpoint and every post's author return the featured badge (id, name, icon, tier)
   - Frontend:
     - Badges page at `/badges`, linked from the nav, with balance and "owned / 8"
     - Locked badges are greyed with a lock, their price, and an Unlock button that asks for confirmation before spending; disabled with "Need X more" when the balance is too low
     - Owned badges offer "Show on profile"; the featured one says so and can be hidden
     - The featured badge appears as a chip next to the username on the profile page and on the dashboard profile card
-    - On posts, the author's featured badge shows as a small round image next to their name (image only, name on hover)
+    - On posts, the author's featured badge shows as a small medallion next to their name (icon only, name on hover)
 
 
 ### [ ] Notifications
@@ -248,6 +248,7 @@ Users hear about activity on what they wrote: reactions and comments on their po
   - Frontend:
     - Bell in the nav, visible in the mobile bar, with an unread count badge (9+ above nine), refreshed every 30 seconds and on every page change
     - Notifications page at `/notifications`: unread items are highlighted, each links to its post (the group post page for group posts) and marks itself read when opened
+    - Each item shows a like, dislike or comment icon on the actor's avatar
     - "Mark all as read" button, load more, and loading, error with retry, and empty states
 
 

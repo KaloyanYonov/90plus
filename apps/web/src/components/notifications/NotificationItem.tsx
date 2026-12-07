@@ -1,11 +1,21 @@
 import { Link } from "react-router";
 import Avatar from "../Avatar";
+import CommentIcon from "../icons/CommentIcon";
+import ThumbIcon from "../icons/ThumbIcon";
 import type { Notification } from "../../services/notifications";
 import { profileDisplayName } from "../../utils/profile";
 import {
   notificationAction,
+  notificationKind,
   notificationPath,
+  type NotificationKind,
 } from "../../utils/notifications";
+
+const KIND_STYLES: Record<NotificationKind, string> = {
+  like: "bg-brand-500",
+  dislike: "bg-red-500",
+  comment: "bg-flare-500",
+};
 
 interface NotificationItemProps {
   notification: Notification;
@@ -16,6 +26,7 @@ function NotificationItem({ notification, onOpen }: NotificationItemProps) {
   const { actor, isRead, preview, createdAt } = notification;
   const name = profileDisplayName(actor);
   const action = notificationAction(notification);
+  const kind = notificationKind(notification);
 
   return (
     <li
@@ -35,7 +46,22 @@ function NotificationItem({ notification, onOpen }: NotificationItemProps) {
           {isRead ? "" : " (unread)"}
         </span>
       </Link>
-      <Avatar size="sm" name={name} pictureUrl={actor.profilePictureUrl} />
+      <div className="relative shrink-0">
+        <Avatar size="sm" name={name} pictureUrl={actor.profilePictureUrl} />
+        <span
+          aria-hidden="true"
+          className={`absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full text-ink ring-2 ring-raised ${KIND_STYLES[kind]}`}
+        >
+          {kind === "comment" ? (
+            <CommentIcon className="h-3 w-3" />
+          ) : (
+            <ThumbIcon
+              filled
+              className={`h-3 w-3 ${kind === "dislike" ? "rotate-180" : ""}`}
+            />
+          )}
+        </span>
+      </div>
       <div className="min-w-0 flex-1">
         <p className="break-words text-sm text-ink">
           <span className="font-semibold">{name}</span> {action}
