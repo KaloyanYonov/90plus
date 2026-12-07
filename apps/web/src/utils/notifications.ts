@@ -16,6 +16,16 @@ export function notificationAction(
   }
 }
 
+export type NotificationKind = "like" | "dislike" | "comment";
+
+export function notificationKind(
+  notification: Pick<Notification, "type" | "reaction">,
+): NotificationKind {
+  if (notification.type === "comment" || notification.type === "reply")
+    return "comment";
+  return notification.reaction === "dislike" ? "dislike" : "like";
+}
+
 export function notificationPath(
   notification: Pick<Notification, "postId" | "groupId">,
 ): string {

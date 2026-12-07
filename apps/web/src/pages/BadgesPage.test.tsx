@@ -21,7 +21,7 @@ import type { Badge, BadgeShop } from "../services/badges";
 function badge(overrides: Partial<Badge> & { id: string; name: string }) {
   return {
     icon: "medal",
-    image: null,
+    tier: "bronze" as const,
     price: 100,
     owned: false,
     ...overrides,
@@ -34,19 +34,30 @@ const shop: BadgeShop = {
   badges: [
     badge({
       id: "beginner",
-      name: "Beginner",
-      image: "/badges/beginner.webp",
+      name: "Rookie",
+      icon: "whistle",
       price: 50,
       owned: true,
     }),
-    badge({ id: "unai-emery", name: "Unai Emery", price: 250, owned: true }),
+    badge({
+      id: "unai-emery",
+      name: "Brick Wall",
+      tier: "silver",
+      price: 250,
+      owned: true,
+    }),
     badge({
       id: "mikel-arteta",
-      name: "Mikel Arteta",
-      image: "/badges/arteta.webp",
+      name: "Playmaker",
+      icon: "boot",
       price: 100,
     }),
-    badge({ id: "pep-guardiola", name: "Pep Guardiola", price: 10000 }),
+    badge({
+      id: "pep-guardiola",
+      name: "Legend",
+      tier: "elite",
+      price: 10000,
+    }),
   ],
 };
 
@@ -98,32 +109,30 @@ it("shows the balance, owned and locked badges, and which one is on the profile"
   expect(fetch).toHaveBeenCalledWith("http://localhost:4000/me/badges", {
     credentials: "include",
   });
-  expect(screen.getByRole("article", { name: "Beginner, owned" })).toBeTruthy();
-  expect(card("Beginner").getByText("Shown on your profile")).toBeTruthy();
+  expect(screen.getByRole("article", { name: "Rookie, owned" })).toBeTruthy();
+  expect(card("Rookie").getByText("Shown on your profile")).toBeTruthy();
   expect(
-    card("Beginner").getByRole("img", { name: "Beginner badge" }).className,
-  ).not.toContain("grayscale");
+    card("Rookie").getByRole("img", { name: "Rookie badge" }),
+  ).toBeTruthy();
+  expect(card("Rookie").getByText("Bronze")).toBeTruthy();
   expect(
-    card("Unai Emery").getByRole("button", { name: "Show on profile" }),
+    card("Brick Wall").getByRole("button", { name: "Show on profile" }),
   ).toBeTruthy();
 
   expect(
-    screen.getByRole("article", { name: "Mikel Arteta, locked" }),
+    screen.getByRole("article", { name: "Playmaker, locked" }),
   ).toBeTruthy();
-  expect(card("Mikel Arteta").getByText("100 Kalos")).toBeTruthy();
-  expect(
-    card("Mikel Arteta").getByRole("img", { name: "Mikel Arteta badge" })
-      .className,
-  ).toContain("grayscale");
+  expect(card("Playmaker").getByText("100 Kalos")).toBeTruthy();
+  expect(card("Legend").getByText("Elite")).toBeTruthy();
   expect(
     (
-      card("Mikel Arteta").getByRole("button", {
+      card("Playmaker").getByRole("button", {
         name: "Unlock",
       }) as HTMLButtonElement
     ).disabled,
   ).toBe(false);
 
-  const pep = card("Pep Guardiola");
+  const pep = card("Legend");
   expect(
     (pep.getByRole("button", { name: "Unlock" }) as HTMLButtonElement).disabled,
   ).toBe(true);
@@ -146,19 +155,17 @@ it("asks for confirmation, then spends Kalos and refreshes the profile", async (
   fireEvent.click(
     (await screen.findAllByRole("button", { name: "Unlock" }))[0]!,
   );
-  expect(card("Mikel Arteta").getByText(/Spend/).textContent).toContain(
+  expect(card("Playmaker").getByText(/Spend/).textContent).toContain(
     "100 Kalos",
   );
-  fireEvent.click(card("Mikel Arteta").getByRole("button", { name: "Cancel" }));
+  fireEvent.click(card("Playmaker").getByRole("button", { name: "Cancel" }));
   expect(purchase).not.toHaveBeenCalled();
 
-  fireEvent.click(card("Mikel Arteta").getByRole("button", { name: "Unlock" }));
-  fireEvent.click(
-    card("Mikel Arteta").getByRole("button", { name: "Confirm" }),
-  );
+  fireEvent.click(card("Playmaker").getByRole("button", { name: "Unlock" }));
+  fireEvent.click(card("Playmaker").getByRole("button", { name: "Confirm" }));
 
   expect(
-    await screen.findByRole("article", { name: "Mikel Arteta, owned" }),
+    await screen.findByRole("article", { name: "Playmaker, owned" }),
   ).toBeTruthy();
   expect(fetch).toHaveBeenCalledWith(
     "http://localhost:4000/me/badges/mikel-arteta",
@@ -167,7 +174,7 @@ it("asks for confirmation, then spends Kalos and refreshes the profile", async (
   expect(screen.getByText("20 Kalos")).toBeTruthy();
   expect(refresh).toHaveBeenCalled();
   expect(
-    card("Mikel Arteta").getByRole("button", { name: "Show on profile" }),
+    card("Playmaker").getByRole("button", { name: "Show on profile" }),
   ).toBeTruthy();
 });
 
@@ -181,14 +188,12 @@ it("shows the server's reason when a purchase is refused", async () => {
   fireEvent.click(
     (await screen.findAllByRole("button", { name: "Unlock" }))[0]!,
   );
-  fireEvent.click(
-    card("Mikel Arteta").getByRole("button", { name: "Confirm" }),
-  );
-  expect((await card("Mikel Arteta").findByRole("alert")).textContent).toBe(
+  fireEvent.click(card("Playmaker").getByRole("button", { name: "Confirm" }));
+  expect((await card("Playmaker").findByRole("alert")).textContent).toBe(
     "You need 30 more Kalos",
   );
   expect(
-    screen.getByRole("article", { name: "Mikel Arteta, locked" }),
+    screen.getByRole("article", { name: "Playmaker, locked" }),
   ).toBeTruthy();
 });
 
@@ -204,10 +209,10 @@ it("switches and hides the badge shown on the profile", async () => {
 
   await screen.findByText("120 Kalos");
   fireEvent.click(
-    card("Unai Emery").getByRole("button", { name: "Show on profile" }),
+    card("Brick Wall").getByRole("button", { name: "Show on profile" }),
   );
   expect(
-    await card("Unai Emery").findByText("Shown on your profile"),
+    await card("Brick Wall").findByText("Shown on your profile"),
   ).toBeTruthy();
   expect(fetch).toHaveBeenCalledWith(
     "http://localhost:4000/me/featured-badge",
@@ -219,12 +224,12 @@ it("switches and hides the badge shown on the profile", async () => {
     },
   );
   expect(
-    card("Beginner").getByRole("button", { name: "Show on profile" }),
+    card("Rookie").getByRole("button", { name: "Show on profile" }),
   ).toBeTruthy();
 
-  fireEvent.click(card("Unai Emery").getByRole("button", { name: "Hide" }));
+  fireEvent.click(card("Brick Wall").getByRole("button", { name: "Hide" }));
   expect(
-    await card("Unai Emery").findByRole("button", { name: "Show on profile" }),
+    await card("Brick Wall").findByRole("button", { name: "Show on profile" }),
   ).toBeTruthy();
   expect(feature).toHaveBeenLastCalledWith({ badgeId: null });
   expect(refresh).toHaveBeenCalledTimes(2);

@@ -147,9 +147,9 @@ it("lists the shop with prices, nothing owned and no featured badge for a new us
   expect(body.badges).toHaveLength(8);
   expect(body.badges[0]).toEqual({
     id: "beginner",
-    name: "Beginner",
+    name: "Rookie",
     icon: "whistle",
-    image: "/badges/beginner.webp",
+    tier: "bronze",
     price: 50,
     owned: false,
   });
@@ -180,9 +180,9 @@ it("buys a badge in any order, spends the Kalos everywhere and features the firs
   expect(profile.user.kalos).toBe(20);
   expect(profile.user.featuredBadge).toEqual({
     id: "mikel-arteta",
-    name: "Mikel Arteta",
-    icon: "target",
-    image: "/badges/arteta.webp",
+    name: "Playmaker",
+    icon: "boot",
+    tier: "bronze",
   });
 
   await earn(40);

@@ -1,5 +1,6 @@
 import { uploadImage } from "./images";
 import type { FollowSummary } from "./follows";
+import type { BadgeTier } from "./badges";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
@@ -35,7 +36,7 @@ export interface FeaturedBadge {
   id: string;
   name: string;
   icon: string;
-  image: string | null;
+  tier: BadgeTier;
 }
 
 export interface ProfileUpdate {

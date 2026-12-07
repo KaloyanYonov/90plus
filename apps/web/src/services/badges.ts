@@ -1,10 +1,12 @@
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
+export type BadgeTier = "bronze" | "silver" | "gold" | "elite";
+
 export interface Badge {
   id: string;
   name: string;
   icon: string;
-  image: string | null;
+  tier: BadgeTier;
   price: number;
   owned: boolean;
 }

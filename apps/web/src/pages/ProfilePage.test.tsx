@@ -110,9 +110,9 @@ describe("ProfilePage", () => {
       kalos: 27,
       featuredBadge: {
         id: "mikel-arteta",
-        name: "Mikel Arteta",
-        icon: "target",
-        image: "/badges/arteta.webp",
+        name: "Playmaker",
+        icon: "boot",
+        tier: "bronze",
       },
     });
     openProfile(VIEWER_ID);
@@ -143,9 +143,7 @@ describe("ProfilePage", () => {
     expect(profileCount("0 followers")).toBeTruthy();
     expect(profileCount("0 following")).toBeTruthy();
     expect(screen.getByText("27 Kalos")).toBeTruthy();
-    expect(screen.getByTitle("Mikel Arteta badge").textContent).toBe(
-      "Mikel Arteta",
-    );
+    expect(screen.getByTitle("Playmaker badge").textContent).toBe("Playmaker");
     expect(fetch).toHaveBeenCalledWith(
       `http://localhost:4000/users/${VIEWER_ID}`,
       { credentials: "include" },

@@ -1,9 +1,19 @@
 import { expect, it } from "vitest";
 import {
   notificationAction,
+  notificationKind,
   notificationPath,
   unreadBadgeLabel,
 } from "./notifications";
+
+it.each([
+  ["post_reaction", "like", "like"],
+  ["comment_reaction", "dislike", "dislike"],
+  ["comment", null, "comment"],
+  ["reply", null, "comment"],
+] as const)("shows a %s (%s) as %s", (type, reaction, expected) => {
+  expect(notificationKind({ type, reaction })).toBe(expected);
+});
 
 it.each([
   ["post_reaction", "like", "liked your post"],

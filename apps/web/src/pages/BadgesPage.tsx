@@ -2,9 +2,11 @@ import { useState } from "react";
 import Button from "../components/Button";
 import KalosAmount from "../components/KalosAmount";
 import LoadingStatus from "../components/LoadingStatus";
+import BadgeEmblem from "../components/BadgeEmblem";
 import BadgeIcon from "../components/icons/BadgeIcon";
 import { useBadges } from "../hooks/useBadges";
 import type { Badge } from "../services/badges";
+import { BADGE_TIERS } from "../utils/badges";
 
 interface BadgeCardProps {
   badge: Badge;
@@ -25,6 +27,7 @@ function BadgeCard({
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
   const missing = badge.price - kalos;
+  const tier = BADGE_TIERS[badge.tier];
 
   function run(action: () => Promise<void>) {
     setIsBusy(true);
@@ -38,31 +41,21 @@ function BadgeCard({
   return (
     <article
       aria-label={`${badge.name}, ${badge.owned ? "owned" : "locked"}`}
-      className={`flex w-full flex-col items-center rounded-2xl border p-5 text-center transition ${featured ? "border-amber-300/60 bg-amber-300/[0.04]" : badge.owned ? "border-amber-300/25 bg-raised" : "border-line bg-raised/60"}`}
+      className={`flex w-full min-w-0 flex-col items-center rounded-2xl border p-5 text-center transition ${featured ? tier.featured : badge.owned ? "border-line bg-raised" : "border-line bg-raised/60"}`}
     >
       <div className="relative shrink-0">
-        <div
-          className={`grid size-20 place-items-center overflow-hidden rounded-full ring-2 ${badge.owned ? "bg-linear-to-br from-amber-200 via-amber-400 to-amber-600 text-midnight shadow-lg shadow-amber-500/20 ring-amber-300" : "bg-midnight-soft text-ink-faint ring-line"}`}
-        >
-          {badge.image ? (
-            <img
-              src={badge.image}
-              alt={`${badge.name} badge`}
-              loading="lazy"
-              className={`size-full object-cover object-top ${badge.owned ? "" : "opacity-50 grayscale"}`}
-            />
-          ) : (
-            <BadgeIcon name={badge.icon} className="h-8 w-8" />
-          )}
-        </div>
+        <BadgeEmblem badge={badge} size="lg" locked={!badge.owned} />
         {!badge.owned && (
           <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border border-line bg-raised text-ink-soft">
             <BadgeIcon name="lock" className="h-3.5 w-3.5" />
           </span>
         )}
       </div>
+      <p className="mt-4 text-[11px] font-semibold tracking-wider text-ink-faint uppercase">
+        {tier.label}
+      </p>
       <h2
-        className={`mt-4 text-sm font-semibold ${badge.owned ? "text-ink" : "text-ink-soft"}`}
+        className={`mt-0.5 text-sm font-semibold break-words ${badge.owned ? "text-ink" : "text-ink-soft"}`}
       >
         {badge.name}
       </h2>
@@ -76,9 +69,7 @@ function BadgeCard({
         {badge.owned ? (
           featured ? (
             <>
-              <p className="text-xs font-semibold text-amber-200">
-                Shown on your profile
-              </p>
+              <p className="text-xs font-semibold">Shown on your profile</p>
               <Button
                 variant="ghost"
                 size="xs"
